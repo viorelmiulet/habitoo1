@@ -1,16 +1,25 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 
 import { HOME_ICON_OF } from "./home-icons";
-import { GRID_GAP, GRID_GROUPS, GRID_LEAD, GRID_WORD_WIDTH, gridCellWidth, gridColumns, gridItemShown, homeGrid } from "./home-grid";
+import * as grid from "./home-grid";
+import { GRID_GAP, GRID_GROUPS, GRID_WORD_WIDTH, gridCellWidth, gridColumns, gridItemShown, homeGrid } from "./home-grid";
 
 const labels = (rights: Parameters<typeof homeGrid>[0]) => homeGrid(rights).map((group) => [group.title, group.items.map((item) => item.label)]);
 const AI_ON = { studioEnabled: true, floorPlannerEnabled: true };
 const AI_OFF = { studioEnabled: false, floorPlannerEnabled: false };
 
 describe("grila de pe Acasă", () => {
-  test("Habi stă primul, înaintea grupurilor", () => {
-    expect(GRID_LEAD).toMatchObject({ key: "habi", label: "Habi", name: "Habi – asistentul AI", pathname: "/habi", params: { home: "1" } });
-    expect(GRID_GROUPS.flatMap((g) => g.items).some((item) => item.key === "habi")).toBe(false);
+  test("HM2: Habi nu mai este în grilă, nici ca prim rând, nici într-un grup; prima secțiune urcă sub cifre", () => {
+    expect("GRID_LEAD" in grid).toBe(false);
+    const all = GRID_GROUPS.flatMap((g) => g.items);
+    expect(all.some((item) => item.key === "habi" || item.pathname === "/habi" || /habi/i.test(`${item.label} ${item.name}`))).toBe(false);
+    expect(homeGrid({ isAdmin: true, ai: AI_ON })[0]?.title).toBe("Proprietăți");
+    const home = readFileSync(new URL("../app/(tabs)/index.tsx", import.meta.url), "utf8");
+    expect(home).not.toContain("GRID_LEAD");
+    // Fără rând gol: numai secțiunile de după prima au spațiu deasupra titlului.
+    expect(home).toContain('i > 0 && "mt-[18px]"');
+    expect(readFileSync(new URL("../components/app/HomeParts.tsx", import.meta.url), "utf8")).not.toContain("HabiTile");
   });
 
   test("grupurile și ordinea, pentru administrator cu AI pornit", () => {
@@ -41,7 +50,7 @@ describe("grila de pe Acasă", () => {
   });
 
   test("WhatsApp, „Mai mult”, Notificările și Contul nu sunt în grilă; „Setări notificări” rămâne la Cont", () => {
-    const all = [GRID_LEAD, ...GRID_GROUPS.flatMap((g) => g.items)];
+    const all = GRID_GROUPS.flatMap((g) => g.items);
     const paths: string[] = all.map((item) => item.pathname);
     for (const gone of ["/whatsapp", "/more", "/notifications", "/account"]) expect(paths).not.toContain(gone);
     expect(all.some((item) => /whatsapp/i.test(`${item.key} ${item.label} ${item.name}`))).toBe(false);
@@ -52,7 +61,7 @@ describe("grila de pe Acasă", () => {
   });
 
   test("numele scurt are cel mult două cuvinte, deci cel mult două rânduri", () => {
-    for (const item of [GRID_LEAD, ...GRID_GROUPS.flatMap((g) => g.items)]) {
+    for (const item of GRID_GROUPS.flatMap((g) => g.items)) {
       const words = item.label.split(" ");
       expect(words.length).toBeLessThanOrEqual(2);
       for (const word of words) expect(word.length).toBeLessThanOrEqual(11);

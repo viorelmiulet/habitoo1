@@ -13,7 +13,6 @@ import {
 } from "./habi-look";
 import { HABI_CHAT_ERROR, HABI_CONVERSATION_TITLE, HABI_FIXED, HABI_NEUTRAL, HABI_TEXT, habiAutofillPhotos, habiCallNoteIntro, habiNamed, habiNamedFixed } from "./habi-texts";
 import { TOUR_NAMES, tourCopy } from "./habi-tour";
-import { GRID_LEAD } from "./home-grid";
 
 const ANA = "00000000-0000-4000-8000-000000000011";
 const BOGDAN = "00000000-0000-4000-8000-000000000012";
@@ -173,7 +172,7 @@ describe("fără internet și cu un server mai vechi", () => {
 
 describe("textele aplicației, cu numele ales", () => {
   test("cu „Habi”, textele rămân cele de acum", () => {
-    for (const text of [...Object.values(HABI_TEXT), habiAutofillPhotos(3), habiCallNoteIntro(" cu Ana"), tourCopy.menu, GRID_LEAD.name]) expect(habiNamed(text, "Habi")).toBe(text);
+    for (const text of [...Object.values(HABI_TEXT), habiAutofillPhotos(3), habiCallNoteIntro(" cu Ana"), tourCopy.menu, HABI_TEXT.full]) expect(habiNamed(text, "Habi")).toBe(text);
   });
 
   test("texte neutre, corecte pentru orice nume", () => {
@@ -184,8 +183,8 @@ describe("textele aplicației, cu numele ales", () => {
     expect(habiNamed(HABI_TEXT.off, "Sofia")).toBe("Asistentul tău nu este pornit");
     expect(habiNamed(HABI_TEXT.notOpened, "Sofia")).toBe("Conversația cu Sofia nu a putut fi deschisă. Verifică internetul și încearcă din nou.");
     expect(habiNamed(HABI_TEXT.full, "Max")).toBe("Max – asistentul AI");
-    expect(habiNamed(GRID_LEAD.label, "Ana-Maria")).toBe("Ana-Maria");
-    expect(habiNamed(GRID_LEAD.name, "Max")).toBe("Max – asistentul AI");
+    expect(habiNamed(HABI_TEXT.short, "Ana-Maria")).toBe("Ana-Maria");
+    expect(habiNamed(HABI_TEXT.full, "Max")).toBe("Max – asistentul AI");
     expect(habiNamed(TOUR_NAMES.habi, "Sofia")).toBe("Sofia");
     expect(habiNamed(tourCopy.menu, "Sofia")).toBe("Turul cu Sofia");
     expect(habiNamed(habiAutofillPhotos(1), "Sofia")).toBe("Sofia s-a uitat la o poză.");
@@ -196,7 +195,7 @@ describe("textele aplicației, cu numele ales", () => {
   });
 
   test("niciun text nu rămâne cu „întreabă-l pe”, „lui {nume}” sau un adjectiv acordat", () => {
-    const all = [...Object.values(HABI_TEXT), habiAutofillPhotos(2), habiCallNoteIntro(""), tourCopy.menu, GRID_LEAD.name, GRID_LEAD.label, HABI_CHAT_ERROR, HABI_CONVERSATION_TITLE];
+    const all = [...Object.values(HABI_TEXT), habiAutofillPhotos(2), habiCallNoteIntro(""), tourCopy.menu, HABI_TEXT.full, HABI_TEXT.short, HABI_CHAT_ERROR, HABI_CONVERSATION_TITLE];
     for (const name of ["Max", "Sofia", "Ana-Maria"]) {
       for (const text of all) {
         const out = habiNamed(text, name);
@@ -264,7 +263,7 @@ describe("„Habi” nu este scris direct într-un ecran al aplicației", () => 
     expect(read("lib/store.tsx")).toContain("return store?.profile?.userId ?? session;");
     const screens = [...files(join(APP, "app")), ...files(join(APP, "components"))];
     // Ecranele care arată numele îl iau prin `useHabiNamed`; cele două ecrane de alegere lucrează cu numele în curs de scriere.
-    for (const file of ["app/habi.tsx", "app/account.tsx", "app/call-note.tsx", "app/property-autofill.tsx", "app/property/[id].tsx", "components/app/AiShortcuts.tsx", "components/app/LeadAiSection.tsx", "components/app/HomeParts.tsx", "components/app/HabiTour.tsx"]) expect(read(file)).toContain("useHabiNamed()");
+    for (const file of ["app/habi.tsx", "app/account.tsx", "app/call-note.tsx", "app/property-autofill.tsx", "app/property/[id].tsx", "components/app/AiShortcuts.tsx", "components/app/LeadAiSection.tsx", "components/app/HabiBubble.tsx", "components/app/HabiTour.tsx"]) expect(read(file)).toContain("useHabiNamed()");
     for (const path of screens) expect(readFileSync(path, "utf8")).not.toMatch(/readHabi\(|\.n\b\s*===|habitoo\.habi/);
   });
 

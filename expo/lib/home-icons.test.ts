@@ -1,17 +1,17 @@
 import { describe, expect, test } from "bun:test";
 
-import { GRID_GROUPS, GRID_LEAD } from "./home-grid";
+import { GRID_GROUPS } from "./home-grid";
 import { HOME_ICON_OF, HOME_ICONS, type HomeIconArt, homeIcon, ICON_GRADIENT, ICON_TILE } from "./home-icons";
 import { ICON_MOTIONS } from "./icon-motion";
 
-const items = [GRID_LEAD, ...GRID_GROUPS.flatMap((group) => group.items)];
+const items = GRID_GROUPS.flatMap((group) => group.items);
 const drawing = (art: HomeIconArt) => JSON.stringify(art.layers.map((layer) => layer.shapes));
 
 describe("iconițele de pe Acasă", () => {
-  test("cele 17 funcții au fiecare desenul din model, în corespondența aprobată", () => {
-    expect(items).toHaveLength(17);
+  test("cele 16 funcții din grilă au fiecare desenul din model, în corespondența aprobată (Habi stă în bulă, HM2)", () => {
+    expect(items).toHaveLength(16);
     expect(Object.fromEntries(items.map((item) => [item.key, HOME_ICON_OF[item.key]]))).toEqual({
-      habi: "habi", developments: "ans", clips: "clip", calendar: "cal", contracts: "con", collaboration: "col", "owner-listings": "own", acp: "acp", studio: "stu",
+      developments: "ans", clips: "clip", calendar: "cal", contracts: "con", collaboration: "col", "owner-listings": "own", acp: "acp", studio: "stu",
       "floor-planner": "pln", commissions: "com", reports: "rap", goals: "obi", "agency-settings": "age", team: "usr", tickets: "tic", "notification-settings": "bel",
     });
     for (const item of items) expect(homeIcon(item.key)?.layers.length).toBeGreaterThan(0);
@@ -20,10 +20,10 @@ describe("iconițele de pe Acasă", () => {
 
   test("două funcții nu au același desen și nici aceeași pereche de culori", () => {
     const arts = items.map((item) => homeIcon(item.key) as HomeIconArt);
-    expect(new Set(arts.map(drawing)).size).toBe(17);
-    expect(new Set(arts.map((art) => `${art.c1} ${art.c2}`)).size).toBe(17);
-    expect(new Set(arts.map((art) => art.c1)).size).toBe(17);
-    expect(new Set(arts.map((art) => art.c2)).size).toBe(17);
+    expect(new Set(arts.map(drawing)).size).toBe(16);
+    expect(new Set(arts.map((art) => `${art.c1} ${art.c2}`)).size).toBe(16);
+    expect(new Set(arts.map((art) => art.c1)).size).toBe(16);
+    expect(new Set(arts.map((art) => art.c2)).size).toBe(16);
     for (const art of arts) {
       expect(art.c1).toMatch(/^#[0-9a-f]{6}$/);
       expect(art.c2).toMatch(/^#[0-9a-f]{6}$/);

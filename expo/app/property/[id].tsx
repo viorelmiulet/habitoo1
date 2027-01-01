@@ -25,8 +25,11 @@ import { problemText, useStore } from "@/lib/store";
 import { space, useThemeColors } from "@/lib/theme";
 import { HABI_TEXT } from "@/lib/habi-texts";
 import { useHabiNamed } from "@/lib/use-habi-name";
+import { useHabiRoom } from "@/lib/habi-bubble-store";
 
 export default function PropertyScreen() {
+  // The last row can be scrolled above Habi's bubble.
+  const habiRoom = useHabiRoom();
   const { id } = useLocalSearchParams<{ id: string }>();
   const store = useStore();
   const named = useHabiNamed();
@@ -114,7 +117,7 @@ export default function PropertyScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-background" contentInsetAdjustmentBehavior="never" contentContainerStyle={{ paddingBottom: insets.bottom + space.group }}>
+    <ScrollView className="flex-1 bg-background" contentInsetAdjustmentBehavior="never" contentContainerStyle={{ paddingBottom: insets.bottom + space.group + habiRoom }}>
       <ZoomTarget>
         <FlatList
           horizontal

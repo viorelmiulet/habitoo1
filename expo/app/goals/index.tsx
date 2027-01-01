@@ -16,9 +16,12 @@ import type { OwnerProblem } from "@/lib/owner-listings";
 import { GOAL_ADD, type Goals, GOALS_TITLE } from "@/lib/results";
 import { ownerActionProblem, resultsLoadProblem, useStore } from "@/lib/store";
 import { useThemeColors } from "@/lib/theme";
+import { useHabiRoom } from "@/lib/habi-bubble-store";
 
 /** Obiective: the monthly targets the agent sees on the site, with the progress the CRM computed from real data. */
 export default function GoalsScreen() {
+  // The last row can be scrolled above Habi's bubble.
+  const habiRoom = useHabiRoom();
   const rise = useRise();
   const { fetchGoals } = useStore();
   const insets = useSafeAreaInsets();
@@ -74,7 +77,7 @@ export default function GoalsScreen() {
             data={goals?.periods ?? []}
             keyExtractor={(period) => period.period}
             contentInsetAdjustmentBehavior="never"
-            contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: goals?.canManage ? 24 : insets.bottom + 24 }]}
+            contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: (goals?.canManage ? 24 : insets.bottom + 24) + habiRoom }]}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load("refresh")} tintColor={colors.mutedForeground} />}
             ListHeaderComponent={
               goals ? (

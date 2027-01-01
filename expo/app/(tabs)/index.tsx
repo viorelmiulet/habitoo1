@@ -12,13 +12,15 @@ import type { AiOverview } from "@/lib/ai";
 import { TOUR_SCROLL_ROOM } from "@/lib/habi-tour";
 import { setTourScroll, useTourOpen } from "@/lib/habi-tour-store";
 import { hello, homeFigures } from "@/lib/home";
-import { GRID_GAP, GRID_LEAD, GRID_ROW_GAP, type GridItem, gridCellWidth, gridColumns, homeGrid } from "@/lib/home-grid";
+import { GRID_GAP, GRID_ROW_GAP, type GridItem, gridCellWidth, gridColumns, homeGrid } from "@/lib/home-grid";
 import { mayMove } from "@/lib/icon-motion";
 import { badgeText } from "@/lib/inbox";
 import { readable, READABLE_WIDTH } from "@/lib/layout";
 import { useReduceMotion } from "@/lib/motion";
 import { isSampleData } from "@/lib/sample-data";
-import { useStore } from "@/lib/store";
+import { useAccountId, useStore } from "@/lib/store";
+import { noteAssistant, useHabiRoom } from "@/lib/habi-bubble-store";
+import { cn } from "@/lib/utils";
 import { tabAction } from "@/lib/tabs";
 import { useWorkspace } from "@/lib/use-workspace";
 import { todayParts } from "@/lib/today";
@@ -53,6 +55,9 @@ function AgencyHome() {
   // The grid: everything beyond the bottom bar. „Agenți” and „Setări agenție” only for the agency's administrator (the
   // made-up records show them); Studio AI and Floor Planner leave it when the CRM says the agency has them switched off.
   const { fetchAiOverview } = store;
+  const account = useAccountId();
+  // The last row of icons can be brought above Habi's bubble.
+  const habiRoom = useHabiRoom();
   const [overview, setOverview] = useState<AiOverview | null>(lastOverview);
   useFocusEffect(
     useCallback(() => {
@@ -60,13 +65,15 @@ function AgencyHome() {
       fetchAiOverview()
         .then((answer) => {
           lastOverview = answer;
+          // The bubble follows the agency's switch at each return to Acasă.
+          noteAssistant(account, answer.assistantEnabled);
           if (live) setOverview(answer);
         })
         .catch(() => undefined);
       return () => {
         live = false;
       };
-    }, [fetchAiOverview]),
+    }, [fetchAiOverview, account]),
   );
   const groups = homeGrid({ isAdmin: store.profile?.isAdmin === true || isSampleData(), ai: overview });
   // Four on a row; fewer when the phone's text size is set so large that a name would no longer fit under its icon.
@@ -105,7 +112,7 @@ function AgencyHome() {
         onScroll={(event) => {
           scrolled.current = event.nativeEvent.contentOffset.y;
         }}
-        contentContainerStyle={[readable, { paddingTop: Math.max(TOP, insets.top + 10), paddingHorizontal: SIDE, paddingBottom: touring ? TOUR_SCROLL_ROOM : 24 }]}
+        contentContainerStyle={[readable, { paddingTop: Math.max(TOP, insets.top + 10), paddingHorizontal: SIDE, paddingBottom: touring ? TOUR_SCROLL_ROOM : 24 + habiRoom }]}
       >
         <HomeTop title={hello(profileName)} subtitle={agencyName} unread={unread} name={profileName} onBell={() => router.push("/notifications")} onAccount={() => router.push("/account")} />
 
@@ -116,12 +123,10 @@ function AgencyHome() {
         </View>
 
         {/* Shown whatever happens to the day's data: the functions do not depend on it. */}
-        <View className="flex-row">
-          <AgencyCell item={GRID_LEAD} width={cell} enter={enters ? order++ : null} />
-        </View>
-        {groups.map((group) => (
+        {groups.map((group, i) => (
           <View key={group.title}>
-            <Text accessibilityRole="header" className="mb-[10px] mt-[18px] font-mx text-[15px] leading-[22.5px] text-foreground">
+            {/* The first section stands right under the figures: they already leave 18 pt. */}
+            <Text accessibilityRole="header" className={cn("mb-[10px] font-mx text-[15px] leading-[22.5px] text-foreground", i > 0 && "mt-[18px]")}>
               {group.title}
             </Text>
             <View className="flex-row flex-wrap" style={{ columnGap: GRID_GAP, rowGap: GRID_ROW_GAP }}>

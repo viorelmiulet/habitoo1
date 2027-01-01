@@ -33,11 +33,14 @@ import { readable } from "@/lib/layout";
 import type { OwnerProblem } from "@/lib/owner-listings";
 import { collabLoadProblem, ownerActionProblem, useStore } from "@/lib/store";
 import { useThemeColors } from "@/lib/theme";
+import { useHabiRoom } from "@/lib/habi-bubble-store";
 
 type Loaded = { offers: CollabOffer[]; total: number; nextOffset: number | null };
 
 /** Colaborare: the partner agencies' offers, the proposals sent and the requests received — the site's three lists. */
 export default function CollaborationScreen() {
+  // The last row can be scrolled above Habi's bubble.
+  const habiRoom = useHabiRoom();
   const rise = useRise();
   const params = useLocalSearchParams<{ tab?: string }>();
   const store = useStore();
@@ -166,7 +169,7 @@ export default function CollaborationScreen() {
   const tabs = collabTabs(participating, { offers: loaded?.total ?? null, outgoing: proposals?.outgoing.length ?? null, incoming: proposals?.incoming.length ?? null });
   const list = tab === "incoming" ? proposals?.incoming : proposals?.outgoing;
   const waiting = tab === "incoming" && proposals ? collabWaiting(proposals.incomingPending) : null;
-  const contentStyle = [readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 24 }];
+  const contentStyle = [readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 24 + habiRoom }];
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">

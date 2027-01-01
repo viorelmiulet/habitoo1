@@ -13,8 +13,8 @@ import {
   buildPhoneTour, onTourHome, optionsLabel, placePhoneBreak, placePhoneTour, TOUR_MOTION, TOUR_PAINT, TOUR_ROBOT, tourCopy, tourFirstName, tourForAccount, type TourBox, type TourLayout, type TourPart, type TourPartId,
   tourPartsDone, tourSaid, tourSayMaxHeight, tourSayWidth, tourScrollOffset, type TourServer, tourStartPart, tourStartsItself, tourStepAt, tourStepCount, type TourStep,
 } from "@/lib/habi-tour";
-import { closeTour, hasTarget, measureNode, measureTarget, openTour, showTour, tourScroll, useTour } from "@/lib/habi-tour-store";
-import { GRID_LEAD, homeGrid } from "@/lib/home-grid";
+import { closeTour, hasTarget, measureNode, measureTarget, openTour, setTourTarget, showTour, tourScroll, useTour } from "@/lib/habi-tour-store";
+import { homeGrid } from "@/lib/home-grid";
 import { HOME_ICON_OF } from "@/lib/home-icons";
 import { useReduceMotion } from "@/lib/motion";
 import { isSampleData } from "@/lib/sample-data";
@@ -79,7 +79,7 @@ export function HabiTourGate({ signedIn }: { signedIn: boolean }) {
 
   const known = server && server.userId === userId ? server.value : null;
   const isAdmin = profile?.isAdmin === true || sample;
-  const parts = useMemo(() => buildPhoneTour({ lead: GRID_LEAD, groups: homeGrid({ isAdmin, ai: overview }), bar: BAR_ITEMS }), [isAdmin, overview]);
+  const parts = useMemo(() => buildPhoneTour({ corner: overview?.assistantEnabled !== false, groups: homeGrid({ isAdmin, ai: overview }), bar: BAR_ITEMS }), [isAdmin, overview]);
   const [seen, setSeen] = useState<TourPartId[]>([]);
   useEffect(() => setSeen([]), [userId]);
   const done = useMemo(() => tourPartsDone(parts, [...(known?.done ?? []), ...seen]), [parts, known, seen]);
@@ -221,7 +221,7 @@ function TourLayer({ parts, done, firstName, canAsk, onPartSeen, onLater }: { pa
       if (!hasTarget(entry.place, entry.target)) return pass();
       const scroll = tourScroll();
       if (scroll) {
-        if (entry.place === "bar") scroll.scrollTo(0, !reduceMotion);
+        if (entry.place !== "grid") scroll.scrollTo(0, !reduceMotion);
         else {
           const [at, frame] = await Promise.all([measureTarget(entry.place, entry.target), measureNode(scroll.frame)]);
           if (!live) return;
@@ -264,9 +264,15 @@ function TourLayer({ parts, done, firstName, canAsk, onPartSeen, onLater }: { pa
   const sayWidth = size ? tourSayWidth(size.w) : 0;
   const sayMax = size ? tourSayMaxHeight(size.h, insets.top, insets.bottom) : 0;
   const shownStep = shown ? parts[shown.part]?.steps[shown.step] : undefined;
+  // HM2: the bubble is hidden while Habi guides, and comes back while the guide points at its place.
+  const pointedAt = tour.view === "step" && shownStep ? `${shownStep.place}:${shownStep.target}` : null;
+  useEffect(() => {
+    setTourTarget(pointedAt);
+    return () => setTourTarget(null);
+  }, [pointedAt]);
   const layout: TourLayout | null = useMemo(() => {
     if (!size || !shown || !shownStep) return null;
-    return placePhoneTour({ W: size.w, H: size.h, top: insets.top, bottom: insets.bottom, target: shown.box, inBar: shownStep.place === "bar", say: { w: sayWidth, h: Math.min(saySize?.h ?? 220, sayMax) } });
+    return placePhoneTour({ W: size.w, H: size.h, top: insets.top, bottom: insets.bottom, target: shown.box, inBar: shownStep.place !== "grid", say: { w: sayWidth, h: Math.min(saySize?.h ?? 220, sayMax) } });
   }, [size, shown, shownStep, sayWidth, saySize?.h, sayMax, insets.top, insets.bottom]);
   const pause = useMemo(() => {
     if (tour.view !== "break" || !size || !layout) return null;

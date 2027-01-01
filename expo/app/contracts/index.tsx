@@ -35,9 +35,12 @@ import { readable } from "@/lib/layout";
 import type { OwnerProblem } from "@/lib/owner-listings";
 import { contractLoadProblem, problemText, useStore } from "@/lib/store";
 import { useThemeColors } from "@/lib/theme";
+import { useHabiRoom } from "@/lib/habi-bubble-store";
 
 /** Contracte: the documents the agent sees on the site too, searched by title and filtered by type and state. */
 export default function ContractsScreen() {
+  // The last row can be scrolled above Habi's bubble.
+  const habiRoom = useHabiRoom();
   const rise = useRise();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -172,7 +175,7 @@ export default function ContractsScreen() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           contentInsetAdjustmentBehavior="never"
-          contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 }]}
+          contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 + habiRoom }]}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load("refresh")} tintColor={colors.mutedForeground} />}
           ListHeaderComponent={header}
           ListEmptyComponent={

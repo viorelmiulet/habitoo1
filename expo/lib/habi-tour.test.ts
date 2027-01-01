@@ -4,20 +4,21 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import * as web from "../../src/lib/habi-tour/tour";
+import { bubbleBottom, bubbleSize } from "./habi-bubble";
 import { MOBILE_TOUR_PARTS } from "../../src/lib/mobile-habi-tour";
 import {
   boxesOverlap, buildPhoneTour, itemsWithoutTour, onTourHome, optionsLabel, placePhoneBreak, placePhoneTour, TOUR_ARMS, TOUR_CHAPTERS, TOUR_NAMES, TOUR_OF_BAR, TOUR_OF_GRID, TOUR_ROBOT, TOUR_TEXTS,
   tourCopy, tourFirstName, tourForAccount, tourGaze, tourPartsDone, tourQuestion, tourSaid, tourSayMaxHeight, tourSayWidth, tourScrollOffset, type TourBox, type TourKey, type TourSource, tourStartPart,
   tourStartsItself, tourStepAt, tourStepCount,
 } from "./habi-tour";
-import { GRID_GAP, GRID_GROUPS, GRID_LEAD, gridCellWidth, gridColumns, homeGrid } from "./home-grid";
+import { GRID_GAP, GRID_GROUPS, gridCellWidth, gridColumns, homeGrid } from "./home-grid";
 import { BAR_ITEMS, TABS } from "./tabs";
 
 const read = (file: string) => readFileSync(join(import.meta.dir, "..", file), "utf8");
 const model = readFileSync(join(import.meta.dir, "..", "..", "docs", "model-tur.md"), "utf8");
 
 const AI_ON = { studioEnabled: true, floorPlannerEnabled: true };
-const source = (rights: Parameters<typeof homeGrid>[0]): TourSource => ({ lead: GRID_LEAD, groups: homeGrid(rights), bar: BAR_ITEMS });
+const source = (rights: Parameters<typeof homeGrid>[0]): TourSource => ({ corner: true, groups: homeGrid(rights), bar: BAR_ITEMS });
 const ADMIN = buildPhoneTour(source({ isAdmin: true, ai: AI_ON }));
 const AGENT = buildPhoneTour(source({ isAdmin: false, ai: AI_ON }));
 const keys = (parts: typeof ADMIN) => parts.map((part) => [part.title, part.steps.map((step) => step.key)]);
@@ -103,12 +104,17 @@ describe("lista vine din grila reală și din bara de jos", () => {
   test("fiecare pas știe unde stă: în grilă sau pe bara de jos", () => {
     const steps = ADMIN.flatMap((part) => part.steps);
     expect(steps.filter((step) => step.place === "bar").map((step) => [step.key, step.target])).toEqual([["pro", "properties"], ["add", "plus"], ["lea", "leads"], ["cli", "clients"]]);
-    expect(steps.find((step) => step.key === "habi")).toMatchObject({ place: "grid", target: "habi", title: "Habi" });
+    // HM2: „Habi” arată bula din colț, nu o iconiță din grilă; fără asistent pornit nu are bulă, deci nici pas.
+    expect(steps.find((step) => step.key === "habi")).toMatchObject({ place: "corner", target: "habi", title: "Habi" });
+    expect(steps[0]?.key).toBe("habi");
+    const off = buildPhoneTour({ corner: false, groups: homeGrid({ isAdmin: true, ai: AI_ON }), bar: BAR_ITEMS });
+    expect(off.flatMap((part) => part.steps).some((step) => step.key === "habi")).toBe(false);
+    expect([off[0]?.id, off[0]?.steps.map((step) => step.key), tourStepCount(off)]).toEqual(["pornire", ["pro", "add", "lea", "cli"], 20]);
     expect(steps.find((step) => step.key === "bel")).toMatchObject({ place: "grid", target: "notification-settings", title: "Setări notificări", text: "Alegi ce alerte primești pe telefon." });
   });
 
   test("niciun element din grilă sau de pe bară nu e fără text de tur", () => {
-    expect(itemsWithoutTour({ lead: GRID_LEAD, groups: GRID_GROUPS, bar: BAR_ITEMS })).toEqual([]);
+    expect(itemsWithoutTour({ corner: true, groups: GRID_GROUPS, bar: BAR_ITEMS })).toEqual([]);
     // Bara de jos din test e cea reală: filele aplicației și „+”.
     expect(BAR_ITEMS.filter((name) => name !== "plus")).toEqual(TABS.map((tab) => tab.name));
     for (const key of Object.values(TOUR_OF_GRID)) expect(TOUR_TEXTS[key].length).toBeGreaterThan(10);
@@ -116,7 +122,7 @@ describe("lista vine din grila reală și din bara de jos", () => {
   });
 
   test("un element nou fără text de tur pică", () => {
-    const withNew = { lead: GRID_LEAD, groups: [...GRID_GROUPS, { items: [{ key: "pontaj" }] }], bar: [...BAR_ITEMS, "harta"] };
+    const withNew = { corner: true, groups: [...GRID_GROUPS, { items: [{ key: "pontaj" }] }], bar: [...BAR_ITEMS, "harta"] };
     expect(itemsWithoutTour(withNew)).toEqual(["pontaj", "harta"]);
     // Un element nou nu apare în tur din greșeală, cu textul altuia.
     expect(tourStepCount(buildPhoneTour({ ...withNew, groups: homeGrid({ isAdmin: true, ai: AI_ON }).concat([{ title: "Nou", items: [{ key: "pontaj", label: "Pontaj", name: "Pontaj", pathname: "/habi" }] }]) }))).toBe(21);
@@ -242,8 +248,8 @@ const SCREENS: Screen[] = [
 const barHeight = (bottom: number) => 60 + Math.max(bottom - 12, 22);
 
 /** Unde stă pe ecran ținta unui pas, după ce Acasă a fost derulată ca în aplicație. */
-function targets(screen: Screen, fontScale: number): { key: string; place: "grid" | "bar"; box: TourBox }[] {
-  const out: { key: string; place: "grid" | "bar"; box: TourBox }[] = [];
+function targets(screen: Screen, fontScale: number): { key: string; place: "grid" | "bar" | "corner"; box: TourBox }[] {
+  const out: { key: string; place: "grid" | "bar" | "corner"; box: TourBox }[] = [];
   const side = 18;
   const inner = screen.W - 2 * side;
   const columns = gridColumns(inner, fontScale);
@@ -251,8 +257,10 @@ function targets(screen: Screen, fontScale: number): { key: string; place: "grid
   const frameH = screen.H - barHeight(screen.bottom);
   const offset = tourScrollOffset(frameH);
   const cellH = (lines: number) => 60 + 7 + lines * 14.39 * fontScale;
-  // Habi stă singur pe primul rând; dacă e deja mai sus decât locul obișnuit, ecranul nu mai are ce derula.
-  out.push({ key: "habi", place: "grid", box: { x: side, y: Math.min(offset, Math.max(screen.top + 10, 54) + 200), w: cell, h: cellH(1) } });
+  // HM2: Habi stă în bulă, în colțul din dreapta jos, deasupra barei (lib/habi-bubble.ts).
+  const bubble = bubbleSize(screen.W);
+  const bubbleTop = screen.H - bubbleBottom({ inset: screen.bottom, clearance: barHeight(screen.bottom) - screen.bottom }) - bubble.height;
+  out.push({ key: "habi", place: "corner", box: { x: screen.W - bubble.right - bubble.width, y: bubbleTop, w: bubble.width, h: bubble.height } });
   for (const group of homeGrid({ isAdmin: true, ai: AI_ON })) {
     group.items.forEach((item, index) => {
       const column = index % columns;
@@ -279,7 +287,7 @@ describe("Habi și replica nu acoperă ținta și nu ies din ecran", () => {
       // Replica cea mai înaltă la mărimea obișnuită: titlu, trei rânduri de text și butoanele pe două rânduri.
       for (const sh of [190, 236, 270]) {
         for (const { key, place, box } of all) {
-          const layout = placePhoneTour({ W: screen.W, H: screen.H, top: screen.top, bottom: screen.bottom, target: box, inBar: place === "bar", say: { w: sw, h: sh } });
+          const layout = placePhoneTour({ W: screen.W, H: screen.H, top: screen.top, bottom: screen.bottom, target: box, inBar: place !== "grid", say: { w: sw, h: sh } });
           const say = { ...layout.say, w: sw, h: sh };
           const where = `${key} (${sh})`;
           // În ecran, sub bara de stare și deasupra indicatorului de jos.
@@ -293,7 +301,7 @@ describe("Habi și replica nu acoperă ținta și nu ies din ecran", () => {
           // Replica nu stă peste Habi.
           expect([where, boxesOverlap(say, layout.robot)]).toEqual([where, false]);
           // Habi stă sub iconiță și arată în sus, sau deasupra barei și arată în jos.
-          if (place === "bar") {
+          if (place !== "grid") {
             expect([where, layout.robot.p, layout.robot.y + layout.robot.h <= layout.spot.y]).toEqual([where, "d", true]);
           } else {
             expect([where, layout.robot.p === "ul" || layout.robot.p === "ur", layout.robot.y >= layout.spot.y + layout.spot.h]).toEqual([where, true, true]);
@@ -313,7 +321,7 @@ describe("Habi și replica nu acoperă ținta și nu ies din ecran", () => {
         for (const wanted of [420, 700, 1100]) {
           const sh = Math.min(wanted, max);
           for (const { key, place, box } of targets(screen, fontScale)) {
-            const layout = placePhoneTour({ W: screen.W, H: screen.H, top: screen.top, bottom: screen.bottom, target: box, inBar: place === "bar", say: { w: sw, h: sh } });
+            const layout = placePhoneTour({ W: screen.W, H: screen.H, top: screen.top, bottom: screen.bottom, target: box, inBar: place !== "grid", say: { w: sw, h: sh } });
             const where = `${key} (${fontScale}, ${wanted})`;
             expect([where, layout.say.y >= screen.top + 12 - 0.01 && layout.say.y + sh <= screen.H - screen.bottom - 12 + 0.01]).toEqual([where, true]);
             expect([where, layout.robot.y >= screen.top && layout.robot.y + layout.robot.h <= screen.H - screen.bottom]).toEqual([where, true]);
@@ -345,7 +353,7 @@ describe("Habi și replica nu acoperă ținta și nu ies din ecran", () => {
     for (const screen of SCREENS) {
       const sw = tourSayWidth(screen.W);
       for (const { place, box } of targets(screen, 1)) {
-        const step = placePhoneTour({ W: screen.W, H: screen.H, top: screen.top, bottom: screen.bottom, target: box, inBar: place === "bar", say: { w: sw, h: 230 } });
+        const step = placePhoneTour({ W: screen.W, H: screen.H, top: screen.top, bottom: screen.bottom, target: box, inBar: place !== "grid", say: { w: sw, h: 230 } });
         const pause = placePhoneBreak({ W: screen.W, H: screen.H, top: screen.top, bottom: screen.bottom, robot: step.robot, say: { w: sw, h: 200 } });
         const robot = { ...step.robot, ...pause.robot };
         expect(boxesOverlap({ ...pause.say, w: sw, h: 200 }, robot)).toBe(false);

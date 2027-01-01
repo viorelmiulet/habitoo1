@@ -16,6 +16,7 @@ import { LovableSimulatorGuard } from "../components/lovable-simulator-guard";
 import { platformStackOptions } from "../components/native/stackOptions";
 import { LovableApiGate } from "../components/lovable-api-gate";
 import { ChooseHabiGate } from "../components/app/ChooseHabi";
+import { HabiBubble } from "../components/app/HabiBubble";
 import { HabiTourGate } from "../components/app/HabiTour";
 import { RoleGate } from "../components/app/RoleGate";
 import { ViewingReminders } from "../components/app/ViewingReminders";
@@ -240,6 +241,8 @@ export default function RootLayout() {
                       {/* Linkul „Înapoi în aplicație” de pe pagina Habitoo: schimbă codul pe sesiune și iese. */}
                       <Stack.Screen name="google-return" />
                     </Stack>
+                    {/* Habi in the corner of the agency's screens, under the tour and „Alege-ți asistentul”. */}
+                    <HabiBubble signedIn={signedIn} />
                     {/* „Alege-ți asistentul”, once per account, over Acasă; real accounts only. */}
                     {/* „Turul cu Habi”, over Acasă: once per account after that choice, and again from Cont. */}
                     <HabiTourGate signedIn={signedIn} />

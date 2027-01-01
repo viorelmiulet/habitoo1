@@ -43,9 +43,12 @@ import { problemText, useStore } from "@/lib/store";
 import { useChrome, useThemeColors, useWaitingTones } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { whatsappNumber } from "@/lib/whatsapp";
+import { useHabiRoom } from "@/lib/habi-bubble-store";
 
 /** The agent's notifications, the same ones as on the site, in three lists. Opening one marks it read. */
 export default function NotificationsScreen() {
+  // The last row can be scrolled above Habi's bubble.
+  const habiRoom = useHabiRoom();
   const store = useStore();
   // An administrator's notification opens its request here only for an account the CRM named as platform administrator.
   const isPlatformAdmin = store.profile?.isPlatformAdmin;
@@ -185,7 +188,7 @@ export default function NotificationsScreen() {
         data={failed ? [] : rows}
         keyExtractor={(row) => row.key}
         contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 24 }]}
+        contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 24 + habiRoom }]}
         onEndReached={loadMore}
         onEndReachedThreshold={0.4}
         ListHeaderComponent={

@@ -16,9 +16,12 @@ import { readable } from "@/lib/layout";
 import type { OwnerProblem } from "@/lib/owner-listings";
 import { adminActionProblem, adminLoadProblem, useStore } from "@/lib/store";
 import { useThemeColors } from "@/lib/theme";
+import { useHabiRoom } from "@/lib/habi-bubble-store";
 
 /** Tichetele mele: the conversations with Habitoo support the agent may see on the site, newest first. */
 export default function TicketsScreen() {
+  // The last row can be scrolled above Habi's bubble.
+  const habiRoom = useHabiRoom();
   const rise = useRise();
   const { fetchTickets } = useStore();
   const insets = useSafeAreaInsets();
@@ -75,7 +78,7 @@ export default function TicketsScreen() {
             data={tickets?.tickets ?? []}
             keyExtractor={(ticket) => ticket.id}
             contentInsetAdjustmentBehavior="never"
-            contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: some ? 24 : insets.bottom + 24 }]}
+            contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: (some ? 24 : insets.bottom + 24) + habiRoom }]}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load("refresh")} tintColor={colors.mutedForeground} />}
             ListHeaderComponent={tickets && some ? <Text className="pb-[14px] font-m text-[14px] leading-[20px] text-muted-foreground">{tickets.description}</Text> : undefined}
             ListEmptyComponent={!tickets ? <AdminSkeleton label="Se încarcă tichetele" /> : <Empty title={tickets.empty.title} description={tickets.empty.description} action={{ label: TICKET_NEW, onPress: add }} />}

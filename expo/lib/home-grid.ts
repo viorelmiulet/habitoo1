@@ -18,8 +18,7 @@ export interface GridGroup {
   items: GridItem[];
 }
 
-/** Habi stands first, before the groups. */
-export const GRID_LEAD: GridItem = { key: "habi", label: "Habi", name: "Habi – asistentul AI", pathname: "/habi", params: { home: "1" } };
+// HM2: Habi is not an icon of the grid; it stands in the corner of every screen (components/app/HabiBubble.tsx).
 
 /** Notificările stay on the bell and the account on the initials, so neither is repeated here. */
 export const GRID_GROUPS: GridGroup[] = [

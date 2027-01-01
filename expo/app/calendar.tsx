@@ -20,6 +20,7 @@ import { readable } from "@/lib/layout";
 import { dayTitle, startOfDay } from "@/lib/schedule";
 import { problemText, useStore } from "@/lib/store";
 import { space, useThemeColors } from "@/lib/theme";
+import { useHabiRoom } from "@/lib/habi-bubble-store";
 
 type View_ = "month" | "list";
 type Row = { kind: "title"; key: string; text: string } | { kind: "activity"; key: string; activity: Activity; showDay: boolean };
@@ -46,6 +47,8 @@ const addMonths = ({ year, month }: YearMonth, n: number): YearMonth => {
 
 /** The agent's calendar and the Activități list, as on the site. */
 export default function CalendarScreen() {
+  // The last row can be scrolled above Habi's bubble.
+  const habiRoom = useHabiRoom();
   const rise = useRise();
   const store = useStore();
   const colors = useThemeColors();
@@ -151,7 +154,7 @@ export default function CalendarScreen() {
       data={rows}
       keyExtractor={(row) => row.key}
       contentInsetAdjustmentBehavior="never"
-      contentContainerStyle={[readable, { paddingBottom: insets.bottom + space.group, flexGrow: 1 }]}
+      contentContainerStyle={[readable, { paddingBottom: insets.bottom + space.group + habiRoom, flexGrow: 1 }]}
       onEndReachedThreshold={0.6}
       onEndReached={loadMore}
       ListHeaderComponent={

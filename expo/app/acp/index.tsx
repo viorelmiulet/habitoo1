@@ -19,9 +19,12 @@ import { readable } from "@/lib/layout";
 import type { OwnerProblem } from "@/lib/owner-listings";
 import { acpLoadProblem, ownerActionProblem, useStore } from "@/lib/store";
 import { useThemeColors } from "@/lib/theme";
+import { useHabiRoom } from "@/lib/habi-bubble-store";
 
 /** ACP: the analyses the agent sees on the site, newest first, searched by title; from a property, only its own. */
 export default function AcpListScreen() {
+  // The last row can be scrolled above Habi's bubble.
+  const habiRoom = useHabiRoom();
   const rise = useRise();
   const { propertyId, propertyTitle } = useLocalSearchParams<{ propertyId?: string; propertyTitle?: string }>();
   const { fetchAcpList } = useStore();
@@ -111,7 +114,7 @@ export default function AcpListScreen() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           contentInsetAdjustmentBehavior="never"
-          contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 }]}
+          contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 + habiRoom }]}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load("refresh")} tintColor={colors.mutedForeground} />}
           onEndReached={loadMore}
           onEndReachedThreshold={0.5}

@@ -26,8 +26,11 @@ import { space, useThemeColors } from "@/lib/theme";
 import { whatsappNumber } from "@/lib/whatsapp";
 
 import { RequestRow } from "../(tabs)/clients";
+import { useHabiRoom } from "@/lib/habi-bubble-store";
 
 export default function ContactScreen() {
+  // The last row can be scrolled above Habi's bubble.
+  const habiRoom = useHabiRoom();
   const { id } = useLocalSearchParams<{ id: string }>();
   const store = useStore();
   const colors = useThemeColors();
@@ -71,7 +74,7 @@ export default function ContactScreen() {
     <ScrollView
       className="flex-1 bg-background"
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={[readable, { paddingHorizontal: space.margin, paddingTop: space.stack, paddingBottom: insets.bottom + space.group }]}
+      contentContainerStyle={[readable, { paddingHorizontal: space.margin, paddingTop: space.stack, paddingBottom: insets.bottom + space.group + habiRoom }]}
     >
       <Stack.Screen options={{ title: "" }} />
       <HeaderActions actions={[{ label: "Activitate nouă", icon: "calendar.badge.plus", android: "event", onPress: () => router.push({ pathname: "/activity-form", params: { contactId: contact.id, about: contact.name } }) }, { label: "Editează", icon: "pencil", android: "edit", onPress: () => router.push({ pathname: "/contact-form", params: { id: contact.id } }) }]} />

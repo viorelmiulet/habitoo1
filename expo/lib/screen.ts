@@ -3,12 +3,15 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { dialable } from "./schedule";
 import { space } from "./theme";
+import { useHabiRoom } from "./habi-bubble-store";
 import { whatsappLinks } from "./whatsapp";
 
 /** Top and bottom room for a tab screen's scroll content: 16 pt under the status bar; the bottom bar takes its own room. */
 export function useTabPadding(): { paddingTop: number; paddingBottom: number } {
   const insets = useSafeAreaInsets();
-  return { paddingTop: insets.top + space.inset, paddingBottom: space.group };
+  // The last row can be scrolled above Habi's bubble while it is on screen.
+  const habiRoom = useHabiRoom();
+  return { paddingTop: insets.top + space.inset, paddingBottom: space.group + habiRoom };
 }
 
 export function call(phone: string) {

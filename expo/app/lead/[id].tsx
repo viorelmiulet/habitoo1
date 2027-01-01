@@ -26,6 +26,7 @@ import { problemText, useStore } from "@/lib/store";
 import { useChrome, useTagTones, useThemeColors } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { whatsappNumber } from "@/lib/whatsapp";
+import { useHabiRoom } from "@/lib/habi-bubble-store";
 
 /** True while the keyboard is up: the note bar then drops the room it keeps for the home indicator. */
 function useKeyboardUp(): boolean {
@@ -52,6 +53,8 @@ function CardLabel({ children }: { children: string }) {
 }
 
 export default function LeadScreen() {
+  // The last row can be scrolled above Habi's bubble.
+  const habiRoom = useHabiRoom();
   const { id } = useLocalSearchParams<{ id: string }>();
   const store = useStore();
   const colors = useThemeColors();
@@ -151,7 +154,7 @@ export default function LeadScreen() {
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={[readable, { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, gap: 12 }]}
+        contentContainerStyle={[readable, { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 + habiRoom, gap: 12 }]}
       >
         <View className="flex-row items-center gap-[14px]">
           <Avatar name={lead.name} size={56} tone="accent" />

@@ -20,9 +20,12 @@ import type { OwnerProblem } from "@/lib/owner-listings";
 import { barWidth, resultTone } from "@/lib/results";
 import { adminActionProblem, adminLoadProblem, useStore } from "@/lib/store";
 import { useThemeColors } from "@/lib/theme";
+import { useHabiRoom } from "@/lib/habi-bubble-store";
 
 /** Agenți: the agency's team as on the site, for its administrator: seats, who is active or invited, and the way to invite. */
 export default function TeamScreen() {
+  // The last row can be scrolled above Habi's bubble.
+  const habiRoom = useHabiRoom();
   const rise = useRise();
   const { fetchTeam } = useStore();
   const insets = useSafeAreaInsets();
@@ -81,7 +84,7 @@ export default function TeamScreen() {
             keyExtractor={(member) => member.id}
             keyboardShouldPersistTaps="handled"
             contentInsetAdjustmentBehavior="never"
-            contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 }]}
+            contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 + habiRoom }]}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load("refresh")} tintColor={colors.mutedForeground} />}
             ListHeaderComponent={
               team ? (

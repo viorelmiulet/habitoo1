@@ -32,11 +32,14 @@ import {
 import { ownerActionProblem, ownerLoadProblem, useStore } from "@/lib/store";
 import { useThemeColors } from "@/lib/theme";
 import { useToast } from "@/components/ui/Toast";
+import { useHabiRoom } from "@/lib/habi-bubble-store";
 
 type Loaded = { listings: OwnerListing[]; total: number; newToday: number; hasMore: boolean; page: number };
 
 /** Anunțuri particulari: MAP Habitoo (the owners' listings, searched, filtered and sorted as on the site) and the Argus tab. */
 export default function OwnerListingsScreen() {
+  // The last row can be scrolled above Habi's bubble.
+  const habiRoom = useHabiRoom();
   const rise = useRise();
   const store = useStore();
   const colors = useThemeColors();
@@ -168,7 +171,7 @@ export default function OwnerListingsScreen() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           contentInsetAdjustmentBehavior="never"
-          contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 24 }]}
+          contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 24 + habiRoom }]}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load("refresh")} tintColor={colors.mutedForeground} />}
           onEndReached={loadMore}
           onEndReachedThreshold={0.5}

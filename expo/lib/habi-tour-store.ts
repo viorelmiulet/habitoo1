@@ -51,6 +51,7 @@ export function showTour(view: TourView, part = state.part, step = state.step): 
   set({ view, part, step });
 }
 export function closeTour(): void {
+  pointed = null;
   set({ open: false });
 }
 /** On leaving the account. */
@@ -64,8 +65,11 @@ type Measurable = { measureInWindow: (callback: (x: number, y: number, width: nu
 const nodes = new Map<string, Measurable>();
 const refs = new Map<string, (node: Measurable | null) => void>();
 
-/** A `ref` for an icon of the grid (`grid`) or an item of the bottom bar (`bar`): the same function at every render. */
-export function tourRef(place: "grid" | "bar", target: string): (node: Measurable | null) => void {
+/** Where an option of the tour stands: an icon of the grid, an item of the bottom bar, or Habi's bubble in the corner. */
+export type TourPlace = "grid" | "bar" | "corner";
+
+/** A `ref` for an icon of the grid (`grid`), an item of the bottom bar (`bar`) or the bubble's place (`corner`): the same function at every render. */
+export function tourRef(place: TourPlace, target: string): (node: Measurable | null) => void {
   const key = `${place}:${target}`;
   let ref = refs.get(key);
   if (!ref) {
@@ -96,11 +100,23 @@ export function measureNode(node: Measurable | null | undefined): Promise<TourBo
 }
 
 /** Where an option stands on the screen now, or null when it is not there. */
-export function measureTarget(place: "grid" | "bar", target: string): Promise<TourBox | null> {
+export function measureTarget(place: TourPlace, target: string): Promise<TourBox | null> {
   return measureNode(nodes.get(`${place}:${target}`));
 }
-export function hasTarget(place: "grid" | "bar", target: string): boolean {
+export function hasTarget(place: TourPlace, target: string): boolean {
   return nodes.has(`${place}:${target}`);
+}
+
+/** What the tour shows right now, as `place:target`; the bubble comes back on screen while it is the bubble's place. */
+let pointed: string | null = null;
+const readPointed = () => pointed;
+export function setTourTarget(next: string | null): void {
+  if (pointed === next) return;
+  pointed = next;
+  listeners.forEach((listener) => listener());
+}
+export function useTourTarget(): string | null {
+  return useSyncExternalStore(subscribe, readPointed, readPointed);
 }
 
 /** Acasă's scrolling area: its frame on screen, how far it is scrolled, and how to scroll it. */

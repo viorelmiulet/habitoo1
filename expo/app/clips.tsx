@@ -17,9 +17,12 @@ import { type Clips, CLIPS_TITLE } from "@/lib/media";
 import type { OwnerProblem } from "@/lib/owner-listings";
 import { mediaLoadProblem, ownerActionProblem, useStore } from "@/lib/store";
 import { useThemeColors } from "@/lib/theme";
+import { useHabiRoom } from "@/lib/habi-bubble-store";
 
 /** Clipurile mele: the clips the agent generated on the site, newest first, with the music each one used. */
 export default function ClipsScreen() {
+  // The last row can be scrolled above Habi's bubble.
+  const habiRoom = useHabiRoom();
   const rise = useRise();
   const { fetchClips } = useStore();
   const insets = useSafeAreaInsets();
@@ -88,7 +91,7 @@ export default function ClipsScreen() {
           data={loaded?.clips ?? []}
           keyExtractor={(clip) => clip.id}
           contentInsetAdjustmentBehavior="never"
-          contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 24 }]}
+          contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 24 + habiRoom }]}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load("refresh")} tintColor={colors.mutedForeground} />}
           onEndReached={loadMore}
           onEndReachedThreshold={0.5}

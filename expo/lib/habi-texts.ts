@@ -11,7 +11,7 @@ import { HABI_STOPPED_EMPTY } from "./habi-stream";
 const KEEP = "Habi standard";
 
 export const HABI_TEXT = {
-  /** Under the icon on Acasă, and in the tour. */
+  /** In the tour and in the conversation's header. */
   short: "Habi",
   full: "Habi – asistentul AI",
   ask: "Întreabă-l pe Habi",

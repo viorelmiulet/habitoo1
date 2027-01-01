@@ -17,11 +17,14 @@ import { readable } from "@/lib/layout";
 import type { OwnerProblem } from "@/lib/owner-listings";
 import { developmentLoadProblem, ownerActionProblem, useStore } from "@/lib/store";
 import { useThemeColors } from "@/lib/theme";
+import { useHabiRoom } from "@/lib/habi-bubble-store";
 
 type Loaded = Pick<DevelopmentPage, "total" | "nextOffset" | "statuses" | "canResync" | "webNote"> & { developments: Development[] };
 
 /** Ansambluri: the agency's developments, searched and filtered by status as on the site. */
 export default function DevelopmentsScreen() {
+  // The last row can be scrolled above Habi's bubble.
+  const habiRoom = useHabiRoom();
   const rise = useRise();
   const { developmentFilters: filters, setDevelopmentFilters, fetchDevelopments } = useStore();
   const colors = useThemeColors();
@@ -117,7 +120,7 @@ export default function DevelopmentsScreen() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           contentInsetAdjustmentBehavior="never"
-          contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 24 }]}
+          contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 24 + habiRoom }]}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load("refresh")} tintColor={colors.mutedForeground} />}
           onEndReached={loadMore}
           onEndReachedThreshold={0.5}

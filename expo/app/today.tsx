@@ -18,6 +18,7 @@ import { problemText, useStore } from "@/lib/store";
 import { brand, useChrome, useThemeColors, useWaitingTones } from "@/lib/theme";
 import { tickViewing, TODAY_TITLE, todayParts } from "@/lib/today";
 import { cn } from "@/lib/utils";
+import { useHabiRoom } from "@/lib/habi-bubble-store";
 
 const TABULAR = { fontVariant: ["tabular-nums" as const] };
 
@@ -26,6 +27,8 @@ const place = (viewing: Viewing) => viewing.property?.zone || viewing.property?.
 
 /** Astăzi: the next viewing, what waits for the agent and today's programme, as Acasă showed them; opened from „vizionări azi”. */
 export default function TodayScreen() {
+  // The last row can be scrolled above Habi's bubble.
+  const habiRoom = useHabiRoom();
   const store = useStore();
   const insets = useSafeAreaInsets();
   const now = useNow("minute");
@@ -46,7 +49,7 @@ export default function TodayScreen() {
       <TopBar>
         <TopBarTitle>{TODAY_TITLE}</TopBarTitle>
       </TopBar>
-      <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={[readable, { paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 24, gap: 16 }]}>
+      <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={[readable, { paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 24 + habiRoom, gap: 16 }]}>
         {store.state === "loading" ? (
           <View className="mx-[-20px]">
             <SkeletonBlock className="mx-margin h-[170px]" />

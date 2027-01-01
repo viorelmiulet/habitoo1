@@ -3,7 +3,7 @@
 // account's list is made from the real grid of Acasă (lib/home-grid.ts) and the bottom bar. The texts are fixed:
 // the tour uses no credits and changes nothing.
 
-import type { GridGroup, GridItem } from "./home-grid";
+import type { GridGroup } from "./home-grid";
 
 /** The options' titles (`N` in the model), word for word. */
 export const TOUR_NAMES = {
@@ -98,16 +98,17 @@ export type TourStep = {
   key: TourKey;
   title: string;
   text: string;
-  /** An icon of the grid of Acasă, or an item of the bottom bar. */
-  place: "grid" | "bar";
+  /** An icon of the grid of Acasă, an item of the bottom bar, or Habi's bubble in the corner (HM2). */
+  place: "grid" | "bar" | "corner";
   /** The grid item's `key` or the tab's `name`: what the screen marks as this step's target. */
   target: string;
 };
 export type TourPart = { id: TourPartId; title: string; icon: TourStep; steps: TourStep[] };
 
-/** What the tour is made from: the grid as this account sees it, and the bottom bar. */
+/** What the tour is made from: Habi's bubble, the grid as this account sees it, and the bottom bar. */
 export type TourSource = {
-  lead: Pick<GridItem, "key"> | null;
+  /** Whether the account has Habi's bubble in the corner (the assistant is on for the agency): the „Habi” option points at it. */
+  corner: boolean;
   groups: readonly Pick<GridGroup, "items">[];
   /** The names of the tabs on the bar, with the „+”. */
   bar: readonly string[];
@@ -119,15 +120,17 @@ const isTourKey = (key: string | undefined): key is TourKey => typeof key === "s
 export function itemsWithoutTour(source: TourSource): string[] {
   const placed = new Set<string>(TOUR_CHAPTERS.flatMap((chapter) => chapter.keys));
   const missing = (key: string | undefined) => !isTourKey(key) || !placed.has(key);
-  const grid = [...(source.lead ? [source.lead] : []), ...source.groups.flatMap((group) => group.items)].map((item) => item.key).filter((key) => missing(TOUR_OF_GRID[key]));
+  const grid = source.groups.flatMap((group) => group.items).map((item) => item.key).filter((key) => missing(TOUR_OF_GRID[key]));
   const bar = source.bar.filter((name) => !TOUR_BAR_SKIPPED.includes(name) && missing(TOUR_OF_BAR[name]));
   return [...grid, ...bar];
 }
 
 /** The parts of the tour for one account: the model's order, with only what stands on its Acasă and its bar. */
 export function buildPhoneTour(source: TourSource): TourPart[] {
-  const targets = new Map<TourKey, { place: "grid" | "bar"; target: string }>();
-  for (const item of [...(source.lead ? [source.lead] : []), ...source.groups.flatMap((group) => group.items)]) {
+  const targets = new Map<TourKey, { place: TourStep["place"]; target: string }>();
+  // HM2: Habi is no longer an icon of the grid; its option shows the bubble's place, in the corner.
+  if (source.corner) targets.set("habi", { place: "corner", target: "habi" });
+  for (const item of source.groups.flatMap((group) => group.items)) {
     const key = TOUR_OF_GRID[item.key];
     if (key && !targets.has(key)) targets.set(key, { place: "grid", target: item.key });
   }
@@ -305,7 +308,7 @@ export function placePhoneTour(input: {
   bottom?: number;
   /** The option pointed at, in the screen's coordinates. */
   target: TourBox;
-  /** The option is on the bottom bar: Habi stands above it and points down. */
+  /** The option is on the bottom bar or is the bubble in the corner: Habi stands above it and points down. */
   inBar: boolean;
   /** The plate's size, measured. */
   say: { w: number; h: number };

@@ -33,9 +33,12 @@ import {
 } from "@/lib/results";
 import { ownerActionProblem, resultsLoadProblem, useStore } from "@/lib/store";
 import { useThemeColors } from "@/lib/theme";
+import { useHabiRoom } from "@/lib/habi-bubble-store";
 
 /** Comisioane: what the agent sees on the site's page — the list, the filters and the totals in the display currency. */
 export default function CommissionsScreen() {
+  // The last row can be scrolled above Habi's bubble.
+  const habiRoom = useHabiRoom();
   const rise = useRise();
   const { fetchCommissions } = useStore();
   const colors = useThemeColors();
@@ -119,7 +122,7 @@ export default function CommissionsScreen() {
             keyExtractor={(commission) => commission.id}
             keyboardShouldPersistTaps="handled"
             contentInsetAdjustmentBehavior="never"
-            contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 }]}
+            contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24 + habiRoom }]}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load("refresh")} tintColor={colors.mutedForeground} />}
             onEndReached={loadMore}
             onEndReachedThreshold={0.5}

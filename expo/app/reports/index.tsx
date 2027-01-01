@@ -14,9 +14,12 @@ import type { OwnerProblem } from "@/lib/owner-listings";
 import { customReady, DEFAULT_REPORT_FILTERS, type ReportFilters, type Reports, REPORTS_TITLE, reportsInput } from "@/lib/results";
 import { ownerActionProblem, resultsLoadProblem, useStore } from "@/lib/store";
 import { useThemeColors } from "@/lib/theme";
+import { useHabiRoom } from "@/lib/habi-bubble-store";
 
 /** Rapoarte: the site's „Rezumat” — the same periods, filters and figures, with bars that read on a phone. */
 export default function ReportsScreen() {
+  // The last row can be scrolled above Habi's bubble.
+  const habiRoom = useHabiRoom();
   const rise = useRise();
   const { fetchReports } = useStore();
   const insets = useSafeAreaInsets();
@@ -82,7 +85,7 @@ export default function ReportsScreen() {
           keyExtractor={(agent) => agent.id}
           keyboardShouldPersistTaps="handled"
           contentInsetAdjustmentBehavior="never"
-          contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 24 }]}
+          contentContainerStyle={[readable, { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 24 + habiRoom }]}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load("refresh")} tintColor={colors.mutedForeground} />}
           ListHeaderComponent={
             <View className="gap-[14px] pb-[10px]">

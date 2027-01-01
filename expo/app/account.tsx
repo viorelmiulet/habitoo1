@@ -32,6 +32,7 @@ import { tourCopy, tourForAccount } from "@/lib/habi-tour";
 import { askForTour } from "@/lib/habi-tour-store";
 import { useMyHabi } from "@/lib/habi-look-store";
 import { useHabiNamed } from "@/lib/use-habi-name";
+import { useHabiRoom } from "@/lib/habi-bubble-store";
 
 /** A small name above a group, as the model writes them. */
 function GroupLabel({ children }: { children: string }) {
@@ -43,6 +44,8 @@ function GroupLabel({ children }: { children: string }) {
 }
 
 export default function AccountScreen() {
+  // The last row can be scrolled above Habi's bubble.
+  const habiRoom = useHabiRoom();
   const store = useStore();
   const insets = useSafeAreaInsets();
   const toast = useToast();
@@ -87,7 +90,7 @@ export default function AccountScreen() {
       <TopBar>
         <TopBarTitle>Cont</TopBarTitle>
       </TopBar>
-      <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={[readable, { paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 24, gap: 12 }]}>
+      <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={[readable, { paddingHorizontal: 20, paddingTop: 12, paddingBottom: insets.bottom + 24 + habiRoom, gap: 12 }]}>
         {profile ? (
           <View className="flex-row items-center gap-[14px] rounded-[24px] border border-plate bg-plate p-[16px] dark:border-border">
             <Avatar name={profile.name} size={56} tone="brass" />
