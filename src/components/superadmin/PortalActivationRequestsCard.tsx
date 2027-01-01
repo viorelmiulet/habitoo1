@@ -131,6 +131,16 @@ export function PortalActivationRequestsCard({
                 {r.rejectionReason ? ` · Motiv respingere: ${r.rejectionReason}` : ""}
               </p>
 
+              {r.confirmation ? (
+                <p className="text-xs" data-confirmation-company>
+                  <span className="text-muted-foreground">Firma: </span>
+                  <span className="font-medium">{r.legalName ?? "–"}</span>
+                  <span className="text-muted-foreground"> · CUI: </span>
+                  <span className="font-medium">{r.cui ?? "–"}</span>
+                  {r.status === "pending" ? <span className="text-muted-foreground"> · Aprobă numai după confirmarea primită de la portal, cu același CUI.</span> : null}
+                </p>
+              ) : null}
+
               {r.providerNotifyRequired ? (
                 <div data-imospot-notify className="flex flex-wrap items-center gap-2 text-xs">
                   {r.providerNotifiedAt ? (
@@ -163,29 +173,43 @@ export function PortalActivationRequestsCard({
 
               {r.status === "pending" ? (
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button size="sm" onClick={() => onOpenOrganization(r.organizationId)}>
-                    Deschide activarea
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => resolve.mutate({ requestId: r.id, status: "approved" })}
-                    disabled={resolve.isPending}
-                  >
-                    Marchează rezolvată
-                  </Button>
+                  {r.confirmation ? (
+                    <Button
+                      size="sm"
+                      disabled={resolve.isPending}
+                      onClick={() => {
+                        if (window.confirm(`Aprobi cererea? ${r.portalName} devine activ pentru ${r.organizationName}.`)) resolve.mutate({ requestId: r.id, status: "approved" });
+                      }}
+                    >
+                      Aprobă
+                    </Button>
+                  ) : (
+                    <>
+                      <Button size="sm" onClick={() => onOpenOrganization(r.organizationId)}>
+                        Deschide activarea
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => resolve.mutate({ requestId: r.id, status: "approved" })}
+                        disabled={resolve.isPending}
+                      >
+                        Marchează rezolvată
+                      </Button>
+                    </>
+                  )}
                   {reasonFor === r.id ? (
                     <>
                       <Input
                         className="h-9 w-56"
-                        placeholder="Motiv (opțional)"
+                        placeholder={r.confirmation ? "Motiv (obligatoriu)" : "Motiv (opțional)"}
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
                       />
                       <Button
                         size="sm"
                         variant="destructive"
-                        disabled={resolve.isPending}
+                        disabled={resolve.isPending || (r.confirmation && !reason.trim())}
                         onClick={() =>
                           resolve.mutate({
                             requestId: r.id,

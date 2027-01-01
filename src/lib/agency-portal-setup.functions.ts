@@ -246,6 +246,11 @@ export async function setAgencyPortalActivation(
   if (input.activated && isActivationNoticePortal(definition.id)) {
     throw new AgencyPortalAccessError(ACTIVATION_NEEDS_APPROVAL);
   }
+  // PI2: portalul cu confirmare se activează numai prin aprobarea cererii; agenția îl poate doar dezactiva.
+  if (input.activated && portalActivationMode(definition.id) === "portal_confirmation") {
+    const { CONFIRMATION_NEEDS_APPROVAL } = await import("@/lib/portals/portal-confirmation");
+    throw new AgencyPortalAccessError(CONFIRMATION_NEEDS_APPROVAL);
+  }
   const { applyPortalActivationForOrg } = await import("@/lib/portals.functions");
   return applyPortalActivationForOrg({
     organizationId,

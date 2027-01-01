@@ -19,6 +19,11 @@ export const HABI_API_PREFIX = "/api/public/habi/";
 
 const PORTAL_WORKER = /^\/api\/public\/cron\/(portal-(publish|bulk|slot-withdraw|status-withdraw|schedules)|account-deletion|development-clone)$/;
 
+/** PI2: numai lucrătorii de publicare văd și portalurile ascunse agențiilor (în probe). */
+export function portalCatalogShowsHidden(pathname: string): boolean {
+  return PORTAL_WORKER.test(pathname);
+}
+
 export function portalCatalogScope(pathname: string): PortalCatalogScope {
   if (pathname.startsWith("/_serverFn/") || pathname.startsWith(MOBILE_API_PREFIX) || pathname.startsWith(HABI_API_PREFIX) || PORTAL_WORKER.test(pathname)) return "complete";
   if (pathname.startsWith("/api/public/") || pathname.startsWith("/lovable/")) return "none";

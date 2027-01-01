@@ -7,6 +7,7 @@ import { ImopediaPackageBoostInfo } from "@/components/app/ImopediaPackageBoostI
 import { PortalSlotsCard } from "@/components/app/PortalSlotsCard";
 import { VREXA_MESSAGES_DISABLED } from "@/lib/portals/vrexa/messages";
 import { vrexaEnvLabel } from "@/lib/portals/vrexa/config";
+import { PortalConfirmationPanel } from "@/components/app/PortalConfirmationPanel";
 import { useState } from "react";
 import type * as React from "react";
 import { Link } from "@tanstack/react-router";
@@ -240,6 +241,18 @@ function AgencyPortalSetupBody({ portalId, organizationId, embedded, connectionC
   const isLaCheie = s.id === LACHEIE_PORTAL_KEY;
   const busy = save.isPending || test.isPending || active.isPending;
   const Heading = embedded ? "h2" : "h1";
+
+  // PI2: portalul cu confirmare are panoul lui, cu cele patru stări din modelul aprobat.
+  if (s.activation === "portal_confirmation") {
+    return (
+      <div className={embedded ? "min-w-0" : "mx-auto max-w-3xl space-y-4 p-4 sm:p-6"} data-agency-portal-setup={s.id}>
+        {embedded ? null : <BackLink />}
+        <section className={embedded ? "min-w-0 p-4 pt-12 sm:p-6 sm:pt-12" : "min-w-0 rounded-[14px] border border-border bg-card p-4 sm:p-5"}>
+          <PortalConfirmationPanel portalId={s.id} />
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className={embedded ? "min-w-0" : "mx-auto max-w-3xl space-y-4 p-4 sm:p-6"} data-agency-portal-setup={s.id}>

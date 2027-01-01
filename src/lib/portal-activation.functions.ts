@@ -160,6 +160,8 @@ export const getAgencyPortalCatalog = createServerFn({ method: "POST" })
     };
     const latest = new Map<string, RequestRow>();
     for (const row of requests ?? []) {
+      // PI2: o cerere anulată de agenție sau închisă la dezactivare nu mai este „ultima cerere”.
+      if (row.status === "cancelled") continue;
       if (!latest.has(row.portal)) latest.set(row.portal, row);
     }
 
@@ -227,7 +229,7 @@ export const getAgencyPortalCatalog = createServerFn({ method: "POST" })
 /** Nucleul cererii de activare, pentru agenția din sesiune. */
 export async function requestPortalActivationForSession(
   context: AuthContext,
-  data: { portalId: string; note?: string | undefined },
+  data: { portalId: string; note?: string | undefined; consent?: boolean | undefined },
 ) {
     const organizationId = await requireOrgAdminOrg(context);
     // IP4: agenția demonstrativă nu cere activări: nicio cerere și niciun e-mail către un portal.
@@ -239,6 +241,13 @@ export async function requestPortalActivationForSession(
     // Portalurile self-service se activează direct, fără cerere.
     if (portalActivationMode(definition.id) === "self_service") {
       throw new Error("Acest portal se activează direct, fără cerere.");
+    }
+    // PI2: cererea cu acord, fără niciun e-mail către portal; aprobarea SuperAdmin activează portalul.
+    if (portalActivationMode(definition.id) === "portal_confirmation") {
+      const { requestPortalConfirmation } = await import("@/lib/portal-confirmation.server");
+      return requestPortalConfirmation({
+        organizationId, userId: context.userId, portalId: definition.id, portalName: definition.display_name, consent: data.consent === true,
+      });
     }
 
     const admin = await loadAdmin();
@@ -374,7 +383,7 @@ export const requestPortalActivation = createServerFn({ method: "POST" })
   .middleware([requireActiveOrgAuth])
   .inputValidator((input: unknown) =>
     z
-      .object({ portalId: z.string().min(1).max(40), note: z.string().max(500).optional() })
+      .object({ portalId: z.string().min(1).max(40), note: z.string().max(500).optional(), consent: z.boolean().optional() })
       .parse(input),
   )
   .handler(async ({ data, context }) => requestPortalActivationForSession(context as unknown as AuthContext, data));

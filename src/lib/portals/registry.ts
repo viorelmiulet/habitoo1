@@ -9,6 +9,7 @@
  * Pentru un portal nou este suficient: definiție aici + adaptor + mapper.
  * Nu se modifică baza de date, UI-ul sau managementul de secrete.
  */
+import type { PortalConfirmationConfig } from "./portal-confirmation";
 import { CRM_URL } from "@/lib/host";
 import { IMO24_KEY_FORMAT_MESSAGE, isValidImo24Key } from "./imo24/key";
 import { ZONATA_KEY_FORMAT_MESSAGE, isValidZonataKey } from "./zonata/key";
@@ -64,8 +65,11 @@ export type PortalConfigField = {
   target: "external_account_id" | "credentials" | "settings" | "webhook_secret";
 };
 
-/** Cum își activează agenția portalul: singură, prin contul ei (OAuth) sau cu aprobare. */
-export type PortalActivationMode = "self_service" | "oauth" | "approval";
+/**
+ * Cum își activează agenția portalul: singură, prin contul ei (OAuth), cu aprobare sau, din PI2, cu confirmarea
+ * portalului (`portal_confirmation`: cerere cu acord, apoi aprobarea SuperAdmin).
+ */
+export type PortalActivationMode = "self_service" | "oauth" | "approval" | "portal_confirmation";
 
 export type PortalDefinition = {
   dynamic_feed?: boolean;
@@ -74,6 +78,8 @@ export type PortalDefinition = {
   /** Descriere publică proprie, scrisă de SuperAdmin. */
   public_description?: string | null;
   show_public?: boolean;
+  /** PI2: setările activării cu confirmarea portalului (numai la `activation: "portal_confirmation"`). */
+  confirmation?: PortalConfirmationConfig;
   logo_url?: string;
   id: PortalId;
   /** Implicit `approval` pentru orice portal care nu declară altceva. */

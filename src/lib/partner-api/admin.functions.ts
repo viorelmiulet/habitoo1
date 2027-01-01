@@ -2,8 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 import { dynamicFeedPortalSchema } from "@/lib/dynamic-feed-portals";
+import { EMPTY_CONFIRMATION_SETTINGS, PORTAL_ACTIVATION_MODES, portalConfirmationSettingsSchema } from "@/lib/portals/portal-confirmation";
 
-export const partnerPortalSchema=dynamicFeedPortalSchema.extend({integration_mode:z.enum(["feed","api","both"]),rate_limit_per_minute:z.number().int().min(1).max(100000),active:z.boolean().default(true)});
+export const partnerPortalSchema=dynamicFeedPortalSchema.extend({integration_mode:z.enum(["feed","api","both"]),rate_limit_per_minute:z.number().int().min(1).max(100000),active:z.boolean().default(true),
+  // PI2: modul de activare, setările lui și vizibilitatea față de agenții; forma strictă se verifică la salvare, numai pentru modul cu confirmare.
+  activation_mode:z.enum(PORTAL_ACTIVATION_MODES).default("approval"),agency_visible:z.boolean().default(true),
+  activation_config:z.object({account_url:z.string().trim().max(500),rule_cost:z.string().trim().max(400),rule_limit:z.string().trim().max(400),rule_photos:z.string().trim().max(400),rule_bucharest:z.string().trim().max(400),listing_limit:z.number().int().min(1).max(100000).nullable(),sector_required:z.boolean()}).default(EMPTY_CONFIRMATION_SETTINGS)});
 const slugSchema=dynamicFeedPortalSchema.shape.slug;
 type PartnerDbError={code?:string;message?:string};
 export function partnerPortalDbMessage(error:PartnerDbError,fallback:string):string{
@@ -18,7 +22,7 @@ function throwPartnerPortalDbError(error:PartnerDbError,fallback:string):never{
 }
 export const listPartnerPortals=createServerFn({method:"GET"}).middleware([requireSupabaseAuth]).handler(async({context})=>{
   const access=await context.supabase.rpc("is_superadmin");if(access.error||access.data!==true)throw new Error("Acces refuzat.");
-  const portals=await context.supabase.from("dynamic_feed_portals").select("slug,display_name,key_prefix,website,logo_path,xml_enabled,propertybook_xml_enabled,active,show_public,integration_mode,rate_limit_per_minute").order("display_name");
+  const portals=await context.supabase.from("dynamic_feed_portals").select("slug,display_name,key_prefix,website,logo_path,xml_enabled,propertybook_xml_enabled,active,show_public,integration_mode,rate_limit_per_minute,activation_mode,activation_config,agency_visible").order("display_name");
   const keys=await context.supabase.from("portal_index_keys").select("id,portal,prefix,last4,environment,status,created_at,last_used_at").eq("key_type","api").order("created_at",{ascending:false});
   if(portals.error||keys.error)throw new Error("Portalurile nu pot fi încărcate.");
   return {portals:portals.data,keys:keys.data};
@@ -26,6 +30,7 @@ export const listPartnerPortals=createServerFn({method:"GET"}).middleware([requi
 export const savePartnerPortal=createServerFn({method:"POST"}).middleware([requireSupabaseAuth]).inputValidator(partnerPortalSchema.extend({editing:z.boolean()})).handler(async({data,context})=>{
   const access=await context.supabase.rpc("is_superadmin");if(access.error||access.data!==true)throw new Error("Acces refuzat.");
   if(data.logo_path&&!data.logo_path.startsWith(`${data.slug}/`))throw new Error("Logo invalid.");
+  if(data.activation_mode==="portal_confirmation"){const checked=portalConfirmationSettingsSchema.safeParse(data.activation_config);if(!checked.success)throw new Error(checked.error.issues[0]?.message??"Setările activării nu sunt valide.");}
   const {editing,slug,...patch}=data;
   if(editing){const r=await context.supabase.from("dynamic_feed_portals").update(patch).eq("slug",slug).select("slug").single();if(r.error)throwPartnerPortalDbError(r.error,"Portalul nu a putut fi salvat.");}
   else {

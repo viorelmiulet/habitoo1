@@ -4649,7 +4649,10 @@ export type Database = {
       }
       dynamic_feed_portals: {
         Row: {
+          activation_config: NonNullable<Json>
+          activation_mode: string
           active: boolean
+          agency_visible: boolean
           created_at: string
           created_by: string | null
           display_name: string
@@ -4667,7 +4670,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          activation_config?: NonNullable<Json>
+          activation_mode?: string
           active?: boolean
+          agency_visible?: boolean
           created_at?: string
           created_by?: string | null
           display_name: string
@@ -4684,7 +4690,10 @@ export type Database = {
           xml_enabled?: boolean
         }
         Update: {
+          activation_config?: NonNullable<Json>
+          activation_mode?: string
           active?: boolean
+          agency_visible?: boolean
           created_at?: string
           created_by?: string | null
           display_name?: string
@@ -10299,6 +10308,9 @@ export type Database = {
       }
       portal_activation_requests: {
         Row: {
+          consent_accepted_at: string | null
+          consent_accepted_by: string | null
+          consent_text: string | null
           created_at: string
           id: string
           note: string | null
@@ -10317,6 +10329,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          consent_accepted_at?: string | null
+          consent_accepted_by?: string | null
+          consent_text?: string | null
           created_at?: string
           id?: string
           note?: string | null
@@ -10334,6 +10349,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          consent_accepted_at?: string | null
+          consent_accepted_by?: string | null
+          consent_text?: string | null
           created_at?: string
           id?: string
           note?: string | null

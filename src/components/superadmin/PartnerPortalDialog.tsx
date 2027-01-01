@@ -8,11 +8,14 @@ import {Label} from "@/components/ui/label";
 import {Checkbox} from "@/components/ui/checkbox";
 import {Select,SelectTrigger,SelectValue,SelectContent,SelectItem} from "@/components/ui/select";
 import {Dialog,DialogContent,DialogHeader,DialogTitle} from "@/components/ui/dialog";
+import {EMPTY_CONFIRMATION_SETTINGS} from "@/lib/portals/portal-confirmation";
 import type {z} from "zod";
 export type PartnerForm=z.infer<typeof partnerPortalSchema>;
 export function PartnerPortalDialog({initial,onClose,onSaved}:{initial:PartnerForm|null;onClose:()=>void;onSaved:()=>void}){
   const save=useServerFn(savePartnerPortal);
-  const [form,setForm]=useState<PartnerForm>(initial??{slug:"",display_name:"",website:"",logo_path:null,xml_enabled:false,propertybook_xml_enabled:false,show_public:false,active:true,integration_mode:"api",rate_limit_per_minute:120});
+  const [form,setForm]=useState<PartnerForm>(initial??{slug:"",display_name:"",website:"",logo_path:null,xml_enabled:false,propertybook_xml_enabled:false,show_public:false,active:true,integration_mode:"api",rate_limit_per_minute:120,activation_mode:"approval",agency_visible:true,activation_config:EMPTY_CONFIRMATION_SETTINGS});
+  const config=form.activation_config;
+  const setConfig=(patch:Partial<PartnerForm["activation_config"]>)=>setForm({...form,activation_config:{...config,...patch}});
   const [file,setFile]=useState<File|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
   async function submit(e:React.FormEvent){e.preventDefault();if(busy)return;setBusy(true);setError("");let path:string|null=null;
     try {const input=partnerPortalSchema.parse(form);
@@ -32,6 +35,19 @@ export function PartnerPortalDialog({initial,onClose,onSaved}:{initial:PartnerFo
       <Label className="flex items-center gap-2"><Checkbox checked={form.xml_enabled} onCheckedChange={v=>setForm({...form,xml_enabled:v===true})}/>XML Kyero</Label>
       <Label className="flex items-center gap-2"><Checkbox checked={form.propertybook_xml_enabled} onCheckedChange={v=>setForm({...form,propertybook_xml_enabled:v===true})}/>Oferă și feed XML PropertyBook</Label>
       <Label className="flex items-center gap-2"><Checkbox checked={form.show_public} onCheckedChange={v=>setForm({...form,show_public:v===true})}/>Afișează public</Label>
+      <Label className="flex items-center gap-2"><Checkbox checked={form.agency_visible} onCheckedChange={v=>setForm({...form,agency_visible:v===true})}/>Vizibil agențiilor</Label>
+      <p className="text-xs text-muted-foreground">Nebifat = portal în probe: nu apare la agenții, pe site, în aplicația de telefon sau la Habi. Partner API funcționează.</p>
+      <Label htmlFor="partner-activation">Activare</Label><Select value={form.activation_mode} onValueChange={v=>{if(v==="approval"||v==="portal_confirmation")setForm({...form,activation_mode:v});}}><SelectTrigger id="partner-activation"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="approval">Cu aprobarea Habitoo</SelectItem><SelectItem value="portal_confirmation">Cu confirmarea portalului</SelectItem></SelectContent></Select>
+      {form.activation_mode==="portal_confirmation"&&<fieldset className="space-y-3 rounded-[12px] border border-border p-3" data-confirmation-settings>
+        <legend className="px-1 text-sm font-medium">Ce vede agenția înainte să ceară activarea</legend>
+        <Label htmlFor="partner-account-url">Link de creare a contului</Label><Input id="partner-account-url" type="url" required maxLength={500} value={config.account_url} onChange={e=>setConfig({account_url:e.target.value})}/>
+        <Label htmlFor="partner-rule-cost">Cost</Label><Input id="partner-rule-cost" maxLength={400} value={config.rule_cost} onChange={e=>setConfig({rule_cost:e.target.value})}/>
+        <Label htmlFor="partner-rule-limit">Limită (text)</Label><Input id="partner-rule-limit" maxLength={400} value={config.rule_limit} onChange={e=>setConfig({rule_limit:e.target.value})}/>
+        <Label htmlFor="partner-rule-photos">Poze</Label><Input id="partner-rule-photos" maxLength={400} value={config.rule_photos} onChange={e=>setConfig({rule_photos:e.target.value})}/>
+        <Label htmlFor="partner-rule-bucharest">București</Label><Input id="partner-rule-bucharest" maxLength={400} value={config.rule_bucharest} onChange={e=>setConfig({rule_bucharest:e.target.value})}/>
+        <Label htmlFor="partner-listing-limit">Limita de anunțuri (gol = fără limită)</Label><Input id="partner-listing-limit" type="number" min={1} max={100000} value={config.listing_limit??""} onChange={e=>setConfig({listing_limit:e.target.value===""?null:Number(e.target.value)})}/>
+        <Label className="flex items-center gap-2"><Checkbox checked={config.sector_required} onCheckedChange={v=>setConfig({sector_required:v===true})}/>Sectorul este obligatoriu la anunțurile din București</Label>
+      </fieldset>}
       {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
       <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={onClose}>Renunță</Button><Button type="submit" disabled={busy}>{busy?"Se salvează…":"Salvează"}</Button></div>
     </form></DialogContent></Dialog>;

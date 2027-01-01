@@ -9,6 +9,8 @@
  * se aplică doar setul comun minim.
  */
 
+import { missingBucharestSector } from "@/lib/bucharest-sector";
+import { SECTOR_REQUIRED_MESSAGE } from "./portal-confirmation";
 import { HOMEPITCH_MAX_TITLE } from "./homepitch/mapper";
 import { getPortalDefinition } from "./registry";
 import { IMOBILIARE_DESCRIPTION_MIN, IMOBILIARE_TITLE_MAX } from "./imobiliare/config";
@@ -40,6 +42,8 @@ export type PortalRequirementSubject = {
   currency: string | null;
   city: string | null;
   county: string | null;
+  /** Codul SIRUTA al localității, din care se citește sectorul Bucureștiului (PI2). */
+  localitySirutaCode?: number | string | null;
   address: string | null;
   lat: number | null;
   lng: number | null;
@@ -518,6 +522,9 @@ export const PORTAL_REQUIREMENTS: Record<string, PortalRequirementSpec> = {
   },
 };
 
+/** Cheia cerinței de sector (PI2), aceeași în fișă, în grilă și la Habi. */
+export const SECTOR_REQUIREMENT_KEY = "sector";
+
 export type PortalRequirementReport = {
   portalId: string;
   /** `false` pentru portalurile fără reguli declarate (nu blocăm arbitrar). */
@@ -554,6 +561,13 @@ export function validatePortalRequirements(
   for (const [index, reason] of (spec.mapperReasons?.(subject) ?? []).entries()) {
     missing.push({ key: `${portalId}_${index}`, label: reason, requirement: "" });
   }
+  // PI2: portalul care cere sectorul nu primește un anunț din București fără sector (regula din PI1).
+  if (
+    getPortalDefinition(portalId)?.confirmation?.sectorRequired &&
+    missingBucharestSector({ county: subject.county, city: subject.city, locality_siruta_code: subject.localitySirutaCode ?? null })
+  ) {
+    missing.push({ key: SECTOR_REQUIREMENT_KEY, label: SECTOR_REQUIRED_MESSAGE, requirement: "" });
+  }
   return {
     portalId,
     known: true,
@@ -574,6 +588,10 @@ export function requirementBlockMessage(
     const text = report.missing.map((m) => m.label.trim()).join(" ");
     return `${portalName}: publicarea este blocată. ${text}`.replace(/\.{2,}$/, ".");
   }
-  const fields = report.missing.map((m) => (m.requirement ? `${m.label} (${m.requirement})` : m.label)).join(", ");
-  return `${portalName}: publicarea este blocată — completează: ${fields}.`;
+  // PI2: sectorul lipsă este o propoziție întreagă, nu un nume de câmp.
+  const sector = report.missing.some((m) => m.key === SECTOR_REQUIREMENT_KEY);
+  const others = report.missing.filter((m) => m.key !== SECTOR_REQUIREMENT_KEY);
+  if (sector && others.length === 0) return `${portalName}: publicarea este blocată. ${SECTOR_REQUIRED_MESSAGE}`;
+  const fields = others.map((m) => (m.requirement ? `${m.label} (${m.requirement})` : m.label)).join(", ");
+  return `${portalName}: publicarea este blocată — completează: ${fields}.${sector ? ` ${SECTOR_REQUIRED_MESSAGE}` : ""}`;
 }

@@ -95,8 +95,8 @@ const RULES: Record<string, (title: string, body: string) => Shown | null> = {
   portal: expiredListing,
 };
 
-const SUCCESS = new Set(["portal_published", "portal_publish_done", "portal_schedule_executed", "portal_activation_auto", "account", "contract", "collaboration_import", "impersonation_response"]);
-const ERROR = new Set(["portal_failure", "portal_publish_error", "portal_schedule_failed", "portal_relay_error"]);
+const SUCCESS = new Set(["portal_published", "portal_publish_done", "portal_schedule_executed", "portal_activation_auto", "portal_activation_approved", "account", "contract", "collaboration_import", "impersonation_response"]);
+const ERROR = new Set(["portal_failure", "portal_publish_error", "portal_schedule_failed", "portal_relay_error", "portal_activation_rejected"]);
 const INFO = new Set([
   "portal_info", "portal", "portal_unmatched", "portal_activation_request", "active_match", "match", "lead", "activity", "followup", "calendar", "goal",
   "collaboration_proposal", "collaboration_status", "collaboration_message", "announcement", "development_clone", "immoflux_import", "imoradar_backfill_done",

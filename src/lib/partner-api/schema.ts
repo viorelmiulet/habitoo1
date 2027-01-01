@@ -4,6 +4,7 @@
  * (selectedPropertyIdsForPortal + isPropertyFeedEligible); this file only
  * reshapes the already-mapped feed object.
  */
+import { bucharestSector } from "@/lib/bucharest-sector";
 import { CRM_URL } from "@/lib/host";
 import {
   feedImageUrl, agentPhotoUrl, agencyLogoFeedUrl, mapPropertyToFeed,
@@ -66,16 +67,9 @@ export const LAND_TAXONOMIES = {
  */
 export type ListingExtras = { sector: number | null; land_type: string | null; land_classification: string | null };
 export const EMPTY_LISTING_EXTRAS: ListingExtras = { sector: null, land_type: null, land_classification: null };
-const SECTOR_BY_SIRUTA: Record<number, number> = { 179141: 1, 179150: 2, 179169: 3, 179178: 4, 179187: 5, 179196: 6 };
 const fold = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-/** Bucharest sector 1–6: SIRUTA code first, then the locality text; only when the county is București. Never from district or coordinates. */
-export function bucharestSector(row: { county?: string | null; city?: string | null; locality_siruta_code?: number | string | null }): number | null {
-  if (!/\bbucuresti\b/.test(fold(row.county ?? ""))) return null;
-  const bySiruta = SECTOR_BY_SIRUTA[Number(row.locality_siruta_code)];
-  if (bySiruta) return bySiruta;
-  const m = fold(row.city ?? "").match(/\bsector(?:ul)?\s*([1-6])\b/);
-  return m ? Number(m[1]) : null;
-}
+// The rule itself lives in a dependency-free module shared with the interface (PI2).
+export { bucharestSector };
 const LAND_TYPE_CODES = new Set<string>(LAND_TAXONOMIES.land_type.map(t => t.code));
 export function mapListingExtras(row: Pick<PropertyRow, "property_type" | "county" | "city" | "locality_siruta_code" | "destination" | "land_classification">): ListingExtras {
   const land = row.property_type === "land";

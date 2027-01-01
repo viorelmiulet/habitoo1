@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { STATIC_PORTALS, PROMOTION_CATALOGS } from "./portals/registry";
-import { chooseFeedPrefix, dynamicFeedPortalSchema, dynamicPortalDefinition, type DynamicFeedPortal } from "./dynamic-feed-portals";
+import { agencyVisiblePortals, chooseFeedPrefix, dynamicFeedPortalSchema, dynamicPortalDefinition, type DynamicFeedPortal } from "./dynamic-feed-portals";
 import { INDEX_PORTALS } from "./portals/clickimob/index-feed";
 import { propertybookXmlPath } from "./portals/propertybook/xml";
 import { readCompleteRows } from "./site-feed/complete-read.server";
@@ -8,7 +8,7 @@ import { readCompleteRows } from "./site-feed/complete-read.server";
 export async function loadDynamicFeedPortals(): Promise<DynamicFeedPortal[]> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   return readCompleteRows((from, to) => supabaseAdmin.from("dynamic_feed_portals")
-    .select("slug,display_name,key_prefix,website,logo_path,xml_enabled,propertybook_xml_enabled,active,show_public,integration_mode").order("slug").range(from, to));
+    .select("slug,display_name,key_prefix,website,logo_path,xml_enabled,propertybook_xml_enabled,active,show_public,integration_mode,activation_mode,activation_config,agency_visible").order("slug").range(from, to));
 }
 export async function resolveIndexPortal(slug: string) {
   const fixed = INDEX_PORTALS[slug as keyof typeof INDEX_PORTALS];
@@ -48,6 +48,12 @@ export async function createDynamicFeedPortalCore(caller: Caller, raw: unknown) 
   if (error || typeof data !== "string") throw new Error(error?.message?.includes("Identificator") ? "Identificatorul există deja." : "Portalul nu a putut fi salvat.");
   return { key: data + suffix };
 }
-export async function dynamicRegistryDefinitions() {
-  return (await loadDynamicFeedPortals()).map(dynamicPortalDefinition);
+/**
+ * Portalurile adăugate din SuperAdmin, ca definiții. `agency: true` le lasă deoparte pe cele ascunse agențiilor (PI2):
+ * așa le primesc funcțiile site-ului, aplicația de telefon și Habi. Lucrătorii de publicare și ecranele SuperAdmin
+ * care lucrează cu un portal ascuns le cer pe toate.
+ */
+export async function dynamicRegistryDefinitions(options: { agency?: boolean } = {}) {
+  const rows = await loadDynamicFeedPortals();
+  return (options.agency ? agencyVisiblePortals(rows) : rows).map(dynamicPortalDefinition);
 }

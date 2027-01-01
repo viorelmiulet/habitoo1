@@ -776,6 +776,22 @@ export async function applyPortalActivationForOrg(input: {
     const { assertReviewDemoAllows } = await import("@/lib/review-demo.server");
     await assertReviewDemoAllows(organizationId, "activation", admin);
   }
+  // PI2: un portal cu confirmare se activează numai cu o cerere aprobată a agenției; agenția nu îl pornește singură.
+  const confirmationMode = definition.activation === "portal_confirmation";
+  if (activated && confirmationMode) {
+    const { CONFIRMATION_NEEDS_APPROVAL, CONFIRMATION_NO_REQUEST } = await import("@/lib/portals/portal-confirmation");
+    if (input.source === "agency" || input.source === "self_service") throw new Error(CONFIRMATION_NEEDS_APPROVAL);
+    const { data: approved, error: approvedError } = await admin
+      .from("portal_activation_requests")
+      .select("id")
+      .eq("organization_id", organizationId)
+      .eq("portal", definition.id)
+      .eq("status", "approved")
+      .limit(1)
+      .maybeSingle();
+    if (approvedError) throw new Error(approvedError.message);
+    if (!approved) throw new Error(CONFIRMATION_NO_REQUEST);
+  }
   const { data: existing } = await admin
     .from("portal_connections")
     .select("settings")
@@ -854,6 +870,25 @@ export async function applyPortalActivationForOrg(input: {
       const { retryPendingKeyRequests } = await import("@/lib/portals/imospot-key-request.server");
       await retryPendingKeyRequests(organizationId, actorId, definition.id);
     }
+  }
+
+  // PI2: la dezactivare cererea se închide și bifele se scot, ca o aprobare viitoare să nu trimită nimic singură.
+  // Retragerea de la portal o fac evenimentele Partner API, pornite de schimbarea conexiunii.
+  if (!activated && confirmationMode) {
+    const closed = await admin
+      .from("portal_activation_requests")
+      .update({ status: "cancelled", resolved_by: actorId, resolved_at: new Date().toISOString() } as never)
+      .eq("organization_id", organizationId)
+      .eq("portal", definition.id)
+      .in("status", ["approved", "pending"]);
+    if (closed.error) throw new Error(closed.error.message);
+    const unticked = await admin
+      .from("portal_publications")
+      .update({ enabled: false, updated_by: actorId } as never)
+      .eq("organization_id", organizationId)
+      .eq("portal_key", definition.id)
+      .eq("enabled", true);
+    if (unticked.error) throw new Error(unticked.error.message);
   }
 
   await logOperation({

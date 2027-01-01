@@ -35,7 +35,7 @@ export async function loadAgencyPortals(organizationId: string): Promise<AgencyP
   if (absent.length > 0) {
     // Un identificator care nu mai este nicăieri (integrare scoasă) nu este un portal al agenției.
     const { dynamicRegistryDefinitions } = await import("@/lib/dynamic-feed-portals.server");
-    const added = await dynamicRegistryDefinitions().catch(() => null);
+    const added = await dynamicRegistryDefinitions({ agency: true }).catch(() => null);
     unreadable = added === null
       ? absent.map((id) => ({ id, name: id }))
       : added.filter((portal) => absent.includes(portal.id)).map((portal) => ({ id: portal.id as string, name: portal.display_name }));

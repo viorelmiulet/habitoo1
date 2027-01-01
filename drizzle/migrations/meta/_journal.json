@@ -3445,6 +3445,13 @@
       "when": 1798810791037,
       "tag": "0491_sy1_partner_sync_withdrawal_hold",
       "breakpoints": true
+    },
+    {
+      "idx": 492,
+      "version": "7",
+      "when": 1798812197306,
+      "tag": "0492_pi2_portal_confirmation",
+      "breakpoints": true
     }
   ]
 }
