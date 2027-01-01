@@ -3529,6 +3529,13 @@
       "when": 1798840951142,
       "tag": "0503_cd1_collaboration_visible_inline",
       "breakpoints": true
+    },
+    {
+      "idx": 504,
+      "version": "7",
+      "when": 1798842343289,
+      "tag": "0504_pb2_bulk_queue",
+      "breakpoints": true
     }
   ]
 }

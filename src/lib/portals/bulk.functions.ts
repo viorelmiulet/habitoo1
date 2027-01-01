@@ -116,6 +116,26 @@ export const startPortalBulkSelection = createServerFn({ method: "POST" })
     return startPortalBulkSelectionCore({ organizationId, superadmin, agentOnly, userId: context.userId, propertyIds: data.propertyIds, portals: data.portals, enabled: data.enabled });
   });
 
+/**
+ * PB2: progresul acțiunilor în grup pornite de utilizator, neînchise încă: anunțuri gata și rezultatul pe portaluri.
+ * `since` = momentul până la care utilizatorul a închis rezultatele; fără el, ultimele 24 de ore.
+ */
+export const getPortalBulkActivity = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((input: unknown) => z.object({ organizationId: z.string().uuid().optional(), since: z.string().max(40).optional() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { organizationId } = await resolvePublishingOrg(context as never, data.organizationId);
+    const { buildBulkActivity, BULK_PROGRESS_WINDOW_MS } = await import("@/lib/portals/bulk-progress");
+    const floor = Date.now() - BULK_PROGRESS_WINDOW_MS;
+    const closed = data.since ? Date.parse(data.since) : Number.NaN;
+    // +1 ms: momentul închiderii vine cu microsecunde, iar aici ajunge rotunjit în jos.
+    const since = new Date(Number.isFinite(closed) ? Math.max(closed + 1, floor) : floor).toISOString();
+    const admin = await loadAdmin();
+    const { data: raw, error } = await admin.rpc("portal_bulk_activity", { _org: organizationId, _user: context.userId, _since: since });
+    if (error) throw new Error("Progresul nu a putut fi citit.");
+    return buildBulkActivity(raw as never, (portalId) => (portalId === FACEBOOK_CATALOG_PORTAL_KEY ? BULK_CATALOG_NAME : portalDisplayName(portalId)));
+  });
+
 export const getPortalBulkJob = createServerFn({ method: "POST" })
   .middleware([requireActiveOrgAuth])
   .inputValidator((input: unknown) => z.object({ jobId: z.string().uuid() }).parse(input))

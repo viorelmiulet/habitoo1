@@ -18916,8 +18916,29 @@ export type Database = {
         Returns: string
       }
       portal_alert_safe_text: { Args: { _text: string }; Returns: string }
+      portal_bulk_activity: {
+        Args: { _org: string; _since: string; _user: string }
+        Returns: Json
+      }
       portal_bulk_arm: { Args: Record<PropertyKey, never>; Returns: undefined }
+      portal_bulk_next: {
+        Args: { _limit: number }
+        Returns: {
+          job_id: string
+          organization_id: string
+          property_id: string
+          requested_by: string
+        }[]
+      }
+      portal_bulk_refresh_job: {
+        Args: { _job: string; _started?: boolean }
+        Returns: undefined
+      }
       portal_bulk_tick: { Args: Record<PropertyKey, never>; Returns: undefined }
+      portal_bulk_withdraw_feed: {
+        Args: { _limit?: number; _portals: Json }
+        Returns: Json
+      }
       portal_index_key_touch: { Args: { _id: string }; Returns: undefined }
       portal_publish_arm: {
         Args: Record<PropertyKey, never>

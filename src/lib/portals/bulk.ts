@@ -133,6 +133,8 @@ export function planBulkSelection(input: {
   enabled: boolean;
   enabledPairs: ReadonlySet<string>;
   pendingPairs?: ReadonlySet<string>;
+  /** PB2: perechile cu o cerere opusă încă în coadă; pleacă oricum, ca cererea nouă să o înlocuiască pe cea veche. */
+  opposingPairs?: ReadonlySet<string>;
 }): { items: { propertyId: string; portalId: string; enabled: boolean; promoted: boolean }[]; already: number; pending: number } {
   const items: { propertyId: string; portalId: string; enabled: boolean; promoted: boolean }[] = [];
   let already = 0;
@@ -140,7 +142,8 @@ export function planBulkSelection(input: {
   for (const propertyId of new Set(input.propertyIds)) {
     for (const portal of new Map(input.portals.map((entry) => [entry.portalId, entry])).values()) {
       const key = bulkPairKey(propertyId, portal.portalId);
-      if (input.enabledPairs.has(key) === input.enabled) already += 1;
+      if (input.opposingPairs?.has(key)) items.push({ propertyId, portalId: portal.portalId, enabled: input.enabled, promoted: input.enabled && portal.promoted === true });
+      else if (input.enabledPairs.has(key) === input.enabled) already += 1;
       else if (input.pendingPairs?.has(key)) pending += 1;
       else items.push({ propertyId, portalId: portal.portalId, enabled: input.enabled, promoted: input.enabled && portal.promoted === true });
     }

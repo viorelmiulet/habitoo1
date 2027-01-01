@@ -3,9 +3,13 @@ import { readFileSync } from "node:fs";
 
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@/components/ui/sonner", () => ({ toast: toastMock }));
-vi.mock("@/lib/portals/bulk.functions", () => ({ getPortalBulkJob: vi.fn() }));
+vi.mock("@/lib/portals/bulk.functions", () => ({ getPortalBulkJob: vi.fn(), getPortalBulkActivity: vi.fn() }));
+vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 
+import { renderToStaticMarkup } from "react-dom/server";
+import type { BulkProgressActivity } from "@/lib/portals/bulk-progress";
 import {
+  PortalBulkPanel,
   BULK_STARTED_MESSAGE,
   activePortalBulkJobs,
   finishPortalBulkJob,
@@ -22,7 +26,7 @@ beforeEach(() => {
 });
 
 describe("publicare în masă în fundal", () => {
-  it("nu mai există panou fix", () => {
+  it("fără panoul vechi „Publicare în curs”", () => {
     for (const f of ["src/components/app/PortalBulkProgress.tsx", "src/components/app/PropertyPublishView.tsx"]) {
       const s = readFileSync(f, "utf8");
       expect(s).not.toContain("<aside");
@@ -67,5 +71,37 @@ describe("publicare în masă în fundal", () => {
   it("watcherul e montat o singură dată în layout", () => {
     const s = readFileSync("src/routes/_authenticated/app.tsx", "utf8");
     expect(s.match(/<PortalBulkWatcher \/>/g)?.length).toBe(1);
+  });
+
+  // PB2: progresul vizibil, păstrat până la „Închide”.
+  const portal = (over: Partial<BulkProgressActivity["actions"][number]["portals"][number]> = {}) => ({ portalId: "imobli", name: "Imobli", ok: 0, failed: 0, skipped: 0, pending: 0, reasons: [], ...over });
+  const panel = (activity: BulkProgressActivity) => renderToStaticMarkup(<PortalBulkPanel activity={activity} onClose={() => {}} />);
+  it("în așteptare și în lucru: linia de progres, fără „Închide”", () => {
+    const waiting = panel({ latest: "2027-01-01T22:00:00Z", actions: [{ enabled: false, total: 102, finished: 0, started: false, active: true, portals: [portal({ pending: 102 })] }] });
+    expect(waiting).toContain("Retragere de pe portaluri");
+    expect(waiting).toContain("În așteptare");
+    expect(waiting).not.toContain("Închide");
+    const running = panel({ latest: "2027-01-01T22:00:00Z", actions: [{ enabled: false, total: 102, finished: 42, started: true, active: true, portals: [portal({ ok: 42, pending: 60 })] }] });
+    expect(running).toContain("42 din 102 retrase");
+    expect(running).toContain('role="progressbar"');
+  });
+  it("la final: rezultatul pe portaluri, cu cele eșuate și motivul lor, și „Închide”", () => {
+    const done = panel({ latest: "2027-01-01T22:00:00Z", actions: [{ enabled: false, total: 102, finished: 102, started: true, active: false, portals: [
+      portal({ portalId: "push", name: "Portal Push", ok: 99, failed: 3, reasons: [{ kind: "failed", message: "Cont suspendat la portal.", count: 3 }] }),
+      portal({ ok: 102 }),
+    ] }] });
+    expect(done).toContain("Retragere terminată");
+    expect(done).toContain("Portal Push: 99 retrase, 3 eșuate");
+    expect(done).toContain("3 eșuate: Cont suspendat la portal.");
+    expect(done).toContain("Imobli: 102 retrase");
+    expect(done).toContain("Închide");
+  });
+  it("fără acțiuni neînchise nu apare nimic", () => {
+    expect(panel({ latest: null, actions: [] })).toBe("");
+  });
+  it("progresul se citește de pe server și momentul închiderii se păstrează în browser", () => {
+    const s = readFileSync("src/components/app/PortalBulkProgress.tsx", "utf8");
+    expect(s).toContain("getPortalBulkActivity");
+    expect(s).toContain("window.localStorage.setItem(BULK_CLOSED_KEY");
   });
 });

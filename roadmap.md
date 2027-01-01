@@ -1130,3 +1130,7 @@ Ordinea aleasă (19 dec 2026): Clienți și potriviri → Calendar și activită
 
 ## Publicare cerută la 21:53 UTC (1 ian)
 - [x] Publicată versiunea `a1293878` (HM1, RZ5, HM2) la 21:56:21 UTC, după compararea operațiilor pentru telefon.
+
+## PB2 — Coada de publicare și retragere în grup
+- [x] Rând împărțit între agenții, retrageri din feed în lot, fără dubluri, „Era deja retras.”, progres până la „Închide”, reluare singură; salvat, nepublicat (publicarea se cere separat).
+- [ ] Neverificat: panoul de progres într-un cont real și duratele pe portaluri reale (fără apeluri reale în această lucrare).

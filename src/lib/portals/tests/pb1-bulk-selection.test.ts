@@ -28,6 +28,8 @@ function install(tables: Record<string, Row[]>, options: { failure?: { table: st
   const calls: Rpc[] = [];
   holder.admin = Object.assign(admin, {
     rpc: async (name: string, params: Rpc["params"]) => {
+      // PB2: retragerile din feed pornesc pe loc, printr-un apel separat; aici se urmăresc numai pornirile de lot.
+      if (name !== "start_portal_bulk_job") return { data: { processed: 0, withdrawn: 0 }, error: null };
       calls.push({ name, params });
       if (options.failRpcAt === calls.length) return { data: null, error: { message: "oprit" } };
       return { data: { job_id: `lot-${calls.length}` }, error: null };

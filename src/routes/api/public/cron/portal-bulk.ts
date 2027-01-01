@@ -16,7 +16,7 @@ export const Route = createFileRoute("/api/public/cron/portal-bulk")({
     if (unauthorized) return unauthorized;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { realPortalBulkDeps, runPortalBulkTick } = await import("@/lib/portals/bulk.server");
-    const results = await runPortalBulkTick(supabaseAdmin as never, await realPortalBulkDeps(), { maxProperties: 20, budgetMs: 40_000 });
+    const results = await runPortalBulkTick(supabaseAdmin as never, await realPortalBulkDeps(), { maxProperties: 400, budgetMs: 40_000 });
     return Response.json({ ok: true, properties: results.length });
   } } },
 });

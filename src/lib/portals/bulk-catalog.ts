@@ -75,7 +75,7 @@ type ApplyInput = {
   propertyId: string;
   selections: { portalId: string; enabled: boolean; promoted?: boolean }[];
 };
-type ApplyOutcome = { portalId: string; ok: boolean; message: string | null; code?: string | null; httpStatus?: number | null };
+type ApplyOutcome = { portalId: string; ok: boolean; message: string | null; code?: string | null; httpStatus?: number | null; action?: string | null };
 
 /** Workerul: portalurile merg pe fluxul lor, catalogul doar prin scrierea bifei. */
 export async function applyBulkSelections(
