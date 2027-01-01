@@ -38,7 +38,13 @@ export type IngestPortalLeadInput = {
    * Mesaj vechi recuperat: lead-ul și istoricul poartă data mesajului, agentul nu este notificat pe loc, iar un lead
    * existent își păstrează etapa și data ultimei interacțiuni dacă aceasta este mai nouă. Absent = comportarea obișnuită.
    */
-  backfill?: { at: string };
+  backfill?: {
+    at: string;
+    /** Momentul intrării în CRM, pus ca ultimă interacțiune a unui lead nou, ca să nu apară ca lead întârziat. Absent = data mesajului. */
+    arrivedAt?: string;
+    /** Mesajul nu intră în coada de analiză AI: rândul din coadă este scris dinainte ca „sărit”. */
+    skipAi?: boolean;
+  };
 };
 
 export async function ingestPortalLead(
@@ -49,6 +55,16 @@ export async function ingestPortalLead(
 
   const attachMessageToLead = async (leadId: string) => {
     if (input.messageRowId) {
+      if (input.backfill?.skipAi) {
+        // Scris înaintea legării mesajului de lead: declanșatorul cozii găsește rândul și nu mai adaugă unul de lucru.
+        await admin.from("lead_ai_insights").insert({
+          organization_id: match.organizationId,
+          lead_id: leadId,
+          message_id: input.messageRowId,
+          status: "skipped",
+          skip_reason: "backfill",
+        } as never);
+      }
       await admin.from("portal_messages").update({ lead_id: leadId }).eq("id", input.messageRowId);
       return;
     }
@@ -132,7 +148,7 @@ export async function ingestPortalLead(
       stage: "new",
       notes: input.noteLine,
       assigned_to: match.assignedTo,
-      last_interaction_at: input.sentAt,
+      last_interaction_at: input.backfill?.arrivedAt ?? input.sentAt,
       ...(input.backfill ? { created_at: input.backfill.at } : {}),
     })
     .select("id")

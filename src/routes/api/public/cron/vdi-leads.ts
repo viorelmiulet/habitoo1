@@ -17,9 +17,10 @@ export const Route = createFileRoute("/api/public/cron/vdi-leads")({
           if (unauthorized) return unauthorized;
         }
         const { retryVdiLeadEvents, pollAllVdiLeads } = await import("@/lib/portals/vdi/leads.server");
-        const retried = await retryVdiLeadEvents(supabaseAdmin, 15_000);
-        const recorded = await pollAllVdiLeads(supabaseAdmin, 20_000);
-        return Response.json({ ok: true, retried, recorded });
+        // Reluarea și tragerea sunt independente: o eroare la una nu o oprește pe cealaltă.
+        const retried = await retryVdiLeadEvents(supabaseAdmin, 15_000).catch(() => null);
+        const { recorded, failed } = await pollAllVdiLeads(supabaseAdmin, 20_000);
+        return Response.json({ ok: true, retried, recorded, failed });
       },
     },
   },

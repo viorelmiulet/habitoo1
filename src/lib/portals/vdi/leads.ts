@@ -132,7 +132,9 @@ export type VdiLeadDeps = {
     assignedTo: string | null;
     propertyTitle: string | null;
     lead: VdiLead;
-  }) => Promise<{ leadId: string; created: boolean }>;
+    /** Lead creat pe VDI.ro înaintea pragului: intră cu data lui, fără nimic trimis cuiva. */
+    old: boolean;
+  }) => Promise<{ leadId: string; created: boolean; duplicate?: boolean }>;
   notify: (input: {
     organizationId: string;
     assignedTo: string | null;
@@ -144,9 +146,15 @@ export type VdiLeadDeps = {
 };
 
 export type VdiLeadOutcome =
-  | { status: "lead"; leadId: string; created: boolean }
+  | { status: "lead"; leadId: string; created: boolean; old?: boolean }
   | { status: "unmatched" }
   | { status: "invalid" };
+
+/** Lead vechi = creat pe VDI.ro înaintea pragului fixat la prima rulare de după reparație (VD1). Fără prag, niciunul. */
+export function isOldVdiLead(lead: VdiLead, before: string | null | undefined): boolean {
+  const limit = before ? Date.parse(before) : NaN;
+  return Number.isFinite(limit) && Date.parse(lead.sentAt) < limit;
+}
 
 /**
  * Lead → anunț prin `oferta.idintern`; anunț menționat dar negăsit → nepotrivit
@@ -158,8 +166,10 @@ export async function processVdiLead(
   organizationId: string,
   lead: VdiLead | null,
   eventId: string | null,
+  options: { oldBefore?: string | null } = {},
 ): Promise<VdiLeadOutcome> {
   if (!lead) return { status: "invalid" };
+  const old = isOldVdiLead(lead, options.oldBefore);
   let listing: VdiListingMatch | null = null;
   if (lead.offerIdintern) {
     listing = await deps.findListing(organizationId, lead.offerIdintern);
@@ -176,7 +186,10 @@ export async function processVdiLead(
     assignedTo,
     propertyTitle: listing?.title ?? lead.offerTitle,
     lead,
+    old,
   });
+  // Același lead VDI primit a doua oară sau lead vechi: nimeni nu este anunțat.
+  if (result.duplicate || old) return { status: "lead", leadId: result.leadId, created: result.created, ...(old ? { old: true } : {}) };
   await deps.notify({
     organizationId,
     assignedTo,
@@ -185,7 +198,7 @@ export async function processVdiLead(
     lead,
     propertyTitle: listing?.title ?? lead.offerTitle,
   });
-  return { status: "lead", ...result };
+  return { status: "lead", leadId: result.leadId, created: result.created };
 }
 
 /** Limitele contului (de probă: 30/min; plin: 60/min). Folosim limita mai strictă. */

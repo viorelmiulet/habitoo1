@@ -49,13 +49,11 @@ export async function recordVdiLeadEvent(
     external_event_id: input.leadId,
     process_note: "primit",
   };
-  const { data, error } = await admin
-    .from("portal_webhook_events")
-    .upsert(row as never, { onConflict: "portal,external_event_id", ignoreDuplicates: true })
-    .select("id")
-    .maybeSingle();
-  if (error) throw error;
-  if (data?.id) return { eventId: data.id, duplicate: false, processed: false };
+  // Regula de unicitate `(portal, external_event_id)` este parțială, iar baza de date refuză `ON CONFLICT` pe
+  // coloanele ei (42P10). De aceea: scriere simplă, iar 23505 înseamnă „deja salvat” și se citește rândul existent.
+  const { data, error } = await admin.from("portal_webhook_events").insert(row as never).select("id").maybeSingle();
+  if (!error && data?.id) return { eventId: data.id, duplicate: false, processed: false };
+  if (error && error.code !== "23505") throw error;
   const { data: existing } = await admin
     .from("portal_webhook_events")
     .select("id, processed")
@@ -63,6 +61,28 @@ export async function recordVdiLeadEvent(
     .eq("external_event_id", input.leadId)
     .maybeSingle();
   return { eventId: existing?.id ?? null, duplicate: true, processed: existing?.processed === true };
+}
+
+/** Cheia din `platform_settings` cu momentul de prag al lead-urilor vechi (VD1). */
+export const VDI_BACKFILL_SETTING = "vdi_leads_backfill_before";
+
+/**
+ * Momentul de prag: scris o singură dată, la prima rulare; orice rulare de după îl citește neschimbat.
+ * Necitit = eroare, ca lead-ul să fie reluat, nu tratat ca nou.
+ */
+export async function vdiBackfillBefore(admin: Admin, now: Date = new Date()): Promise<string> {
+  const read = async () => {
+    const { data } = await admin.from("platform_settings").select("value").eq("key", VDI_BACKFILL_SETTING).maybeSingle();
+    const at = (data?.value as { at?: unknown } | null)?.at;
+    return typeof at === "string" && Number.isFinite(Date.parse(at)) ? at : null;
+  };
+  const saved = await read();
+  if (saved) return saved;
+  const { error } = await admin.from("platform_settings").insert({ key: VDI_BACKFILL_SETTING, value: { at: now.toISOString() } } as never);
+  if (error && error.code !== "23505") throw new Error("pragul lead-urilor vechi nu a putut fi salvat");
+  const fixed = await read();
+  if (!fixed) throw new Error("pragul lead-urilor vechi nu a putut fi citit");
+  return fixed;
 }
 
 function liveDeps(admin: Admin): VdiLeadDeps {
@@ -113,7 +133,7 @@ function liveDeps(admin: Admin): VdiLeadDeps {
         },
       }, "vdi");
     },
-    async ingest({ organizationId, propertyId, assignedTo, propertyTitle, lead }) {
+    async ingest({ organizationId, propertyId, assignedTo, propertyTitle, lead, old }) {
       const { ingestPortalLead } = await import("../lead-ingest.server");
       const now = new Date().toISOString();
       const { insertPortalMessageOnce } = await import("../portal-message-insert.server");
@@ -128,8 +148,10 @@ function liveDeps(admin: Admin): VdiLeadDeps {
         body: vdiLeadNote(lead),
         sent_at: lead.sentAt,
       });
-      // Mesajul are deja lead: nu se creează a doua oară.
-      if (msg?.lead_id) return { leadId: msg.lead_id, created: false };
+      // Mesaj nesalvat: se reia, ca lead-ul să nu fie creat fără identificatorul care oprește dublura.
+      if (!msg) throw new Error("mesajul nu a putut fi salvat");
+      // Același lead VDI există deja (primit și pe altă cale): nu se dublează și nu i se schimbă nimic.
+      if (msg.lead_id) return { leadId: msg.lead_id, created: false, duplicate: true };
       const name = lead.name ?? lead.phone ?? lead.email ?? "Contact VDI.ro";
       return ingestPortalLead(admin, {
         portal: "vdi",
@@ -143,7 +165,8 @@ function liveDeps(admin: Admin): VdiLeadDeps {
         noteLine: vdiLeadNote(lead),
         sentAt: lead.sentAt,
         now,
-        messageRowId: msg?.id ?? null,
+        messageRowId: msg.id,
+        ...(old ? { backfill: { at: lead.sentAt, arrivedAt: now, skipAi: true } } : {}),
         expiresAt: new Date(Date.now() + 180 * 86400_000).toISOString(),
         createdEventNote: `Lead nou din VDI.ro (${lead.typeLabel})`,
         notificationTitle: `${lead.typeLabel} din VDI.ro de la ${name}`,
@@ -180,6 +203,13 @@ function liveDeps(admin: Admin): VdiLeadDeps {
   };
 }
 
+/** Eroarea fără date personale: codul bazei de date sau un mesaj scris de noi; textul bazei de date poate cita valori. */
+function errorLabel(e: unknown): string {
+  const code = (e as { code?: unknown } | null)?.code;
+  if (typeof code === "string" && code) return `cod ${code}`;
+  return e instanceof Error && !("details" in e) ? e.message : "necunoscută";
+}
+
 /** Procesează un eveniment salvat; reține încercarea și programează reluarea. */
 export async function processVdiLeadEvent(args: {
   eventId: string;
@@ -192,7 +222,8 @@ export async function processVdiLeadEvent(args: {
   const now = new Date();
   try {
     if (!payload.organization_id) throw new Error("agenție lipsă");
-    const out = await processVdiLead(liveDeps(admin), payload.organization_id, parseVdiLead(payload.lead), args.eventId);
+    const oldBefore = await vdiBackfillBefore(admin, now);
+    const out = await processVdiLead(liveDeps(admin), payload.organization_id, parseVdiLead(payload.lead), args.eventId, { oldBefore });
     await admin
       .from("portal_webhook_events")
       .update({
@@ -200,7 +231,7 @@ export async function processVdiLeadEvent(args: {
         attempts,
         last_attempt_at: now.toISOString(),
         next_attempt_at: null,
-        process_note: out.status === "lead" ? `lead ${out.created ? "nou" : "existent"}` : out.status === "unmatched" ? "anunț negăsit — păstrat pentru atribuire SuperAdmin" : "lead invalid — ignorat",
+        process_note: out.status === "lead" ? `lead ${out.created ? "nou" : "existent"}${out.old ? " — creat înaintea reparației, fără notificări" : ""}` : out.status === "unmatched" ? "anunț negăsit — păstrat pentru atribuire SuperAdmin" : "lead invalid — ignorat",
       } as never)
       .eq("id", args.eventId);
     return { processed: true };
@@ -212,7 +243,7 @@ export async function processVdiLeadEvent(args: {
         attempts,
         last_attempt_at: now.toISOString(),
         next_attempt_at: delay === null ? null : new Date(now.getTime() + delay).toISOString(),
-        process_note: `eroare: ${(e as Error).message}`.slice(0, 500),
+        process_note: `eroare: ${errorLabel(e)}`.slice(0, 500),
       } as never)
       .eq("id", args.eventId);
     return { processed: false };
@@ -263,11 +294,12 @@ export type VdiPollDeps = {
  */
 export async function pollVdiLeadsForConnection(
   deps: VdiPollDeps,
-  input: { organizationId: string; apiKey: string; cursor: string | null; maxPages?: number },
+  input: { organizationId: string; apiKey: string; cursor: string | null; maxPages?: number; stop?: () => boolean },
 ): Promise<{ recorded: number; rateLimited: boolean; error: string | null }> {
   let cursor = input.cursor;
   let recorded = 0;
   for (let i = 0; i < (input.maxPages ?? 5); i++) {
+    if (i > 0 && input.stop?.()) break;
     const res = await deps.fetchPage(input.apiKey, cursor);
     if (!res.ok) {
       if (res.rateLimited) {
@@ -276,13 +308,29 @@ export async function pollVdiLeadsForConnection(
       }
       return { recorded, rateLimited: false, error: res.error };
     }
+    let unsaved = 0;
     for (const raw of res.page.leads) {
       const lead: VdiLead | null = parseVdiLead(raw);
       if (!lead) continue;
-      const r = await deps.record(input.organizationId, raw, lead.id);
+      // Un lead care nu poate fi salvat nu le oprește pe celelalte din pagină.
+      let r: Awaited<ReturnType<VdiPollDeps["record"]>>;
+      try {
+        r = await deps.record(input.organizationId, raw, lead.id);
+      } catch {
+        unsaved++;
+        continue;
+      }
+      if (!r.eventId) {
+        unsaved++;
+        continue;
+      }
       if (!r.duplicate) recorded++;
-      if (r.eventId && !r.processed) await deps.process(r.eventId, raw, input.organizationId);
+      // Lead-ul este salvat: o eroare la procesare îl lasă pentru reluarea din cron.
+      if (!r.processed) await deps.process(r.eventId, raw, input.organizationId).catch(() => undefined);
     }
+    // Cursorul nu trece de o pagină cu lead-uri nesalvate: la rularea următoare pagina se citește din nou,
+    // iar cele deja salvate sunt recunoscute ca existente.
+    if (unsaved > 0) return { recorded, rateLimited: false, error: `${unsaved} lead-uri nu au putut fi salvate` };
     cursor = res.page.nextCursor ?? cursor;
     await deps.saveCursor(cursor, null);
     if (!res.page.more) break;
@@ -302,8 +350,13 @@ export async function pollAllVdiLeads(admin: Admin, budgetMs: number) {
     .eq("activated", true)
     .not("portal_credentials_encrypted", "is", null);
   let recorded = 0;
+  let failed = 0;
+  // Pragul lead-urilor vechi se fixează la prima rulare, chiar dacă nu sosește niciun lead.
+  await vdiBackfillBefore(admin).catch(() => undefined);
   for (const c of conns ?? []) {
     if (Date.now() - started > budgetMs) break;
+    // O eroare la o agenție nu le oprește pe cele de după ea.
+    try {
     const settings = { ...((c.settings ?? {}) as Record<string, unknown>) };
     const after = typeof settings["leads_poll_after"] === "string" ? Date.parse(settings["leads_poll_after"] as string) : 0;
     if (after > Date.now()) continue;
@@ -345,10 +398,18 @@ export async function pollAllVdiLeads(admin: Admin, budgetMs: number) {
         organizationId: c.organization_id,
         apiKey,
         cursor: typeof settings["leads_cursor"] === "string" ? (settings["leads_cursor"] as string) : null,
+        stop: () => Date.now() - started > budgetMs,
       },
     );
     recorded += out.recorded;
-    if (out.error) console.error("[vdi] tragerea lead-urilor a eșuat", out.error);
+    if (out.error) {
+      failed++;
+      console.error("[vdi] tragerea lead-urilor a eșuat", { organizationId: c.organization_id, error: out.error.slice(0, 200) });
+    }
+    } catch (e) {
+      failed++;
+      console.error("[vdi] tragerea lead-urilor a eșuat", { organizationId: c.organization_id, error: errorLabel(e) });
+    }
   }
-  return recorded;
+  return { recorded, failed };
 }
