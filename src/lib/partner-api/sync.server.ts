@@ -107,10 +107,14 @@ export function supabaseSyncDeps(db: Admin): SyncDeps {
       return extras;
     },
     async backfillListingExtras(portal, org, rows) {
+      let filled = 0;
       for (let i = 0; i < rows.length; i += 500) {
         const r = await db.rpc("partner_api_backfill_listing_extras", { _portal: portal, _org: org, _rows: rows.slice(i, i + 500) as never });
         if (r.error) throw r.error;
+        filled += Number(r.data ?? 0);
       }
+      // Counts only: no listing, agency or payload data in the journal.
+      console.log("partner_api_sync_extras_filled", portal, rows.length, filled);
     },
     async developmentState(portal, org) {
       const { readCompleteRows } = await import("@/lib/site-feed/complete-read.server");
@@ -166,10 +170,16 @@ export async function runPartnerSync(mode: "queue" | "full") {
     }
     orgs=orgs.filter(id=>id!==SANDBOX_AGENCY_ID);
     const retry: string[] = [];
+    console.log("partner_api_sync_start", mode, orgs.length, (portals.data ?? []).length);
     for (const org of orgs) for (const p of portals.data ?? []) {
       try { await syncPortalOrganization(p.slug, org, deps); pairs++; }
-      catch { failed++; if (!retry.includes(org)) retry.push(org); console.warn("partner_api_sync_pair_failed"); }
+      catch (error) {
+        failed++; if (!retry.includes(org)) retry.push(org);
+        // Only the database error code or the error class: never the message, which can quote row data.
+        console.warn("partner_api_sync_pair_failed", p.slug, String((error as { code?: unknown } | null)?.code ?? (error instanceof Error ? error.name : "unknown")).slice(0, 40));
+      }
     }
+    console.log("partner_api_sync_done", mode, pairs, failed);
     if (retry.length) { const r = await db.rpc("partner_api_enqueue_sync", { _orgs: retry }); if (r.error) console.warn("partner_api_requeue_failed"); }
     if (mode === "full") { const r = await db.rpc("partner_api_purge"); if (r.error) console.warn("partner_api_purge_failed"); }
   } finally {
