@@ -16,6 +16,7 @@ type ValueKey = keyof ReservationValues;
 
 /** The type the CRM's list of filters gets only when this version says it knows it. */
 export const RESERVATION_KNOWS = "reservation";
+export const RESERVATION_LABEL = "Contract de rezervare";
 export const BUYER: PartyKey = "client";
 export const BUYER2: PartyKey = "client2";
 const DOC_TYPES: readonly DocType[] = ["ci", "cei", "pasaport", "permis_sedere", "altul"];
@@ -27,7 +28,7 @@ export interface ReservationNew {
   propertyId: string | null;
   propertyLabel: string | null;
   /** What the chosen property filled in, so that another property replaces only that and never what was typed. */
-  fill: Record<string, string>;
+  fill: Record<string, string | undefined>;
   secondLanguage: string | null;
   leadId: string | null;
   /** The buyer and the second buyer, kept like any other type's „client” side. */
@@ -79,9 +80,23 @@ export const fieldShown = (state: ReservationNew, field: ReservationFieldInfo): 
   !field.shownWhen || field.shownWhen.values.includes(valueOf(state, field.shownWhen.field));
 
 /** What a property filled in comes back from the CRM, with its own rule for what the agent had typed. */
-export const withProperty = (state: ReservationNew, filled: { id: string; label: string; form: ReservationValues; fill: Record<string, string> }): ReservationNew =>
+export const withProperty = (state: ReservationNew, filled: { id: string; label: string; form: ReservationValues; fill: Record<string, string | undefined> }): ReservationNew =>
   ({ ...state, propertyId: filled.id, propertyLabel: filled.label, values: filled.form, fill: filled.fill });
 export const withoutProperty = (state: ReservationNew): ReservationNew => ({ ...state, propertyId: null, propertyLabel: null });
+
+/* ----- dates: typed as ZZ.LL.AAAA, kept as the CRM wants them ----- */
+
+export const dateShown = (iso: string): string => (/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split("-").reverse().join(".") : "");
+export const dateMask = (text: string): string => text.replace(/[^\d.]/g, "").slice(0, 10);
+/** A whole, real day gives the CRM's form of it; anything else is „not chosen yet”. */
+export function dateTyped(text: string): string {
+  const parts = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(text.trim());
+  if (!parts) return "";
+  const [day, month, year] = [Number(parts[1]), Number(parts[2]), Number(parts[3])];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return "";
+  return `${parts[3]}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
 
 /* ----- the buyer's type of ID ----- */
 

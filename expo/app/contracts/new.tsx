@@ -21,6 +21,7 @@ import {
   chooseKind,
   confirmScan,
   type ContractForm,
+  type ContractKind,
   contractSteps,
   createFailure,
   createLabel,
@@ -51,6 +52,7 @@ import {
   unlinkContact,
 } from "@/lib/contract-new";
 import { success } from "@/lib/haptics";
+import { RESERVATION_KNOWS, RESERVATION_LABEL } from "@/lib/reservation-new";
 import { readable } from "@/lib/layout";
 import type { OwnerProblem } from "@/lib/owner-listings";
 import { contractLoadProblem, problemText, useStore } from "@/lib/store";
@@ -294,7 +296,16 @@ export default function NewContractScreen() {
 
             {step === "kind" ? (
               <>
-                <ChoiceRows label="Tipul contractului" value={draft.kind} onChange={(kind) => change((s) => chooseKind(s, form, kind))} options={form.kinds.map((k) => ({ value: k.kind, label: k.label }))} />
+                <ChoiceRows<ContractKind | typeof RESERVATION_KNOWS>
+                  label="Tipul contractului"
+                  value={draft.kind}
+                  onChange={(kind) => {
+                    // The reservation has its own form, with the CRM's own steps.
+                    if (kind === RESERVATION_KNOWS) router.replace({ pathname: "/contracts/new-reservation", params: { ...(from.propertyId ? { propertyId: from.propertyId } : {}), ...(from.contactId ? { contactId: from.contactId } : {}), ...(from.leadId ? { leadId: from.leadId } : {}) } });
+                    else change((s) => chooseKind(s, form, kind));
+                  }}
+                  options={[...form.kinds.map((k) => ({ value: k.kind, label: k.label })), { value: RESERVATION_KNOWS, label: RESERVATION_LABEL }]}
+                />
                 {info.note ? <Notice tone="warn">{info.note}</Notice> : null}
                 {info.templates.length === 0 ? (
                   <Notice tone="bad">Șablonul documentului nu este disponibil.</Notice>

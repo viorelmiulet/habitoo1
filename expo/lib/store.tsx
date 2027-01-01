@@ -574,7 +574,7 @@ type Store = {
   /** „Contract de rezervare”: the form with the site's steps, choices and defaults. Like „Contract nou”, it is never kept here. */
   fetchReservationForm: (from: { propertyId?: string; leadId?: string }) => Promise<ReservationInfo>;
   /** What the chosen property fills in, by the site's rule: what the agent typed stays. */
-  fillReservationProperty: (ask: { propertyId: string; form: ReservationValues; fill: Record<string, string> }) => Promise<{ id: string; label: string; form: ReservationValues; fill: Record<string, string> }>;
+  fillReservationProperty: (ask: { propertyId: string; form: ReservationValues; fill: Record<string, string | undefined> }) => Promise<{ id: string; label: string; form: ReservationValues; fill: Record<string, string | undefined> }>;
   /** The text of the contract, what is missing, the equivalent in lei and the warnings, for what is filled in now. */
   checkReservation: (draft: ReservationDraft) => Promise<ReservationAnswer>;
   createReservation: (draft: ReservationDraft) => Promise<{ id: string; warning: string | null }>;
@@ -1989,7 +1989,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const createContract = useCallback(async (draft: ContractDraft) => (isSampleData() ? sampleContractCreate(draft) : (draft.secondLanguage ? requireAiConsent() : Promise.resolve()).then(() => createMobileContract(draft))), []);
   // Contract de rezervare. The form lives in its screen, like „Contract nou”; nothing of it is kept here.
   const fetchReservationForm = useCallback(async (from: { propertyId?: string; leadId?: string }) => (isSampleData() ? sampleReservationForm() : getMobileReservationForm(from)), []);
-  const fillReservationProperty = useCallback(async (ask: { propertyId: string; form: ReservationValues; fill: Record<string, string> }) => {
+  const fillReservationProperty = useCallback(async (ask: { propertyId: string; form: ReservationValues; fill: Record<string, string | undefined> }) => {
     if (!isSampleData()) return fillMobileReservationProperty(ask);
     const found = sampleReservationProperty(ask);
     if (!found) throw new ApiError(404, "Proprietatea nu există sau nu ai acces la ea.");

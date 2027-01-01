@@ -899,7 +899,7 @@ export function sampleReservationCreate(draft: ReservationDraft, text: string[])
 /** The property chosen for a reservation in the made-up mode: only its name; nothing is filled in. */
 export function sampleReservationProperty(ask: { propertyId: string; form: ReservationDraft["form"] }) {
   const found = sampleProperties().find((p) => p.id === ask.propertyId);
-  return found ? { id: found.id, label: found.title, form: ask.form, fill: {} as Record<string, string> } : null;
+  return found ? { id: found.id, label: found.title, form: ask.form, fill: {} as Record<string, string | undefined> } : null;
 }
 
 export function sampleContractInventory(contractId: string, items: InventoryItem[]) {

@@ -350,8 +350,12 @@ describe("RZ2A tipul: serie proprie, semnături, date cerute agenției, invizibi
     expect(correction).toContain("WHERE organization_id IS NULL");
     expect(correction.match(/\bUPDATE\b/g)).toHaveLength(1);
     expect(migration).toContain("REVOKE ALL ON FUNCTION public.save_contract_number_series(text, text, integer) FROM PUBLIC, anon, authenticated;");
-    for (const file of ["expo/lib/api-contract.json", "src/lib/mobile-contracts.ts", "src/lib/mobile-contract-new.ts", "src/lib/ai/tools/habi.server.ts"]) {
+    for (const file of ["src/lib/mobile-contract-new.ts", "src/lib/ai/tools/habi.server.ts"]) {
       expect(readFileSync(file, "utf8")).not.toMatch(/reservation|rezervare/i);
     }
+    // RZ3: telefonul cunoaște tipul numai prin cele patru operații noi; operațiile pe care le cheamă versiunile instalate nu îl pomenesc.
+    const operations = (JSON.parse(readFileSync("expo/lib/api-contract.json", "utf8")) as { operations: { name: string }[] }).operations;
+    const mentioning = operations.filter((operation) => /reservation|rezervare/i.test(JSON.stringify(operation))).map((operation) => operation.name).sort();
+    expect(mentioning).toEqual(["checkMobileReservation", "createMobileReservation", "fillMobileReservationProperty", "getMobileReservationForm"]);
   });
 });

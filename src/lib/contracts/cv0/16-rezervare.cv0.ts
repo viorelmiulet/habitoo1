@@ -374,3 +374,155 @@ works(AREA, "RZ2C: tipul actului cumpărătorului — scris de mână, ales, de 
   expect(buyerLine(overridden.body, ANA.fullName)).toContain(`identificat(ă) cu pașaport seria ${ANA.idSeries} nr. ${ANA.idNumber},`);
   for (const made of [manual, chosen, stored, overridden]) expect(made.body).not.toMatch(/identificat\(ă\) cu _+/);
 });
+
+/* ------------------------------------------------------------------ */
+/* RZ3 — crearea din aplicația de telefon                              */
+/* ------------------------------------------------------------------ */
+
+const phoneBuyer = (person: Partial<typeof ANA>, extra: Record<string, unknown> = {}) => ({
+  fullName: "", email: "", phone: "", address: "", cnp: "", idSeries: "", idNumber: "", idIssuer: "", idIssuedOn: "", birthDate: "", citizenship: "", ...person, ...extra,
+});
+const PHONE_FORM = {
+  stage: "finished", address: CHOICES.address, apartment: "12", floor: "3", rooms: "2", priceEur: "100000", vat: "included", payment: "own",
+  reservationEur: "1500", reservationMethod: "cash", deedDate: "2027-02-10",
+};
+async function phoneDraft(form: Record<string, string> = {}, more: Record<string, unknown> = {}) {
+  const { emptyReservationForm: blank } = await import("../reservation-form");
+  return { templateId: await templateId(), form: { ...blank("București"), ...PHONE_FORM, ...form }, buyer: phoneBuyer({ fullName: ANA.fullName, address: ANA.address, email: ANA.email, phone: ANA.phone }), ...more };
+}
+const phoneOps = async (userId = AGENT_A) => {
+  const { supabase } = actAs(userId);
+  const ops = await import("@/lib/mobile-reservation.server");
+  return {
+    form: () => ops.mobileReservationForm(supabase as never, userId, {}),
+    check: (draft: unknown) => ops.mobileReservationCheck(supabase as never, userId, draft as never, "https://crm.habitoo.ro"),
+    create: (draft: unknown) => ops.mobileReservationCreate(supabase as never, userId, draft as never).catch((problem: unknown) => ({ status: (problem as { status?: number }).status ?? 500, refused: (problem as Error).message })),
+  };
+};
+
+works(AREA, "RZ3: formularul de pe telefon are secțiunile, opțiunile și valorile implicite ale site-ului, iar fiecare opțiune schimbă textul", async () => {
+  const phone = await phoneOps();
+  const info = await phone.form();
+  const { ReservationFormInfo, ReservationCheck } = await import("@/lib/api-schemas/mobile");
+  expect(ReservationFormInfo.safeParse(info).success).toBe(true);
+  expect(info.steps.flatMap((step) => step.sections.map((section) => section.title))).toEqual([
+    "Apartamentul", "Cotele indivize (art. 2)", "Cumpărătorul", "Prețul (art. 4)", "Suma de rezervare (art. 5)", "Semnarea la notar (art. 8 și 12)", "Agenția (art. 10 și 11)",
+  ]);
+  // Numai variantele implicite ale site-ului sunt alese dinainte; stadiul, TVA-ul, plata și metoda le alege agentul.
+  expect(info.defaults).toEqual(emptyReservationForm(info.defaults.locality));
+  expect(info.defaults).toMatchObject({ stage: "", vat: "", payment: "", reservationMethod: "", landBook: "no", parking: "none", landShare: "later", roadShare: "later", notary: "seller", buyerCommission: "none", vatRate: "21" });
+  expect(info.docType.options.map((option) => option.value)).toEqual(["ci", "cei", "pasaport", "permis_sedere", "altul"]);
+  expect(info.buyer.second?.add).toBe("Adaugă al doilea cumpărător");
+  const fields = info.steps.flatMap((step) => step.sections.flatMap((section) => section.fields));
+  // Câmpurile care se deschid: termenul doar la „În construcție”, cartea funciară, drumul, parcarea, cota TVA, creditul.
+  expect(Object.fromEntries(fields.filter((field) => field.shownWhen).map((field) => [field.field, `${field.shownWhen!.field}=${field.shownWhen!.values.join("|")}`]))).toEqual({
+    completionDate: "stage=future", landBookNumber: "landBook=yes", cadastralNumber: "landBook=yes", uat: "landBook=yes", parkingNumber: "parking=included|excluded",
+    roadShareValue: "roadShare=set", roadCadastralNumber: "roadShare=set", vatRate: "vat=included|excluded", creditEur: "payment=credit",
+  });
+  // Fiecare grup de opțiuni: fiecare variantă dă alt text al contractului.
+  const groups = fields.filter((field) => field.type === "options");
+  expect(groups.map((field) => field.field)).toEqual(["stage", "landBook", "parking", "landShare", "roadShare", "vat", "payment", "reservationMethod", "notary", "buyerCommission"]);
+  for (const group of groups) {
+    const texts = [];
+    for (const option of group.options) {
+      const answer = await phone.check(await phoneDraft({ [group.field]: option.value }));
+      expect(ReservationCheck.safeParse(answer).success).toBe(true);
+      texts.push(answer.text.join("\n"));
+    }
+    expect(new Set(texts).size, group.label).toBe(group.options.length);
+  }
+});
+
+works(AREA, "RZ3: aceleași date dau același text pe telefon și pe site; datele actului apar ascunse pe telefon, iar contractul creat este cel al site-ului", async () => {
+  const phone = await phoneOps();
+  const context = await (async () => { actAs(AGENT_A); const { getReservationFormContext } = await import("@/lib/contracts.functions"); return (getReservationFormContext as unknown as () => Promise<ReservationFormContext>)(); })();
+  const form: ReservationForm = { ...emptyReservationForm("București"), ...PHONE_FORM } as ReservationForm;
+  const sitePreview = (parties: unknown[]) => reservationPreviewText({ templateBody: RESERVATION_TEMPLATE_BODY, form, rate: context.rate, bank: context.bank, org: context.org, profile: context.profile, parties: parties as never }).split("\n");
+
+  // Cumpărător fără date de act: previzualizarea de pe telefon este, rând cu rând, cea de pe site.
+  const plain = await phoneDraft();
+  const answer = await phone.check(plain);
+  expect(answer.canCreate).toBe(true);
+  expect(answer.rateLine).toBe("8.024,10 lei, la cursul BNR 5,3494 din 04.01.2027. Cursul este preluat automat.");
+  expect(answer.text).toEqual(sitePreview([AGENT_PARTY, { role: "client", fullName: ANA.fullName, address: ANA.address, email: ANA.email, phone: ANA.phone }]));
+  // …și textul creat de telefon este textul previzualizat (diferă numai rândul cu numărul contractului).
+  const made = await phone.create({ ...plain, requestId: "00000000-0000-4000-8000-00000000a001" });
+  expect("id" in made).toBe(true);
+  const body = (await contract((made as { id: string }).id)).body.split("\n");
+  expect(body.slice(1)).toEqual(answer.text.slice(1));
+
+  // Cu actul completat de mână: pe telefon numerele apar ascunse, iar contractul creat este identic cu al site-ului.
+  const full = await phoneDraft({}, { buyer: phoneBuyer(ANA as never), buyer2: phoneBuyer(ION as never, { docType: "pasaport" }) });
+  const masked = (await phone.check(full)).text.join("\n");
+  for (const secret of [ANA.cnp, ANA.idNumber, ION.cnp, ION.idNumber]) expect(masked).not.toContain(secret);
+  expect(masked).toContain("identificat(ă) cu pașaport");
+  const onPhone = await phone.create(full);
+  const onSite = await create(AGENT_A, { ...(await request()), parties: [AGENT_PARTY, buyer(ANA), buyer({ ...ION, docType: "pasaport" } as unknown as typeof ANA)] });
+  expect((await contract((onPhone as { id: string }).id)).body.split("\n").slice(1)).toEqual((await contract(onSite)).body.split("\n").slice(1));
+  expect((await partiesOf((onPhone as { id: string }).id)).map((party) => party.role)).toEqual(["agent", "client", "client"]);
+});
+
+works(AREA, "RZ3: avertismentele, 60 și 61 de zile și IBAN-ul lipsă vin de pe server, pentru administrator și pentru agent", async () => {
+  const agent = await phoneOps(AGENT_A);
+  // Cele două avertismente ale site-ului, sub câmpul lor; nu opresc crearea.
+  const warned = await agent.check(await phoneDraft({ stage: "future", completionDate: "2027-09-30", reservationEur: "6000" }));
+  expect(warned.notices.filter((notice) => notice.tone === "warn")).toEqual([
+    { field: "reservationEur", tone: "warn", title: null, action: null, text: expect.stringContaining("Suma depășește 5% din prețul fără TVA") },
+    { field: "reservationMethod", tone: "warn", title: null, action: null, text: expect.stringContaining("Suma trece de plafon.") },
+  ]);
+  expect(warned.canCreate).toBe(true);
+
+  // 60 de zile trec, 61 nu: mesajul apare imediat și oprește crearea, și la verificare, și la creare.
+  expect((await agent.check(await phoneDraft({ deedDate: "2027-03-05" }))).canCreate).toBe(true);
+  const late = await agent.check(await phoneDraft({ deedDate: "2027-03-06" }));
+  expect(late.errors).toEqual([{ field: "deedDate", always: true, message: "Sunt 61 zile până la această dată. Rezervarea poate dura cel mult 60 de zile." }]);
+  expect(late.canCreate).toBe(false);
+  expect(await agent.create(await phoneDraft({ deedDate: "2027-03-06" }))).toEqual({ status: 422, refused: "Sunt 61 zile până la această dată. Rezervarea poate dura cel mult 60 de zile." });
+  expect((await agent.check(await phoneDraft({ deedDate: "" }))).notices).toContainEqual({ field: "deedDate", tone: "info", title: null, action: null, text: "Rezervarea poate dura cel mult 60 de zile." });
+
+  // Transfer fără IBAN: agentul vede ce are de cerut, administratorul primește butonul către pagina de pe site. Ciorna se poate crea.
+  const transfer = await phoneDraft({ reservationMethod: "transfer" });
+  const forAgent = await agent.check(transfer);
+  expect(forAgent.notices).toEqual([{
+    field: "reservationMethod", tone: "bad", title: "IBAN-ul agenției nu este setat.", action: null,
+    text: "Completează-l în Setări → Agenție. Până atunci, contractul nu poate fi trimis la semnat. Cere administratorului să îl completeze.",
+  }]);
+  expect(forAgent.canCreate).toBe(true);
+  const forAdmin = await (await phoneOps(ADMIN_A)).check(transfer);
+  expect(forAdmin.notices).toEqual([{
+    field: "reservationMethod", tone: "bad", title: "IBAN-ul agenției nu este setat.", text: "Completează-l în Setări → Agenție. Până atunci, contractul nu poate fi trimis la semnat.",
+    action: { label: "Deschide Setări agenție", url: "https://crm.habitoo.ro/app/settings?tab=agency#cont-bancar" },
+  }]);
+  // La numerar nu apare; după setare dispare, iar IBAN-ul stă numai în textul contractului.
+  expect((await agent.check(await phoneDraft())).notices).toEqual([]);
+  state.banks.set(ORG_A, { iban: IBAN_A, bankName: "Banca Inventată" });
+  const set = await (await phoneOps(AGENT_A)).check(transfer);
+  expect(set.notices).toEqual([]);
+  expect(set.text.join("\n")).toContain("IBAN RO49 AAAA 1B31 0075 9384 0000");
+  const { text: _text, ...rest } = set;
+  expect(JSON.stringify(rest)).not.toMatch(/RO49|AAAA/);
+});
+
+works(AREA, "RZ3: reîncercarea nu creează două contracte, iar versiunea instalată nu primește tipul în filtre", async () => {
+  const phone = await phoneOps();
+  const draft = await phoneDraft({}, { requestId: "00000000-0000-4000-8000-00000000a002" });
+  const first = await phone.create(draft);
+  const again = await phone.create(draft);
+  expect(again).toEqual(first);
+  expect((await db().sql("select id from contracts where kind = 'reservation'")).length).toBe(1);
+  // Fără nume de cumpărător, refuzul vine cu propoziția site-ului, iar nimic nu se creează.
+  expect(await phone.create({ ...(await phoneDraft()), buyer: phoneBuyer({}) })).toMatchObject({ status: 422 });
+  expect((await db().sql("select id from contracts where kind = 'reservation'")).length).toBe(1);
+
+  const mobile = await import("@/lib/mobile-contracts.server");
+  const supabase = cv0.context!.supabase as never;
+  const installed = await mobile.mobileContracts(supabase, AGENT_A, {});
+  expect(installed.kinds.map((item) => item.value)).toEqual(["rent_agreement", "exclusive_representation", "commission", "loan_for_use", "viewing"]);
+  expect(installed.contracts).toHaveLength(1);
+  const newer = await mobile.mobileContracts(supabase, AGENT_A, { knows: ["reservation"], kind: "reservation" });
+  expect(newer.kinds.map((item) => item.value)).toEqual([...installed.kinds.map((item) => item.value), "reservation"]);
+  expect(newer.contracts.map((item) => item.kind)).toEqual(["reservation"]);
+  // Formularul obișnuit al telefonului, pe care îl cheamă și versiunile instalate, nu pomenește tipul.
+  const { mobileContractForm } = await import("@/lib/mobile-contract-new.server");
+  expect(JSON.stringify(await mobileContractForm(supabase, AGENT_A, {}))).not.toMatch(/reservation|rezervare/i);
+});
