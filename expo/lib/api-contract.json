@@ -34628,7 +34628,7 @@
     "src/lib/extension/listings.server.ts": "sha256:1099ea580fe9ea94fe623fa9eea9ba7a7655336bb9aa4511179fd3922f91e3f7",
     "src/lib/extension/listings.ts": "sha256:4fc0e430fc85a32d1fca685220a0a48a7df0aa3852cf68f7a22ad3508f65604d",
     "src/lib/extension/properties.server.ts": "sha256:60983faacdff8840d3ebc8edd9fcbe90a627752b995e01e0c46041e1fbcf1393",
-    "src/lib/extension/properties.ts": "sha256:fc2877461bda3d973d22cb73465569acef394282d2fb1af024fb7ed7b927e1b5",
+    "src/lib/extension/properties.ts": "sha256:01d8273d31904a5d4007a673068c2f356a34b0b27fcffe9e4007746e72670b6f",
     "src/lib/extension/store.server.ts": "sha256:46a8c2038b2d583ab211edad0e7e667362a6d07fd62a44dfe0e107bc68893eec",
     "src/lib/facebook-catalog-listings.functions.ts": "sha256:8044d2d5b7bbc92aa80b5f5a082ff7457c8de42f7049050421fec56f2fa8686b",
     "src/lib/facebook-catalog-status.ts": "sha256:0c10f7b3e5fe7d794e45391c251f8cd35bc95626f39e52b8a5bf5d282b403063",
