@@ -458,3 +458,69 @@ describe("SY1 — coada, avertismentul și drepturile din migrare", () => {
     expect(migration).not.toMatch(/\b(DROP|TRUNCATE)\b/);
   });
 });
+
+describe("TVA FINAL — trecerea treptată a `vat_included` false → true", () => {
+  it("pornirea se fixează o singură dată, nimic nu pleacă în primele 15 minute, apoi câteva anunțuri pe trecere, fără nicio retragere", async () => {
+    const { vatRolloutStart } = await import("./sync.server");
+    const N = 120; const MIN = 60_000; const T0 = Date.parse("2027-01-02T08:00:00.000Z");
+    const w = await world([{ org: ORG(1), listings: N, photos: 0, seed: 1 }]);
+    // Identificatori împrăștiați uniform, ca în baza reală; anunțurile sunt vechi și aveau `false` pus implicit.
+    const ids = new Map<string, string>();
+    w.tables["properties"]!.forEach((row, i) => {
+      const id = `${Math.floor((i + 0.5) * (0x1_0000_0000 / N)).toString(16).padStart(8, "0")}-0000-4000-8000-${String(i).padStart(12, "0")}`;
+      ids.set(row["id"] as string, id);
+      Object.assign(row, { id, vat_included: false, price_plus_vat: false, created_at: "2026-11-01T10:00:00Z" });
+    });
+    for (const row of w.tables["portal_publications"]!) row["property_id"] = ids.get(row["property_id"] as string);
+    const rows = w.tables["properties"]!;
+    const pressed = rows.slice(0, 5).map(row => { row["price_plus_vat"] = true; return row["id"] as string; });
+    const alreadyTrue = rows.slice(5, 10).map(row => { row["vat_included"] = true; return row["id"] as string; });
+    w.tables["platform_settings"] = [];
+    w.db.touch();
+    const clock = { t: T0 };
+    const depsNow = () => supabaseSyncDeps(w.db as never, { vatRolloutStart: () => vatRolloutStart(w.db as never, new Date(clock.t)), now: () => clock.t });
+    const vatOf = (portal: string) => new Map(w.tables["partner_api_listing_state"]!.filter(r => r["portal"] === portal)
+      .map(r => [r["property_id"] as string, (r["payload"] as { offers: { vat_included: boolean }[] }).offers[0]!.vat_included]));
+
+    // Prima sincronizare: portalul primește ce avea — `false` la cele vechi, `true` la cele care îl aveau deja.
+    expect(await runPartnerSync("queue", { deps: depsNow() })).toMatchObject({ pairs: 2, failed: 0, finished: 1 });
+    expect(w.tables["platform_settings"]).toEqual([{ key: "vat_included_rollout", value: { at: new Date(T0).toISOString() } }]);
+    for (const portal of PORTALS) {
+      const vat = vatOf(portal);
+      expect(vat.size).toBe(N);
+      expect([...vat.values()].filter(Boolean)).toHaveLength(5);
+      for (const id of alreadyTrue) expect(vat.get(id)).toBe(true);
+      for (const id of pressed) expect(vat.get(id)).toBe(false);
+    }
+    const initial = w.events.length;
+    const perPass: number[] = [];
+    for (clock.t = T0 + 5 * MIN; clock.t <= T0 + 140 * MIN; clock.t += 5 * MIN) {
+      const before = w.events.length; const appliedBefore = w.applied.length;
+      await w.everyoneDueAgain();
+      expect(await runPartnerSync("full", { deps: depsNow() })).toMatchObject({ failed: 0, stopped: null });
+      const changes = w.applied.slice(appliedBefore).flatMap(batch => batch.listings);
+      // Numai actualizări de anunțuri vizibile, fiecare cu `true`; niciodată o retragere și niciodată un anunț cu „+ TVA”.
+      expect(changes.every(change => change.visible && change.payload.offers[0]!.vat_included === true && !pressed.includes(change.property_id))).toBe(true);
+      perPass.push(w.events.length - before);
+      if (clock.t < T0 + 15 * MIN) expect(w.events.length).toBe(initial);
+      // 110 anunțuri pe portal în 120 de minute: cel mult 5 pe portal la o trecere de 5 minute.
+      expect(w.events.length - before).toBeLessThanOrEqual(2 * 5);
+    }
+    expect(w.events.filter(event => event.type === "listing.withdrawn")).toHaveLength(0);
+    expect(w.events.length - initial).toBe(2 * (N - 10));
+    expect(perPass.filter(count => count > 0).length).toBeGreaterThanOrEqual(20);
+    for (const portal of PORTALS) {
+      const vat = vatOf(portal);
+      expect([...vat.values()].filter(value => !value)).toHaveLength(5);
+      for (const id of pressed) expect(vat.get(id)).toBe(false);
+    }
+    // Pornirea a rămas cea de la prima rulare, deși au trecut peste două ore.
+    expect(await vatRolloutStart(w.db as never, new Date(clock.t))).toBe(new Date(T0).toISOString());
+    expect(w.tables["platform_settings"]).toHaveLength(1);
+    // O trecere în plus, după încheiere: niciun eveniment.
+    const end = w.events.length;
+    await w.everyoneDueAgain();
+    await runPartnerSync("full", { deps: depsNow() });
+    expect(w.events.length).toBe(end);
+  }, 120_000);
+});

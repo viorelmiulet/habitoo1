@@ -108,12 +108,14 @@ export type PartnerListing = {
 
 const TYPE_CODES = new Set(PROPERTY_TYPES.map(t => t.code));
 /** Payload stored in the portal state. `updated_at`/`withdrawn_at` come from the state row at read time. */
-export function mapPartnerListing(row: PropertyRow, images: PropertyImageRow[], baseUrl = CRM_URL): PartnerListing {
+export function mapPartnerListing(row: PropertyRow, images: PropertyImageRow[], baseUrl = CRM_URL, vatIncluded?: boolean): PartnerListing {
   const feed = mapPropertyToFeed(row, { baseUrl, images });
+  // TVA FINAL: sincronizarea dă valoarea eșalonată a portalului (`partnerVatIncluded`); fără ea, regula butonului „+ TVA”.
+  const vat = vatIncluded ?? feed.tvainclus;
   const precise = row.location_precise === true;
   const offers: PartnerOffer[] = [];
-  if (feed.devanzare) offers.push({ type: "sale", price: feed.pretvanzare, currency: feed.monedavanzare, vat_included: feed.tvainclus, negotiable: feed.pretnegociabil });
-  if (feed.deinchiriere) offers.push({ type: "rent", price: feed.pretinchiriere, currency: feed.monedainchiriere, vat_included: feed.tvainclus, negotiable: feed.pretnegociabil });
+  if (feed.devanzare) offers.push({ type: "sale", price: feed.pretvanzare, currency: feed.monedavanzare, vat_included: vat, negotiable: feed.pretnegociabil });
+  if (feed.deinchiriere) offers.push({ type: "rent", price: feed.pretinchiriere, currency: feed.monedainchiriere, vat_included: vat, negotiable: feed.pretnegociabil });
   return {
     id: row.id, reference: row.reference ?? null, agency_id: row.organization_id, agent_id: row.assigned_to ?? null,
     status: row.status === "active" ? "active" : "reserved",

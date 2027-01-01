@@ -16,7 +16,7 @@ export const P2: LeadReplyProperty = {
   city: "București", district: "Drumul Taberei", description: "Garsonieră renovată, mobilată și utilată. Se solicită garanție egală cu o chirie. Contract pe minimum 12 luni.", public_link: link("garsoniera-drumul-taberei-hb-9002"),
 };
 export const P3: LeadReplyProperty = {
-  ...base, reference: "HB-9003", title: "Casă individuală Corbeanca", transaction_kind: "sale", property_type: "house", price: 210000, vat_included: true, rooms: 4, bedrooms: 3, bathrooms: 3,
+  ...base, reference: "HB-9003", title: "Casă individuală Corbeanca", transaction_kind: "sale", property_type: "house", price: 210000, rooms: 4, bedrooms: 3, bathrooms: 3,
   usable_surface: 145, land_surface: 500, build_year: 2021, heating: "Centrală proprie", utilities: ["Curent", "Apă", "Gaz", "Canalizare"], garages: 1, city: "Corbeanca", county: "Ilfov",
   description: "Casă individuală pe un nivel plus mansardă, curte amenajată.", public_link: null,
 };

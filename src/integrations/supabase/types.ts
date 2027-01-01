@@ -12908,6 +12908,7 @@ export type Database = {
             | Database["public"]["Enums"]["property_status"]
             | null
           price: number | null
+          price_plus_vat: boolean
           property_type: string
           public_slug: string | null
           publish_status: string
@@ -13057,6 +13058,7 @@ export type Database = {
             | Database["public"]["Enums"]["property_status"]
             | null
           price?: number | null
+          price_plus_vat?: boolean
           property_type?: string
           public_slug?: string | null
           publish_status?: string
@@ -13205,6 +13207,7 @@ export type Database = {
             | Database["public"]["Enums"]["property_status"]
             | null
           price?: number | null
+          price_plus_vat?: boolean
           property_type?: string
           public_slug?: string | null
           publish_status?: string
@@ -19534,6 +19537,7 @@ export type Database = {
             | Database["public"]["Enums"]["property_status"]
             | null
           price: number | null
+          price_plus_vat: boolean
           property_type: string
           public_slug: string | null
           publish_status: string

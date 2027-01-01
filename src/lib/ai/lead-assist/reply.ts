@@ -8,7 +8,7 @@ import { fold, groundedLeadDraft, leadAiResponseSchema, leadPropertyPhrase, numb
 /** Anunțul, numai cu ce este public. Datele interne (proprietar, note, numărul străzii) nu au câmp aici. */
 export type LeadReplyProperty = DraftProperty & {
   id?: string | null; reference?: string | null; category?: string | null;
-  negotiable?: boolean | null; vat_included?: boolean | null;
+  negotiable?: boolean | null; price_plus_vat?: boolean | null;
   /** Comisionul pentru client (al anunțului sau cel implicit al agenției), text public. */
   client_commission?: string | null;
   built_surface?: number | null; total_usable_surface?: number | null; balcony_surface?: number | null;
@@ -60,7 +60,7 @@ export function leadReplyFacts(p: LeadReplyProperty): Record<string, unknown> {
     tranzactie: p.transaction_kind === "rent" ? "închiriere" : "vânzare", tip: p.property_type, categorie: text(p.category),
     stare_oferta: STATE_FOR_MODEL[leadOfferState(p)],
     pret: typeof p.price === "number" ? `${formatClientPrice(p.price, p.currency)}${p.transaction_kind === "rent" ? " pe lună" : ""}` : undefined,
-    pret_negociabil: p.negotiable ? "da" : undefined, tva: p.vat_included ? "TVA inclus în preț" : undefined,
+    pret_negociabil: p.negotiable ? "da" : undefined, tva: p.price_plus_vat ? "la preț se adaugă TVA" : "prețul afișat este cel final, nu se adaugă TVA",
     comision_pentru_client: text(p.client_commission),
     camere: !land && typeof p.rooms === "number" && p.rooms >= 2 ? p.rooms : undefined,
     dormitoare: land ? undefined : num(p.bedrooms), bai: land ? undefined : num(p.bathrooms), bucatarii: land ? undefined : num(p.kitchens),

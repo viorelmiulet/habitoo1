@@ -20,7 +20,7 @@ type Db = any;
 
 /** Numai coloane publice: proprietarul, notele interne, numărul străzii și comisionul de colaborare nu se citesc. */
 export const LEAD_REPLY_COLUMNS = [
-  "id,reference,title,description,property_type,category,transaction_kind,status,price,currency,negotiable,vat_included,commission",
+  "id,reference,title,description,property_type,category,transaction_kind,status,price,currency,negotiable,price_plus_vat,commission",
   "surface,usable_surface,built_surface,land_surface,total_usable_surface,balcony_surface,terrace_surface,garden_surface",
   "rooms,bedrooms,bathrooms,kitchens,balconies,terraces,floor,floor_label,building_floors,build_year,renovation_year",
   "layout,comfort,furnishing,heating,heating_systems,cooling_systems,utilities,features,appliances,building_amenities,kitchen_features,additional_spaces,misc_features,views",
@@ -36,7 +36,7 @@ export function toLeadReplyProperty(row: Record<string, any>, developmentName: s
   return {
     id: row.id ?? null, reference: row.reference ?? null, title: row.title ?? "", description: row.description ?? null,
     property_type: row.property_type ?? "", category: row.category ?? null, transaction_kind: row.transaction_kind ?? "sale", status: row.status ?? null,
-    price: row.price ?? null, currency: row.currency ?? "EUR", negotiable: row.negotiable ?? null, vat_included: row.vat_included ?? null,
+    price: row.price ?? null, currency: row.currency ?? "EUR", negotiable: row.negotiable ?? null, price_plus_vat: row.price_plus_vat ?? null,
     client_commission: effectiveCommission({ commission: row.commission ?? null }, agency, transaction)?.value ?? null,
     surface: row.surface ?? null, usable_surface: row.usable_surface ?? null, built_surface: row.built_surface ?? null, land_surface: row.land_surface ?? null,
     total_usable_surface: row.total_usable_surface ?? null, balcony_surface: row.balcony_surface ?? null, terrace_surface: row.terrace_surface ?? null, garden_surface: row.garden_surface ?? null,

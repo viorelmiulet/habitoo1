@@ -204,8 +204,12 @@ describe("imo24 mapper — preț", () => {
     expect(reasons({ sale_currency: "USD" }).join()).toMatch(/USD/);
   });
   it("negociabil, TVA și comision zero din câmpurile Habitoo", () => {
-    const [b] = ok({ negotiable: true, vat_included: true, commission: "0%" });
+    // TVA FINAL: la imo24 `tva` înseamnă „Preț +TVA”, deci urmează butonul „+ TVA”, nu coloana veche.
+    const [b] = ok({ negotiable: true, price_plus_vat: true, commission: "0%" });
     expect([b.negociabil, b.tva, b.comision_zero]).toEqual([true, true, true]);
+    expect(ok({ price_plus_vat: false })[0].tva).toBe(false);
+    expect(ok({ vat_included: true })[0].tva).toBe(false);
+    expect(ok({ vat_included: false })[0].tva).toBe(false);
     expect(ok({ commission: "2%" })[0].comision_zero).toBe(false);
   });
 });

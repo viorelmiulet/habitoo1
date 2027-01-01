@@ -44,7 +44,13 @@ describe("mapPropertyToVrexa", () => {
     expect(b).toMatchObject({ totalRooms: 2, floor: 3, partitioning: "partitioned", comfort: "one", buildingType: "block", heatingType: "ownCentralHeating", heatDistribution: "radiators", airConditioning: "airConditioning", furnishing: "fullyFurnished", refurbishStatus: "refurbished", elevator: true, commonYard: false, totalParkingSpaces: 0, balconies: 0, noCommission: false });
     expect(b.utilities).toEqual(["water", "gas", "electricity", "sewer"]);
     expect(b.buildingServices).toEqual(["videoSurveillance"]);
-    expect(b).not.toHaveProperty("vatIncluded");
+    // TVA FINAL: fără „+ TVA” apăsat, prețul este cel final.
+    expect(b.vatIncluded).toBe(true);
+    const sent = (extra: object) => { const x = mapPropertyToVrexa({ ...apartment, ...extra } as never, ctx); if (!x.ok) throw new Error("blocat"); return x.listings[0]!.body.vatIncluded; };
+    // „+ TVA” apăsat → false; coloana veche nu mai decide.
+    expect(sent({ price_plus_vat: true })).toBe(false);
+    expect(sent({ price_plus_vat: true, vat_included: true })).toBe(false);
+    expect(sent({ vat_included: false })).toBe(true);
   });
 
   it("teren: trimite streetFrontage, plotType și accessType din fișă", () => {

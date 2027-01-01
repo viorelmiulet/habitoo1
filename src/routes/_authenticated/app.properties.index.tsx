@@ -1006,7 +1006,7 @@ function PropertiesPage() {
                   const selectedPortals = portalCells.filter((cell) => cell.selected);
                   const propertyPromotionBadges = promotionBadges[p.id] ?? [];
                   const details = formatPropertyListDetails(p);
-                  const price = formatPropertyListPrice(p.price, p.currency, p.transaction_kind, p.surface);
+                  const price = formatPropertyListPrice(p.price, p.currency, p.transaction_kind, p.surface, p.price_plus_vat === true);
                   return (
                   <li
                     data-property-row

@@ -264,8 +264,28 @@ describe("PI1 — baza de date de probă: sincronizare și mediul de test", () =
 describe("PI1 — documentația publică", () => {
   const spec = JSON.parse(readFileSync("public/dezvoltatori/partner-api.json", "utf8"));
   const text = JSON.stringify(spec);
-  it("versiunea 1.4.0, CUI-ul fictiv și schema veche neatinsă", () => {
-    expect(spec.info.version).toBe("1.4.0");
+  it("versiunea 1.4.1 (precizarea TVA FINAL peste 1.4.0), CUI-ul fictiv și schema veche neatinsă", () => {
+    expect(spec.info.version).toBe("1.4.1");
+    // TVA FINAL: câmpul rămâne în aceeași formă, cu sensul scris explicit și câte un exemplu; exemplele nu mai au null.
+    const vat = spec.components.schemas.Listing.properties.offers.items.properties.vat_included;
+    expect(vat.anyOf).toEqual([{ type: "boolean" }, { type: "null" }]);
+    expect(vat.description).toContain("true = prețul afișat este cel final, nu se adaugă TVA");
+    expect(vat.description).toContain("false = la preț se adaugă TVA");
+    expect(vat.description).toContain("54.000 € + TVA");
+    expect(text).not.toContain('"vat_included":null');
+    const docs = readFileSync("src/components/marketing/PartnerDeveloperDocs.tsx", "utf8");
+    expect(docs).toContain("1.4.1 · 1 ianuarie 2027");
+    expect(docs).toContain('"vat_included": true, "negotiable": false }   →  54.000 €');
+    expect(docs).toContain('"vat_included": false, "negotiable": false }  →  54.000 € + TVA');
+    const feed = JSON.parse(readFileSync("public/dezvoltatori/openapi.json", "utf8"));
+    expect(readFileSync("src/lib/documentation-assets/feed.openapi.json", "utf8")).toBe(readFileSync("public/dezvoltatori/openapi.json", "utf8"));
+    expect(feed.info.version).toBe("1.5.1");
+    expect(feed["x-developer-guide"].history[0]).toMatchObject({ version: "1.5.1", date: "2027-01-01" });
+    expect(feed["x-developer-guide"].history[0].description).toContain("true = prețul afișat este cel final, nu se adaugă TVA; false = la preț se adaugă TVA");
+    const feedText = JSON.stringify(feed);
+    expect(feedText).toContain("54.000 € + TVA");
+    // Nota din istoric nu numește niciun portal.
+    for (const name of ["imox", "cauta", "vand-ro", "dealalert", "propri"]) expect((feed["x-developer-guide"].history[0].description + docs.slice(docs.indexOf("1.4.1 ·"), docs.indexOf("1.4.0 ·"))).toLowerCase()).not.toContain(name);
     expect(readFileSync("src/lib/documentation-assets/partner.openapi.json", "utf8")).toBe(readFileSync("public/dezvoltatori/partner-api.json", "utf8"));
     expect(text).toContain("RO00000000");
     expect(text).not.toContain("DEMO-FICTIV-000");

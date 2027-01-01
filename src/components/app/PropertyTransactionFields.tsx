@@ -17,7 +17,10 @@ import {
 
 export const CURRENCY_OPTIONS = ["EUR", "RON", "USD"] as const;
 
-import { emptyTransaction, hasTransactionSelection, transactionPayload, type TransactionValue } from "@/lib/property-transaction";
+import { emptyTransaction, hasTransactionSelection, plusVatPlacement, transactionPayload, type TransactionValue } from "@/lib/property-transaction";
+import { PLUS_VAT_LABEL } from "@/lib/price-vat";
+import { Check } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export { emptyTransaction, hasTransactionSelection, transactionPayload, type TransactionValue };
 
@@ -32,6 +35,7 @@ export function transactionFromProperty(p: {
   transaction_kind?: string | null;
   price?: number | null;
   currency?: string | null;
+  price_plus_vat?: boolean | null;
 }): TransactionValue {
   const isRent = p.transaction_kind === "rent";
   const forSale = p.for_sale ?? !isRent;
@@ -43,7 +47,33 @@ export function transactionFromProperty(p: {
     sale_currency: p.sale_currency ?? (isRent ? "EUR" : (p.currency ?? "EUR")),
     rent_price: p.rent_price ?? (isRent ? (p.price ?? null) : null),
     rent_currency: p.rent_currency ?? (isRent ? (p.currency ?? "EUR") : "EUR"),
+    price_plus_vat: p.price_plus_vat === true,
   };
+}
+
+/**
+ * TVA FINAL: butonul comutator „+ TVA”, imediat lângă preț. Apăsat = la preț se adaugă TVA; neapăsat (implicit) =
+ * prețul afișat este cel final. Un buton obișnuit cu `aria-pressed`: Tab ajunge la el, Enter și Spațiu îl comută.
+ */
+export function PlusVatToggle({ id, pressed, onChange, disabled }: { id: string; pressed: boolean; onChange: (pressed: boolean) => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      id={id}
+      aria-pressed={pressed}
+      disabled={disabled}
+      title={pressed ? "La preț se adaugă TVA" : "Prețul afișat este cel final"}
+      onClick={() => onChange(!pressed)}
+      className={cn(
+        "inline-flex h-11 min-w-[44px] shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-control border px-3 text-sm font-medium transition-colors",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+        pressed ? "border-gold bg-gold text-gold-foreground" : "border-input bg-surface text-foreground hover:bg-muted",
+      )}
+    >
+      {pressed ? <Check aria-hidden="true" className="size-4 shrink-0" /> : null}
+      {PLUS_VAT_LABEL}
+    </button>
+  );
 }
 
 type Props = {
@@ -55,6 +85,8 @@ type Props = {
 export function PropertyTransactionFields({ idPrefix = "tx", value, onChange }: Props) {
   const set = (patch: Partial<TransactionValue>) => onChange({ ...value, ...patch });
   const num = (v: string) => (v.trim() === "" ? null : Number(v));
+  const vatAt = plusVatPlacement(value);
+  const vatToggle = <PlusVatToggle id={`${idPrefix}-plus-vat`} pressed={value.price_plus_vat === true} onChange={(pressed) => set({ price_plus_vat: pressed })} />;
 
   return (
     <div className="space-y-4">
@@ -75,18 +107,22 @@ export function PropertyTransactionFields({ idPrefix = "tx", value, onChange }: 
               De vânzare
             </Label>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
             <div className="space-y-2">
               <Label htmlFor={`${idPrefix}-sale-price`}>Preț vânzare<AiMark field="price" /></Label>
+              <div className="flex items-center gap-2">
               <Input
                 id={`${idPrefix}-sale-price`}
                 type="number"
                 inputMode="decimal"
                 min="0"
+                className="min-w-0 flex-1"
                 disabled={!value.for_sale}
                 value={value.sale_price ?? ""}
                 onChange={(e) => set({ sale_price: num(e.target.value) })}
               />
+              {vatAt === "sale" ? vatToggle : null}
+              </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor={`${idPrefix}-sale-currency`}>Monedă</Label>
@@ -121,18 +157,22 @@ export function PropertyTransactionFields({ idPrefix = "tx", value, onChange }: 
               De închiriere
             </Label>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
             <div className="space-y-2">
               <Label htmlFor={`${idPrefix}-rent-price`}>Chirie / lună<AiMark field="price" /></Label>
+              <div className="flex items-center gap-2">
               <Input
                 id={`${idPrefix}-rent-price`}
                 type="number"
                 inputMode="decimal"
                 min="0"
+                className="min-w-0 flex-1"
                 disabled={!value.for_rent}
                 value={value.rent_price ?? ""}
                 onChange={(e) => set({ rent_price: num(e.target.value) })}
               />
+              {vatAt === "rent" ? vatToggle : null}
+              </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor={`${idPrefix}-rent-currency`}>Monedă</Label>

@@ -12,7 +12,7 @@ const inputSchema=z.object({propertyId:z.string().uuid(),contactId:z.string().uu
 type Input=z.infer<typeof inputSchema>;
 export type OfferRecipient={key:string;name:string;phone:string|null;email:string|null;contactId:string|null;leadId:string|null};
 async function loadActorProperty(context:Context,propertyId:string){
- const {data:p,error}=await context.supabase.from('properties').select('id,organization_id,status,publish_status,deleted_at,archived_at,title,price,currency,transaction_kind,property_type,rooms,surface,land_surface,city,district,public_slug').eq('id',propertyId).is('deleted_at',null).maybeSingle();
+ const {data:p,error}=await context.supabase.from('properties').select('id,organization_id,status,publish_status,deleted_at,archived_at,title,price,currency,price_plus_vat,transaction_kind,property_type,rooms,surface,land_surface,city,district,public_slug').eq('id',propertyId).is('deleted_at',null).maybeSingle();
  if(error || !p) throw new Error('Proprietatea nu este disponibilă.');
  const {data:actor}=await context.supabase.from('profiles').select('id,organization_id,full_name,email').eq('id',context.userId).maybeSingle();
  if(!actor || actor.organization_id!==p.organization_id) throw new Error('Poți trimite numai ofertele agenției tale.');

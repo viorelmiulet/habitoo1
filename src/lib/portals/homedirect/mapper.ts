@@ -3,6 +3,7 @@
  * Fără `agency` / `agent` / `externalIds` (vin la publicare). Nu face apeluri.
  * Reutilizează utilitarele imo24 (text, etaj, curs BNR, comision 0).
  */
+import { vatIncluded } from "@/lib/price-vat";
 import { publicCoords } from "@/lib/geo";
 import type { PropertyRow } from "@/lib/site-feed/mapper";
 import {
@@ -260,7 +261,8 @@ export function mapPropertyToHomedirect(p: Row, ctx: HomedirectMapContext): Home
   const shared: Omit<HomedirectPostData, "price" | "type" | "externalId"> = {
     title,
     sellerType: "business",
-    ...(typeof p.vat_included === "boolean" ? { priceIncludesTva: p.vat_included } : {}),
+    // TVA FINAL: `true` = preț final; `false` = butonul „+ TVA” apăsat.
+    priceIncludesTva: vatIncluded(p),
     hasCommission: !imo24ZeroCommission(p.commission),
     ...locFields,
     property: kind.property,

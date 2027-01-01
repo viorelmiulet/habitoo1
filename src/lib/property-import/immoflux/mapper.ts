@@ -115,7 +115,7 @@ export const FILL_IF_EMPTY_FIELDS = [
   "balcony_surface",
   "garden_surface",
   "renovation_year",
-  "vat_included",
+  "price_plus_vat",
   "internal_notes",
 ] as const;
 
@@ -150,7 +150,8 @@ type ImmofluxFillValues = Record<PropertyArrayField, string[]> & {
   balcony_surface: number | null;
   garden_surface: number | null;
   renovation_year: number | null;
-  vat_included: boolean;
+  /** TVA FINAL: butonul „+ TVA”, din `plus_vat` al sursei. */
+  price_plus_vat: boolean;
   internal_notes: string | null;
 };
 
@@ -575,7 +576,7 @@ function mapFillValues(
     balcony_surface: positiveNumber(item.balcony_size),
     garden_surface: positiveNumber(item.garden_size),
     renovation_year: positiveInt(item.renovation_year),
-    vat_included: !plusVat,
+    price_plus_vat: plusVat,
     internal_notes: text(item.private_notes),
   };
 }

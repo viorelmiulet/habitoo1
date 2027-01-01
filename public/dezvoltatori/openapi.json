@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "Habitoo — API pentru integrarea portalurilor",
-    "version": "1.5.0",
+    "version": "1.5.1",
     "description": "API pentru indexul agențiilor, anunțuri JSON, fotografii, lead-uri, vizualizări și XML Kyero v3. Toate exemplele sunt fictive. Cheia de index descoperă agențiile; tokenul fiecărei agenții autorizează accesul numai la aceasta. Folosiți Bearer; /sites/v1 nu acceptă token în query. Scopuri: feed:read, agents:read, leads:write. Limită orientativă: 120 de cereri/60 de secunde pentru aceeași cheie și adresă IP, inclusiv XML; media nu are o limită specifică. Limita poate varia între cereri: tratați 429 prin reîncercare cu întârziere progresivă. Parcurgeți toate paginile înainte de reconciliere; ordinea poate varia între pagini și nu există cursor sau instantaneu comun. Agențiile în perioada de retragere au inventar gol. XML și index: generarea incompletă întoarce 503 cu Retry-After: 300. Nu retrageți anunțuri după un răspuns care nu e 200 complet."
   },
   "x-developer-guide": {
@@ -26,6 +26,11 @@
       "Trimiteți un message_id stabil pentru fiecare lead și un event_id stabil pentru fiecare eveniment de vizualizare. event_id previne incrementul dublu la retrimitere, inclusiv după rotirea cheii portalului. Fără event_id, nu retrimiteți automat POST visits după un timeout. La 503 așteptați Retry-After: 300; la 429 folosiți întârziere progresivă."
     ],
     "history": [
+      {
+        "version": "1.5.1",
+        "date": "2027-01-01",
+        "description": "Precizare pentru tvainclus, fără schimbare de structură: true = prețul afișat este cel final, nu se adaugă TVA; false = la preț se adaugă TVA. Pentru un preț completat nu se mai trimite null. Anunțurile care aveau false fără ca agenția să fi ales „+ TVA” apar acum cu true."
+      },
       {
         "version": "1.5.0",
         "date": "2026-12-26",
@@ -3142,7 +3147,7 @@
               "boolean",
               "null"
             ],
-            "description": "Indică dacă TVA este inclus în preț; null dacă nu este precizat."
+            "description": "true = prețul afișat este cel final, nu se adaugă TVA (54000 EUR se afișează „54.000 €”); false = la preț se adaugă TVA (54000 EUR se afișează „54.000 € + TVA”). Pentru un preț completat nu se trimite null."
           },
           "comisioncumparator": {
             "type": "null"

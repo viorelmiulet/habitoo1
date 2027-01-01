@@ -43,7 +43,8 @@ describe("mapPropertyToHomedirect", () => {
       hasElevator: true, hasCentralHeating: true, hasAirConditioning: true, furnishingStatus: "furnished",
       hasParking: true, parkingSpots: 1, latitude: "44.42", longitude: "26.03", externalId: "HB-1-v",
     });
-    expect(b.request.postData).not.toHaveProperty("priceIncludesTva");
+    // TVA FINAL: fără „+ TVA” apăsat, prețul este cel final.
+    expect(b.request.postData.priceIncludesTva).toBe(true);
     expect(b.request.postData).not.toHaveProperty("address");
   });
 
@@ -67,8 +68,13 @@ describe("mapPropertyToHomedirect", () => {
     expect(ok(mapPropertyToHomedirect(apt({ commission: "fără comision" }), ctx())).bodies[0]!.request.postData.hasCommission).toBe(false);
   });
 
-  it("TVA doar când e setat explicit", () => {
-    expect(ok(mapPropertyToHomedirect(apt({ vat_included: false }), ctx())).bodies[0]!.request.postData.priceIncludesTva).toBe(false);
+  it("TVA FINAL: „+ TVA” apăsat → priceIncludesTva false; neapăsat → true, oricare ar fi coloana veche", () => {
+    const sent = (extra: Record<string, unknown>) => ok(mapPropertyToHomedirect(apt(extra), ctx())).bodies[0]!.request.postData.priceIncludesTva;
+    expect(sent({ price_plus_vat: true })).toBe(false);
+    expect(sent({ price_plus_vat: true, vat_included: true })).toBe(false);
+    expect(sent({ price_plus_vat: false })).toBe(true);
+    expect(sent({ vat_included: false })).toBe(true);
+    expect(sent({})).toBe(true);
   });
 
   it("teren fără subtip → blocare; cu subtip → construction + urban", () => {

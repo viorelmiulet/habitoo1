@@ -11,6 +11,7 @@
  *  - câmpurile fără sursă în Habitoo (`prima_inchiriere`, `cadastru`, `intabulare`)
  *    nu se trimit deloc; imaginile și agentul se adaugă la publicare.
  */
+import { pricePlusVat } from "@/lib/price-vat";
 import type { PropertyRow } from "@/lib/site-feed/mapper";
 import { publicCoords } from "@/lib/geo";
 
@@ -459,7 +460,8 @@ export function mapPropertyToImo24(p: Row, options: Imo24MapOptions = {}): Imo24
     descriere,
     moneda: "EUR",
     negociabil: p.negotiable === true,
-    tva: p.vat_included === true,
+    // TVA FINAL: la imo24 `tva` înseamnă „Preț +TVA” (documentația portalului), deci urmează butonul „+ TVA”.
+    tva: pricePlusVat(p),
     comision_zero: imo24ZeroCommission(p.commission),
     locatie: {
       judet,

@@ -151,6 +151,8 @@ create policy properties_upd on properties for update to authenticated using (or
   await db.exec(readFileSync(process.env["CO4_SQL"] ?? `drizzle/migrations/${readdirSync("drizzle/migrations").find((f) => f.includes("_co4_"))}`, "utf8").replace(/--> statement-breakpoint/g, ""));
   // CO5: punctul public al copiei = punctul public al originalului.
   await db.exec(readFileSync(process.env["CO5_SQL"] ?? `drizzle/migrations/${readdirSync("drizzle/migrations").find((f) => f.includes("_co5_"))}`, "utf8").replace(/--> statement-breakpoint/g, ""));
+  // TVA FINAL: coloana „+ TVA” și importul care o copiază, din migrarea reală.
+  await db.exec(readFileSync(`drizzle/migrations/${readdirSync("drizzle/migrations").find((f) => f.includes("_tva_final_"))}`, "utf8").replace(/--> statement-breakpoint/g, ""));
 });
 afterAll(async () => db.close());
 
@@ -205,6 +207,17 @@ describe("importul unei oferte din Colaborare", () => {
     expect(await property(imported.propertyId)).toMatchObject({ commercial_location: "Clădire de birouri" });
     await db.query("update properties set commercial_location='Clădire mixtă' where id=$1", [OFFER]);
     expect(await property(imported.propertyId)).toMatchObject({ commercial_location: "Clădire de birouri" });
+  });
+
+  it("TVA FINAL: importul copiază butonul „+ TVA” al originalului; fără el, oferta importată rămâne neapăsată", async () => {
+    await db.query("update properties set price_plus_vat = true where id=$1", [OFFER]);
+    const pressed = await importAs(BOGDAN);
+    expect(await property(pressed.propertyId)).toMatchObject({ price_plus_vat: true });
+    const plain = await db.query<{ id: string; price_plus_vat: boolean }>("select id, price_plus_vat from properties where id=$1", [PRECISE_OFFER]);
+    expect(plain.rows[0]!.price_plus_vat).toBe(false);
+    // Migrarea nu a apăsat butonul nimănui: ofertele existente au valoarea implicită.
+    const defaults = await db.query<{ n: number }>("select count(*)::int as n from properties where price_plus_vat and id <> $1 and id <> $2", [OFFER, pressed.propertyId]);
+    expect(defaults.rows[0]!.n).toBe(0);
   });
 
   it("HS4a: agentul salvează și golește amplasarea cu drepturile existente, iar alte valori sunt refuzate", async () => {

@@ -3,6 +3,7 @@
  * Schema Vrexa are `additionalProperties: false`: se trimit doar câmpurile din listele de mai jos.
  * `images` nu face parte din mapper (se adaugă la publicare). Fără rețea, fără DB.
  */
+import { vatIncluded } from "@/lib/price-vat";
 import { publicCoords } from "@/lib/geo";
 import { htmlToText, normalizeLabel } from "@/lib/portals/imo24/mapper";
 
@@ -146,7 +147,8 @@ export function mapPropertyToVrexa(p: Row, ctx: VrexaMapContext): VrexaMapResult
     b.description = description;
   }
 
-  if (p.vat_included === true) b.vatIncluded = true;
+  // TVA FINAL: `true` = preț final; `false` = butonul „+ TVA” apăsat.
+  b.vatIncluded = vatIncluded(p);
   b.noCommission = /^\s*0+(?:[.,]0+)?\s*%?\s*$/.test(str(p.commission));
 
   // Locație.

@@ -14,6 +14,8 @@ export type PublicOffer = {
   title: string;
   description: string | null;
   price: number | null;
+  /** TVA FINAL: butonul „+ TVA” apăsat — prețul apare cu „+ TVA”. */
+  pricePlusVat: boolean;
   currency: string;
   transactionKind: string;
   propertyType: string;
@@ -127,6 +129,7 @@ export const getPublicOffer = createServerFn({ method: "GET" })
       title: property.title,
       description: property.description,
       price: property.price,
+      pricePlusVat: property.price_plus_vat === true,
       currency: property.currency,
       transactionKind: property.transaction_kind,
       propertyType: property.property_type,

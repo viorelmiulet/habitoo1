@@ -87,14 +87,13 @@ function isEmpty(value: unknown): boolean {
 
 /** Valoare implicită (fără informație) pentru booleenele cu default în DB. */
 function isDefaultBoolean(key: ImmofluxFillField, value: unknown): boolean {
-  if (key === "vat_included") return value !== false;
   if (key === "is_exclusive") return false;
   return typeof value === "boolean" && value === false;
 }
 
 function isBlankMapped(key: ImmofluxFillField, value: unknown): boolean {
   if (key === "is_exclusive") return value === null || value === undefined;
-  if (typeof value === "boolean" || key === "vat_included") return isDefaultBoolean(key, value);
+  if (typeof value === "boolean") return isDefaultBoolean(key, value);
   return value === null || value === undefined || value === "" || (Array.isArray(value) && value.length === 0);
 }
 

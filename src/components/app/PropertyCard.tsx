@@ -27,6 +27,7 @@ export type PropertyCardRow = {
   transaction_kind: string;
   price: number | null;
   currency: string | null;
+  price_plus_vat?: boolean | null;
   surface: number | null;
   floor: number | null;
   building_floors?: number | null;

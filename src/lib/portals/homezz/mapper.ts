@@ -3,6 +3,7 @@
  * Fără rețea, fără DB. `token`, `internal_id`, `images`, `promotion_id` se adaugă la publicare.
  */
 import type { PropertyRow } from "@/lib/site-feed/mapper";
+import { vatIncluded } from "@/lib/price-vat";
 import { publicCoords } from "@/lib/geo";
 import { htmlToText, normalizeLabel } from "@/lib/portals/imo24/mapper";
 import type { HomezzLocationResult } from "./location";
@@ -220,7 +221,8 @@ export function mapPropertyToHomezz(p: Row, ctx: HomezzMapContext): HomezzMapRes
   }
 
   common.negotiable = p.negotiable === true ? 1 : 0;
-  if (p.vat_included === true) common.tva = 0;
+  // TVA FINAL: preț final → `tva = 0`, ca până acum. Cu „+ TVA” apăsat nu se trimite nimic: sensul altei valori nu este confirmat de portal.
+  if (vatIncluded(p)) common.tva = 0;
   common.terms = 1;
 
   const agentName = ctx.agent?.name?.trim();

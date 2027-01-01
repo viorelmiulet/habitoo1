@@ -3,6 +3,7 @@
  * (Web Share cu fișiere) sau linkuri publice de partajare pe calculator.
  */
 import { formatMoney } from "@/lib/format";
+import { withPlusVat } from "@/lib/price-vat";
 import { OG_IMAGE_URL, SITE_URL } from "@/components/marketing/public-head";
 import { publicOfferLink, type OfferLinkProperty } from "@/lib/marketing/offer-link";
 
@@ -42,7 +43,7 @@ export function canShareFiles(nav: ShareNav | undefined | null, sample?: File[])
 }
 
 export type OfferOgInput = {
-  id: string; title: string; price: number | null; currency: string; transactionKind: string;
+  id: string; title: string; price: number | null; currency: string; transactionKind: string; pricePlusVat?: boolean | null;
   rooms: number | null; usableSurface: number | null; district: string | null; city: string | null;
   agencyName: string | null; images: { id: string; width?: number | null; height?: number | null }[];
 };
@@ -53,7 +54,7 @@ export function offerOgMeta(o: OfferOgInput, origin = OFFER_SITE_URL) {
   const image = first ? `${origin.replace(/\/$/, "")}/api/public/sites/v1/media/${first.id}.jpg` : OG_IMAGE_URL;
   const width = first ? first.width ?? null : 1200;
   const height = first ? first.height ?? null : 630;
-  const price = o.price ? `${formatMoney(o.price, o.currency)}${o.transactionKind === "rent" ? "/lună" : ""}` : "Preț la cerere";
+  const price = o.price ? `${withPlusVat(formatMoney(o.price, o.currency), { price_plus_vat: o.pricePlusVat })}${o.transactionKind === "rent" ? "/lună" : ""}` : "Preț la cerere";
   const facts = [
     o.rooms ? `${o.rooms} ${o.rooms === 1 ? "cameră" : "camere"}` : null,
     o.usableSurface ? `${Math.round(o.usableSurface)} mp utili` : null,

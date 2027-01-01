@@ -124,6 +124,9 @@ describe("mapPropertyToFeed", () => {
 
   it("nu inventează câmpuri fără echivalent și păstrează cele reale", () => {
     expect(mapped.pretfaratva).toBeNull();
+    // TVA FINAL: `false` din coloana veche era valoarea implicită; fără „+ TVA” apăsat, prețul este cel final.
+    expect(mapped.tvainclus).toBe(true);
+    expect(mapPropertyToFeed({ ...(baseProperty as PropertyRow), price_plus_vat: true }, { baseUrl: "https://crm.exemplu.test", publicSiteUrl: "https://exemplu.test" }).tvainclus).toBe(false);
     expect(mapped.comisioncumparator).toBeNull();
     expect(mapped.tvainclus).toBe(true);
     expect(mapped.nrdormitoare).toBe(2);

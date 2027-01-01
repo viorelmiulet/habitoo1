@@ -10,6 +10,7 @@ import { watermarkUrlSuffix } from "@/lib/watermark";
 import { landTypeOptions } from "@/lib/property-taxonomy";
 
 import { commissionSinglePercent, effectiveCommission, type AgencyCommissionDefaults, type CommissionTransaction } from "@/lib/property-commission";
+import { vatIncluded } from "@/lib/price-vat";
 export type PropertyRow = Tables<"properties">;
 export type PropertyImageRow = Tables<"property_images">;
 export type ProfileRow = Tables<"profiles">;
@@ -417,10 +418,10 @@ export function mapPropertyToFeed(p: PropertyRow, options: MapPropertyOptions): 
     monedainchiriere: forRent ? rentCurrency : null,
     pretvanzare: forSale ? salePrice : null,
     pretinchiriere: forRent ? rentPrice : null,
-    // Modelul intern nu garantează că `price` este prețul fără TVA când
-    // `vat_included = false`, deci nu publicăm o valoare derivată greșit.
+    // Nu se calculează un preț fără TVA din prețul afișat.
     pretfaratva: null,
-    tvainclus: typeof p.vat_included === "boolean" ? p.vat_included : null,
+    // TVA FINAL: `true` = preț final; `false` = butonul „+ TVA” apăsat, la preț se adaugă TVA. Niciodată `null`.
+    tvainclus: vatIncluded(p),
     // `properties.commission` este comision intern (nepublic) → nu se expune.
     comisioncumparator: null,
     // Comisionul către client, doar pentru portalul care îl primește; comisionul de colaborare nu se trimite niciodată.

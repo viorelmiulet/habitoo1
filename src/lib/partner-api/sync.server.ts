@@ -7,6 +7,7 @@ import { readDevelopmentContacts } from "@/lib/developments/contact.server";
  * same property filters and isPropertyFeedEligible used by the JSON feed.
  */
 import { digest } from "./core.server";
+import { VAT_ROLLOUT_SETTING, partnerVatIncluded } from "@/lib/price-vat";
 import {selectedDevelopmentIds} from '@/lib/developments/portal-selections.server';
 import { SANDBOX_AGENCY_ID } from "./sandbox";
 import {
@@ -99,7 +100,41 @@ export type SupabaseSyncDeps = SyncDeps & {
   /** SY1 — drops what was read for an agency once all its portals were processed. */
   release: (org: string) => void;
 };
-export function supabaseSyncDeps(db: Admin): SupabaseSyncDeps {
+/**
+ * TVA FINAL — momentul de pornire al trecerii treptate `vat_included: false` → `true`: scris o singură dată, la prima
+ * sincronizare de după publicare, și citit neschimbat de toate rulările de după. Necitit = eroare, ca perechea să fie
+ * reluată, nu trimisă cu valori care apoi s-ar întoarce.
+ */
+export async function vatRolloutStart(db: Admin, now: Date = new Date()): Promise<string> {
+  const read = async () => {
+    const r = await db.from("platform_settings").select("value").eq("key", VAT_ROLLOUT_SETTING).maybeSingle();
+    if (r.error) throw new Error("pornirea trecerii TVA nu a putut fi citită");
+    const at = (r.data?.value as { at?: unknown } | null)?.at;
+    return typeof at === "string" && Number.isFinite(Date.parse(at)) ? at : null;
+  };
+  const saved = await read();
+  if (saved) return saved;
+  const { error } = await db.from("platform_settings").insert({ key: VAT_ROLLOUT_SETTING, value: { at: now.toISOString() } } as never);
+  if (error && error.code !== "23505") throw new Error("pornirea trecerii TVA nu a putut fi salvată");
+  const fixed = await read();
+  if (!fixed) throw new Error("pornirea trecerii TVA nu a putut fi citită");
+  return fixed;
+}
+
+export type SyncDepsOptions = {
+  /** TVA FINAL — pornirea trecerii treptate; fără ea (teste), `vat_included` urmează direct butonul „+ TVA”. */
+  vatRolloutStart?: () => Promise<string>;
+  now?: () => number;
+};
+
+export function supabaseSyncDeps(db: Admin, options: SyncDepsOptions = {}): SupabaseSyncDeps {
+  // Citit o dată pe rulare; o citire eșuată nu rămâne ținută minte.
+  let vatStart: Promise<string> | undefined;
+  const vatStartedAt = async () => {
+    if (!options.vatRolloutStart) return undefined;
+    vatStart ??= options.vatRolloutStart();
+    try { return await vatStart; } catch (error) { vatStart = undefined; throw error; }
+  };
   const unitCache = new Map<string, PropertyRow[]>();
   const extrasCache = new Map<string, Record<string, ListingExtras>>();
   // SY1 — per agency, shared by its portals: each property row and its photos are read once per run.
@@ -133,6 +168,8 @@ export function supabaseSyncDeps(db: Admin): SupabaseSyncDeps {
       const { readCompleteRows } = await import("@/lib/site-feed/complete-read.server");
       const { FEED_PUBLIC_STATUSES, isPropertyFeedEligible } = await import("@/lib/site-feed/mapper");
       const t0 = Date.now();
+      const vatStarted = await vatStartedAt();
+      const vatNow = (options.now ?? Date.now)();
       const ids = await selectedPropertyIdsForPortal(org, portal);
       const t1 = Date.now();
       const known = orgRows.get(org) ?? new Map<string, PropertyRow | null>(); orgRows.set(org, known);
@@ -166,7 +203,7 @@ export function supabaseSyncDeps(db: Admin): SupabaseSyncDeps {
       lastRead.set(`${portal}:${org}`, { selected: ids.length, rows: rows.length, eligible: eligible.length });
       unitCache.set(`${portal}:${org}`, eligible);
       extrasCache.set(`${portal}:${org}`, Object.fromEntries(eligible.map(row => [row.id, mapListingExtras(row)])));
-      return eligible.map(row => mapPartnerListing(row, photos.get(row.id) ?? []));
+      return eligible.map(row => mapPartnerListing(row, photos.get(row.id) ?? [], undefined, partnerVatIncluded(row, portal, vatStarted, vatNow)));
     },
     async eligibleDevelopments(portal, org) {
       const units = unitCache.get(`${portal}:${org}`) ?? []; unitCache.delete(`${portal}:${org}`);
@@ -264,7 +301,7 @@ export async function runPartnerSync(mode: "queue" | "full", options: PartnerSyn
   const lease = await rpc("partner_api_sync_lease_acquire", { _holder: holder, _seconds: SYNC_LEASE_SECONDS });
   if (lease.error) throw lease.error;
   if (lease.data !== true) return { skipped: "busy" as const };
-  const base = options.deps ?? supabaseSyncDeps(db);
+  const base = options.deps ?? supabaseSyncDeps(db, { vatRolloutStart: () => vatRolloutStart(db) });
   const renew = async () => {
     const r = await rpc("partner_api_sync_lease_renew", { _holder: holder, _seconds: SYNC_LEASE_SECONDS });
     if (r.error || r.data !== true) throw new LeaseLost();

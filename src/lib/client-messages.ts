@@ -3,10 +3,11 @@
  * Scurte, vocea agenției la plural, linkul public al ofertei în text și o
  * întrebare la final. Fără link public nu se promite nimic online.
  */
+import { withPlusVat } from "@/lib/price-vat";
 import { publicOfferLink, type OfferLinkProperty } from "@/lib/marketing/offer-link";
 import { formatClientPrice, propertyName, type NamedProperty } from "@/lib/property-naming";
 
-export type MessageProperty = NamedProperty & { price?: number | null; currency?: string | null; transaction_kind?: string | null };
+export type MessageProperty = NamedProperty & { price?: number | null; currency?: string | null; transaction_kind?: string | null; price_plus_vat?: boolean | null };
 export const CLIENT_OFFERS_MAX = 5;
 
 /** Prenumele (primul cuvânt), doar dacă arată a nume. */
@@ -15,7 +16,7 @@ export function clientFirstName(name: string | null | undefined): string | null 
   return /^\p{Lu}[\p{L}-]{1,}$/u.test(first) ? first : null;
 }
 const hello = (firstName: string | null | undefined) => (firstName?.trim() ? `Bună ziua, ${firstName.trim()},` : "Bună ziua,");
-const priceOf = (p: MessageProperty) => (typeof p.price === "number" && p.price > 0 ? `${formatClientPrice(p.price, p.currency)}${p.transaction_kind === "rent" ? "/lună" : ""}` : null);
+const priceOf = (p: MessageProperty) => (typeof p.price === "number" && p.price > 0 ? `${withPlusVat(formatClientPrice(p.price, p.currency), p)}${p.transaction_kind === "rent" ? "/lună" : ""}` : null);
 const signed = (text: string, signature?: string | null) => (signature?.trim() ? `${text}\n\n${signature.trim()}` : text);
 
 /** Linkul public al unei proprietăți din CRM (rând complet sau parțial), ori null. */

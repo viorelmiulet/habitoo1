@@ -209,7 +209,7 @@ Lista și detaliul folosesc aceeași schemă: **87 de câmpuri la primul nivel**
 | `pretvanzare` | number sau null | Prețul vânzării, fără conversie sau rotunjire în feed; null dacă vânzarea nu este activă ori prețul lipsește. |
 | `pretinchiriere` | number sau null | Prețul închirierii, fără conversie sau rotunjire în feed; null dacă închirierea nu este activă ori prețul lipsește. |
 | `pretfaratva` | number sau null | Întotdeauna null; nu se calculează un preț fără TVA. |
-| `tvainclus` | boolean sau null | Valoarea explicită a includerii TVA; null când nu este specificată. Nu justifică derivarea automată a unui preț net. |
+| `tvainclus` | boolean | `true` = prețul afișat este cel final, nu se adaugă TVA (54000 EUR se afișează „54.000 €”); `false` = la preț se adaugă TVA (54000 EUR se afișează „54.000 € + TVA”). Pentru un preț completat nu se trimite null. Nu justifică derivarea automată a unui preț net. |
 | `comisioncumparator` | string sau null | Întotdeauna null; nu este expus un comision intern. |
 | `referintaexterna` | string sau null | Referință externă a ofertei, dacă există; diferită de idstr. |
 | `images` | object[] | Galeria publicabilă. Schema completă a elementelor este mai jos. |
@@ -424,7 +424,7 @@ Nu sunt prezentate ca răspunsuri live Imobiliare+: accesul autentificat la inde
       "pretvanzare": 79000,
       "pretinchiriere": null,
       "pretfaratva": null,
-      "tvainclus": false,
+      "tvainclus": true,
       "comisioncumparator": null,
       "referintaexterna": null,
       "images": [
@@ -619,7 +619,7 @@ Nu sunt prezentate ca răspunsuri live Imobiliare+: accesul autentificat la inde
     "pretvanzare": 79000,
     "pretinchiriere": null,
     "pretfaratva": null,
-    "tvainclus": false,
+    "tvainclus": true,
     "comisioncumparator": null,
     "referintaexterna": null,
     "images": [

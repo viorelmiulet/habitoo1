@@ -77,6 +77,13 @@ export function syncTestDb(tables: Record<string, Row[]>, options: SyncTestDbOpt
         order(column: string) { order = column; return q; },
         range(a: number, b: number) { from = a; to = b; return q; },
         limit(n: number) { to = from + n - 1; return q; },
+        /** TVA FINAL — numai pentru `platform_settings`: o cheie existentă întoarce 23505, ca în baza reală. */
+        async insert(row: Row) {
+          const rows = (tables[table] ??= []);
+          if (row["key"] !== undefined && rows.some(r => r["key"] === row["key"])) return { data: null, error: { message: "duplicate key", code: "23505" } };
+          rows.push({ ...row }); indexes.clear();
+          return { data: null, error: null };
+        },
         async maybeSingle() { const r = await run(); return r.error ? r : { data: r.data?.[0] ?? null, error: null }; },
         then<T>(resolve: (value: Awaited<ReturnType<typeof run>>) => T, reject?: (reason: unknown) => T) { return run().then(resolve, reject); },
       };

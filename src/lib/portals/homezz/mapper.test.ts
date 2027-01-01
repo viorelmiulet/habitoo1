@@ -26,6 +26,17 @@ const reasons = (p: object) => {
   return r.ok ? [] : r.reasons;
 };
 
+describe("TVA FINAL — câmpul `tva` la HomeZZ", () => {
+  const tva = (extra: object) => ok({ ...apt, ...extra }).ads[0]!.params;
+  it("preț final (butonul neapăsat) → tva 0, oricare ar fi coloana veche; „+ TVA” apăsat → câmpul nu se trimite", () => {
+    expect(tva({})["tva"]).toBe(0);
+    expect(tva({ vat_included: true })["tva"]).toBe(0);
+    expect(tva({ price_plus_vat: false })["tva"]).toBe(0);
+    expect(tva({ price_plus_vat: true })).not.toHaveProperty("tva");
+    expect(tva({ price_plus_vat: true, vat_included: true })).not.toHaveProperty("tva");
+  });
+});
+
 describe("mapPropertyToHomezz", () => {
   it("apartament valid", () => {
     const { ads } = ok(apt);

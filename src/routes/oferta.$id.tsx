@@ -7,6 +7,7 @@ import { mediaOriginForHost } from "@/lib/site-feed/config";
 import { feedImageUrl } from "@/lib/site-feed/mapper";
 import { getCurrentHostname } from "@/lib/current-host";
 import { formatMoney } from "@/lib/format";
+import { withPlusVat } from "@/lib/price-vat";
 import { offerPriceStyle } from "@/lib/contrast";
 import { contactLines, safeAccent } from "@/lib/materials";
 import { isUuid, offerBreadcrumbItems } from "@/lib/marketing/offer-seo";
@@ -118,7 +119,7 @@ function OfferPage() {
             </p>
             <h1 className="text-3xl font-semibold tracking-tight">{offer.title}</h1>
             <p className="sp-oprice text-2xl font-semibold" style={offerPriceStyle(accent) as CSSProperties}>
-              {offer.price ? formatMoney(offer.price, offer.currency) : "Preț la cerere"}
+              {offer.price ? withPlusVat(formatMoney(offer.price, offer.currency), { price_plus_vat: offer.pricePlusVat }) : "Preț la cerere"}
             </p>
           </header>
 

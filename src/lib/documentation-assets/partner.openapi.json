@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Habitoo Partner API v1",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "description": "Contractul implementat P1–P5, inclusiv webhooks semnate și mediu demo izolat. Cheile se emit manual după solicitare; nu există emitere automată imediată."
   },
   "servers": [
@@ -1845,7 +1845,7 @@
                           "type": "sale",
                           "price": 80000,
                           "currency": "EUR",
-                          "vat_included": null,
+                          "vat_included": true,
                           "negotiable": false
                         }
                       ],
@@ -2254,7 +2254,7 @@
                       "type": "sale",
                       "price": 80000,
                       "currency": "EUR",
-                      "vat_included": null,
+                      "vat_included": true,
                       "negotiable": false
                     }
                   ],
@@ -2586,7 +2586,7 @@
                   "type": "sale",
                   "price": 110000,
                   "currency": "RON",
-                  "vat_included": null,
+                  "vat_included": true,
                   "negotiable": false
                 }
               ],
@@ -10070,7 +10070,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Valoarea vat_included a entității."
+                  "description": "true = prețul afișat este cel final, nu se adaugă TVA (54.000 EUR se afișează „54.000 €”); false = la preț se adaugă TVA (54.000 EUR se afișează „54.000 € + TVA”). Pentru un preț completat nu se trimite null."
                 },
                 "negotiable": {
                   "type": "boolean",
@@ -11924,7 +11924,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Valoarea vat_included a entității."
+                  "description": "true = prețul afișat este cel final, nu se adaugă TVA (54.000 EUR se afișează „54.000 €”); false = la preț se adaugă TVA (54.000 EUR se afișează „54.000 € + TVA”). Pentru un preț completat nu se trimite null."
                 },
                 "negotiable": {
                   "type": "boolean",
@@ -12507,7 +12507,7 @@
                       "type": "null"
                     }
                   ],
-                  "description": "Valoarea vat_included a entității."
+                  "description": "true = prețul afișat este cel final, nu se adaugă TVA (54.000 EUR se afișează „54.000 €”); false = la preț se adaugă TVA (54.000 EUR se afișează „54.000 € + TVA”). Pentru un preț completat nu se trimite null."
                 },
                 "negotiable": {
                   "type": "boolean",

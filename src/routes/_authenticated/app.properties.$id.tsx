@@ -153,6 +153,7 @@ import { formatPosterPrice } from "@/lib/social-poster";
 import { getPropertiesPortalMatrix, type PropertyPortalCell } from "@/lib/portals.functions";
 
 import { formatDateTime, formatMoney, formatNumber } from "@/lib/format";
+import { withPlusVat } from "@/lib/price-vat";
 import {
   activityKindLabels,
   leadStageLabels,
@@ -939,8 +940,8 @@ function PropertyDetailContent() {
           title: property.title,
           location: [property.address, property.district, property.city].filter(Boolean).join(", "),
           price: property.for_sale && property.for_rent
-            ? `Vânzare: ${formatMoney(salePrice, property.currency)} · Închiriere: ${formatMoney(rentPrice, property.currency)}`
-            : formatMoney(property.price, property.currency),
+            ? `Vânzare: ${withPlusVat(formatMoney(salePrice, property.currency), property)} · Închiriere: ${withPlusVat(formatMoney(rentPrice, property.currency), property)}`
+            : withPlusVat(formatMoney(property.price, property.currency), property),
           specs: presentationSpecs,
           description: property.description,
           photos,
@@ -1020,8 +1021,8 @@ function PropertyDetailContent() {
             </div>
           </div>
           <div className="text-right max-md:text-left">
-            {salePrice ? <p className="font-sans text-[26px] leading-none font-extrabold md:text-[32px]">{formatMoney(salePrice, property.sale_currency ?? property.currency)}</p> : null}
-            {rentPrice ? <p className={salePrice ? "mt-2 font-sans text-[18px] font-bold" : "font-sans text-[26px] leading-none font-extrabold md:text-[32px]"}>{formatMoney(rentPrice, property.rent_currency ?? property.currency)} <span className="font-sans text-base font-normal text-muted-foreground">/ lună</span></p> : null}
+            {salePrice ? <p className="font-sans text-[26px] leading-none font-extrabold md:text-[32px]">{withPlusVat(formatMoney(salePrice, property.sale_currency ?? property.currency), property)}</p> : null}
+            {rentPrice ? <p className={salePrice ? "mt-2 font-sans text-[18px] font-bold" : "font-sans text-[26px] leading-none font-extrabold md:text-[32px]"}>{withPlusVat(formatMoney(rentPrice, property.rent_currency ?? property.currency), property)} <span className="font-sans text-base font-normal text-muted-foreground">/ lună</span></p> : null}
             {usableSurface ? <p className="mt-3 text-sm text-muted-foreground">{pricePerSqm ? `${formatNumber(pricePerSqm)} €/m² · ` : ""}{formatNumber(usableSurface)} m² utili</p> : null}
           </div>
         </div>
@@ -1310,9 +1311,9 @@ function PropertyDetailContent() {
           </HintedForm> : <FormSection title="Tranzacție și preț">
             <dl className="space-y-3 sm:space-y-1.5">
               {[
-                ["Preț vânzare", salePrice ? formatMoney(salePrice, property.sale_currency ?? property.currency ?? "EUR") : ""],
+                ["Preț vânzare", salePrice ? withPlusVat(formatMoney(salePrice, property.sale_currency ?? property.currency ?? "EUR"), property) : ""],
                 ["Preț / m²", pricePerSqm ? `${formatNumber(pricePerSqm)} €/m²` : ""],
-                ["Preț închiriere", rentPrice ? formatMoney(rentPrice, property.rent_currency ?? property.currency ?? "EUR") : ""],
+                ["Preț închiriere", rentPrice ? withPlusVat(formatMoney(rentPrice, property.rent_currency ?? property.currency ?? "EUR"), property) : ""],
                 ["Negociabil", property.negotiable ? "Da" : "Nu"],
                 ["Comision", property.commission?.trim() ? property.commission : <PropertyCommissionHint key="hint" commission={property.commission} forSale={property.for_sale} forRent={property.for_rent} agency={user?.organization} className="sm:text-[15px]" />],
                 ["Colaborare", property.collaboration ? (property.collab_commission_percent ? `Da · ${property.collab_commission_percent}%` : "Da") : "Nu"],
@@ -1377,8 +1378,8 @@ function PropertyDetailContent() {
                       name={responsibleAgent?.full_name} candidates={orgMembers} onChange={setDraftAgent} />
                   </div>
                   <dl className="space-y-1.5 border-t border-border pt-3 text-[15px]">
-                    {salePrice ? <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"><dt className="text-[13px] text-muted-foreground sm:text-right sm:text-[15px] sm:text-foreground">Preț vânzare</dt><dd>{formatMoney(salePrice, property.sale_currency ?? property.currency ?? "EUR")}{pricePerSqm ? ` sau ${formatNumber(pricePerSqm)} €/m²` : ""}</dd></div> : null}
-                    {rentPrice ? <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"><dt className="text-[13px] text-muted-foreground sm:text-right sm:text-[15px] sm:text-foreground">Preț închiriere</dt><dd>{formatMoney(rentPrice, property.rent_currency ?? property.currency ?? "EUR")}</dd></div> : null}
+                    {salePrice ? <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"><dt className="text-[13px] text-muted-foreground sm:text-right sm:text-[15px] sm:text-foreground">Preț vânzare</dt><dd>{withPlusVat(formatMoney(salePrice, property.sale_currency ?? property.currency ?? "EUR"), property)}{pricePerSqm ? ` sau ${formatNumber(pricePerSqm)} €/m²` : ""}</dd></div> : null}
+                    {rentPrice ? <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"><dt className="text-[13px] text-muted-foreground sm:text-right sm:text-[15px] sm:text-foreground">Preț închiriere</dt><dd>{withPlusVat(formatMoney(rentPrice, property.rent_currency ?? property.currency ?? "EUR"), property)}</dd></div> : null}
                     <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"><dt className="text-[13px] text-muted-foreground sm:text-right sm:text-[15px] sm:text-foreground">Adăugată la</dt><dd>{formatDateTime(property.created_at)}</dd></div>
                     <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"><dt className="text-[13px] text-muted-foreground sm:text-right sm:text-[15px] sm:text-foreground">Modificată la</dt><dd>{formatDateTime(property.updated_at)}</dd></div>
                   </dl>
@@ -1688,7 +1689,7 @@ function PropertyDetailContent() {
           {sheetPhotosLoading ? <LoadingLines label="Se încarcă fotografiile…" /> : null}
           <PropertySheetTemplatePicker branding={brandingFromOrg(user?.organization, agencyLogoUrl)}
             data={{ title: property.title, location: [property.address, property.district, property.city].filter(Boolean).join(", "),
-              price: property.for_sale && property.for_rent ? `Vânzare: ${formatMoney(salePrice, property.currency)} · Închiriere: ${formatMoney(rentPrice, property.currency)}` : formatMoney(property.price, property.currency),
+              price: property.for_sale && property.for_rent ? `Vânzare: ${withPlusVat(formatMoney(salePrice, property.currency), property)} · Închiriere: ${withPlusVat(formatMoney(rentPrice, property.currency), property)}` : withPlusVat(formatMoney(property.price, property.currency), property),
               specs: presentationSpecs, description: property.description, photos: sheetPhotos,
               agent: { name: responsibleAgent?.full_name ?? user?.profile?.full_name ?? null, phone: responsibleAgent?.phone ?? user?.profile?.phone ?? null, email: responsibleAgent?.email ?? user?.email ?? null } }}
             value={selectedSheetTemplate} onChange={selectSheetTemplate} disabled={generatingPdf !== null} />

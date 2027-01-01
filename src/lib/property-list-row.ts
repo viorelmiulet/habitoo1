@@ -1,3 +1,4 @@
+import { withPlusVat } from "@/lib/price-vat";
 import type { PropertyPortalCell } from "@/lib/portals.functions";
 
 export type PropertyListDetailInput = {
@@ -36,11 +37,13 @@ export function formatPropertyListPrice(
   currency: string | null | undefined,
   transaction: string,
   surface: number | null | undefined,
+  /** TVA FINAL: butonul „+ TVA” apăsat; altfel prețul apare fără nicio mențiune. */
+  plusVat = false,
 ) {
   if (price === null || price === undefined) return { main: "—", suffix: null, perSquareMeter: null };
   const code = currency || "EUR";
   const amount = new Intl.NumberFormat("ro-RO", { maximumFractionDigits: 0 }).format(Number(price));
-  const main = code === "EUR" ? `${amount} €` : `${amount} ${code}`;
+  const main = withPlusVat(code === "EUR" ? `${amount} €` : `${amount} ${code}`, { price_plus_vat: plusVat });
   const perSquareMeter = surface && surface > 0
     ? `${new Intl.NumberFormat("ro-RO", { maximumFractionDigits: 0 }).format(Math.round(Number(price) / surface))} ${code === "EUR" ? "€" : code}/m²`
     : null;
@@ -82,6 +85,7 @@ export type PropertyCardInput = {
   transaction_kind: string;
   price?: number | null;
   currency?: string | null;
+  price_plus_vat?: boolean | null;
   surface?: number | null;
   floor?: number | null;
   building_floors?: number | null;
@@ -97,9 +101,9 @@ export function propertyCardFacts(p: Pick<PropertyCardInput, "surface" | "floor"
 }
 
 /** Prețul de pe card («78.500 €», «450 € / lună»); `null` când nu este completat. */
-export function propertyCardPrice(p: Pick<PropertyCardInput, "price" | "currency" | "transaction_kind">): string | null {
+export function propertyCardPrice(p: Pick<PropertyCardInput, "price" | "currency" | "transaction_kind" | "price_plus_vat">): string | null {
   if (p.price === null || p.price === undefined) return null;
-  const price = formatPropertyListPrice(p.price, p.currency, p.transaction_kind, null);
+  const price = formatPropertyListPrice(p.price, p.currency, p.transaction_kind, null, p.price_plus_vat === true);
   return price.suffix ? `${price.main} / lună` : price.main;
 }
 
