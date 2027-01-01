@@ -886,6 +886,8 @@ export const ContractListAsk = z.object({
   /** Una dintre valorile din `statuses` / `kinds`; orice altceva nu filtrează. */
   status: z.string().max(40).optional(),
   kind: z.string().max(40).optional(),
+  /** RZ3: tipurile adăugate după lansare pe care această versiune a aplicației le cunoaște; numai atunci apar în `kinds`. */
+  knows: z.array(z.string().max(40)).max(20).optional(),
 });
 const ContractChoice = z.object({ value: z.string(), label: z.string() });
 export const ContractSummary = z.object({
@@ -1123,6 +1125,81 @@ export const ContractDraftCheck = z.object({
 });
 export const ContractCreated = z.object({ id: z.uuid(), warning: z.string().nullable() });
 export const ContractInventoryAsk = z.object({ id: z.uuid(), items: z.array(ContractInventoryItem).max(100) });
+
+/* ---------- RZ3: Contract de rezervare ---------- */
+// Operații separate de „Contract nou”: versiunile instalate nu le cheamă și nu primesc tipul nou nicăieri.
+// Valorile opțiunilor sunt texte, nu liste închise: regulile le verifică serverul, cu schema de pe site.
+
+const rz = (max: number) => z.string().max(max);
+export const ReservationFormValues = z.object({
+  stage: rz(20), completionDate: rz(20), address: rz(300), apartment: rz(40), staircase: rz(40), floor: rz(40), rooms: rz(40),
+  landBook: rz(20), landBookNumber: rz(120), cadastralNumber: rz(120), uat: rz(200), parking: rz(20), parkingNumber: rz(40),
+  landShare: rz(20), roadShare: rz(20), roadShareValue: rz(120), roadCadastralNumber: rz(120),
+  priceEur: rz(30), vat: rz(20), vatRate: rz(10), payment: rz(20), creditEur: rz(30),
+  reservationEur: rz(30), reservationMethod: rz(20), notary: rz(20), deedDate: rz(20), buyerCommission: rz(20), locality: rz(200),
+});
+export const ReservationDraft = z.object({
+  templateId: z.uuid(),
+  propertyId: z.uuid().optional(),
+  leadId: z.uuid().optional(),
+  secondLanguage: short(10).optional(),
+  /** Aceeași cerere retrimisă păstrează identificatorul, ca să nu apară două contracte. */
+  requestId: z.uuid().optional(),
+  form: ReservationFormValues,
+  buyer: ContractDraftParty,
+  buyer2: ContractDraftParty.optional(),
+});
+const ReservationChoice = z.object({ value: z.string(), label: z.string() });
+export const ReservationFormInfo = z.object({
+  kind: z.string(), label: z.string(),
+  /** Rândul de adăugat în filtrul listei de contracte. */
+  filter: ReservationChoice,
+  templates: z.array(z.object({ id: z.uuid(), name: z.string() })),
+  note: z.string().nullable(),
+  steps: z.array(z.object({
+    title: z.string(),
+    sections: z.array(z.object({
+      key: z.string(), title: z.string(),
+      fields: z.array(z.object({
+        field: z.string(),
+        /** `options`, `text`, `amount`, `date` sau `buyer`; un fel necunoscut se arată ca text. */
+        type: z.string(),
+        label: z.string(), options: z.array(ReservationChoice), placeholder: z.string().nullable(), maxLength: z.number().nullable(),
+        /** Câmpul apare doar cât alt câmp are una dintre aceste valori. */
+        shownWhen: z.object({ field: z.string(), values: z.array(z.string()) }).nullable(),
+      })),
+    })),
+  })),
+  defaults: ReservationFormValues,
+  buyer: z.object({
+    label: z.string(), title: z.string(), linkable: z.boolean(),
+    second: z.object({ add: z.string(), drop: z.string(), title: z.string(), label: z.string(), linkable: z.boolean() }).nullable(),
+  }),
+  docType: z.object({ label: z.string(), options: z.array(ReservationChoice) }),
+  today: z.string(),
+  /** Proprietatea de la care s-a deschis formularul; ce a completat ea este deja în `defaults`. */
+  start: z.object({ id: z.uuid(), label: z.string(), fill: z.record(z.string(), z.string()) }).nullable(),
+});
+export const ReservationPropertyAsk = z.object({ propertyId: z.uuid(), form: ReservationFormValues, fill: z.record(z.string().max(40), z.string().max(300)).optional() });
+export const ReservationPropertyFill = z.object({ id: z.uuid(), label: z.string(), form: ReservationFormValues, fill: z.record(z.string(), z.string()) });
+export const ReservationCheck = z.object({
+  /** Textul contractului pentru ce este completat acum, rând cu rând; datele actului apar mascate. */
+  text: z.array(z.string()),
+  /** Mesajul fiecărui câmp care oprește crearea; `always` = se arată și înainte de prima încercare. */
+  errors: z.array(z.object({ field: z.string(), message: z.string(), always: z.boolean() })),
+  /** Atenționări sub câmpul la care se referă: `warn`, `bad` sau `info`; nu opresc crearea. */
+  notices: z.array(z.object({
+    field: z.string(), tone: z.string(), title: z.string().nullable(), text: z.string(),
+    action: z.object({ label: z.string(), url: z.string() }).nullable(),
+  })),
+  /** Echivalentul în lei la cursul BNR, de arătat sub sumă. */
+  rateLine: z.string().nullable(),
+  /** Tipul actului fiecărui cumpărător, după regula site-ului (alegerea agentului, actul citit, fișa clientului, CI). */
+  docTypes: z.array(z.object({ value: z.string(), printed: z.string() })),
+  problems: z.array(z.string()),
+  notes: z.array(z.string()),
+  canCreate: z.boolean(),
+});
 
 /* ---------- MB6: Colaborare între agenții ---------- */
 

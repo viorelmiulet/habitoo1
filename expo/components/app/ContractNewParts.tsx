@@ -470,6 +470,7 @@ export function PartyCard({
   onConfirm,
   onSaveIdentity,
   drop,
+  docType,
 }: {
   form: ContractForm;
   state: NewContract;
@@ -483,6 +484,8 @@ export function PartyCard({
   onSaveIdentity: (save: boolean) => void;
   /** Only on a second person: „Renunță la a doua persoană”. */
   drop?: { label: string; onPress: () => void };
+  /** Only where the form asks for it (the buyer of a reservation): „Tip act”, one choice out of the CRM's list. */
+  docType?: { label: string; value: string; options: readonly { value: string; label: string }[]; onChange: (value: string) => void };
 }) {
   const [scanOpen, setScanOpen] = useState(false);
   const party = partyOf(state, form, slot.target);
@@ -537,6 +540,11 @@ export function PartyCard({
             Am verificat datele
           </Button>
         </View>
+      ) : null}
+      {docType ? (
+        <Field label={docType.label}>
+          <Choices label={`${slot.label}: ${docType.label.toLowerCase()}`} value={docType.value} onChange={docType.onChange} options={docType.options.map((option) => ({ value: option.value, label: option.label }))} />
+        </Field>
       ) : null}
       {PARTY_FIELDS.map(({ field, label, placeholder, keyboard, capitalize }) => (
         <TextField

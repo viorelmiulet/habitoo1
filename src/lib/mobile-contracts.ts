@@ -9,6 +9,7 @@ import { contractLanguage } from "@/lib/contracts/languages";
 import { printedContractNumber } from "@/lib/contracts/numbering";
 import { FINAL_PDF_PENDING } from "@/lib/contracts/sign-document";
 import { commaDiacritics } from "@/lib/contracts/printed";
+import { RESERVATION_KIND } from "@/lib/contracts/reservation";
 import { CONTRACT_KINDS, CONTRACT_STATUSES, INVENTORY_CONDITIONS, contractKindLabels, contractStatusLabels, contractStatusTone } from "@/lib/contracts/templates";
 import { languageLabel, signatureSendRefusal, translationReview } from "@/lib/contracts/translation-edit";
 
@@ -24,17 +25,22 @@ const tone = (status: string): Tone => contractStatusTone[status] ?? "neutral";
 const record = (value: unknown) => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null);
 
 /** Filtrele listei: tipurile și stările de pe site, cu numele lor. O valoare necunoscută nu filtrează nimic. */
-export const mobileContractChoices = () => ({
-  kinds: CONTRACT_KINDS.map((value) => ({ value: value as string, label: contractKindLabels[value] ?? value })),
+/** RZ3: tipurile adăugate după lansare; apar în filtre numai pentru versiunea aplicației care spune că le cunoaște (`knows`). */
+const LATER_KINDS: readonly string[] = [RESERVATION_KIND];
+const laterKinds = (knows: readonly string[] | undefined) => LATER_KINDS.filter((kind) => knows?.includes(kind));
+
+export const mobileContractChoices = (knows?: readonly string[]) => ({
+  kinds: [...CONTRACT_KINDS, ...laterKinds(knows)].map((value) => ({ value: value as string, label: contractKindLabels[value] ?? value })),
   statuses: CONTRACT_STATUSES.map((value) => ({ value: value as string, label: contractStatusLabels[value] ?? value })),
 });
 
-export function mobileContractFilters(ask: { q?: string | undefined; status?: string | undefined; kind?: string | undefined }) {
+export function mobileContractFilters(ask: { q?: string | undefined; status?: string | undefined; kind?: string | undefined; knows?: readonly string[] | undefined }) {
   const q = ask.q?.trim() ?? "";
+  const kinds: readonly string[] = [...CONTRACT_KINDS, ...laterKinds(ask.knows)];
   return {
     ...(q ? { search: q } : {}),
     ...(ask.status && (CONTRACT_STATUSES as readonly string[]).includes(ask.status) ? { status: ask.status } : {}),
-    ...(ask.kind && (CONTRACT_KINDS as readonly string[]).includes(ask.kind) ? { kind: ask.kind } : {}),
+    ...(ask.kind && kinds.includes(ask.kind) ? { kind: ask.kind } : {}),
   };
 }
 
@@ -61,8 +67,8 @@ export function toMobileContractSummary(row: ContractListRow) {
   };
 }
 
-export function toMobileContractList(rows: ContractListRow[]) {
-  return { contracts: rows.map(toMobileContractSummary), ...mobileContractChoices(), truncated: rows.length >= MOBILE_CONTRACT_LIMIT };
+export function toMobileContractList(rows: ContractListRow[], knows?: readonly string[]) {
+  return { contracts: rows.map(toMobileContractSummary), ...mobileContractChoices(knows), truncated: rows.length >= MOBILE_CONTRACT_LIMIT };
 }
 
 /** Un rând de tabel din text („| a | b |”) devine „a · b”; linia de separare dispare. */

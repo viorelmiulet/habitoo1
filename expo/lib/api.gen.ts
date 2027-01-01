@@ -614,6 +614,122 @@ export function checkMobileContractDraft(input: CheckMobileContractDraftInput): 
   return api.post<CheckMobileContractDraftOutput>(`/api/public/mobile/contract-form/check`, input);
 }
 
+export interface CheckMobileReservationInput {
+  templateId: string;
+  propertyId?: string;
+  leadId?: string;
+  secondLanguage?: string;
+  requestId?: string;
+  form: {
+    stage: string;
+    completionDate: string;
+    address: string;
+    apartment: string;
+    staircase: string;
+    floor: string;
+    rooms: string;
+    landBook: string;
+    landBookNumber: string;
+    cadastralNumber: string;
+    uat: string;
+    parking: string;
+    parkingNumber: string;
+    landShare: string;
+    roadShare: string;
+    roadShareValue: string;
+    roadCadastralNumber: string;
+    priceEur: string;
+    vat: string;
+    vatRate: string;
+    payment: string;
+    creditEur: string;
+    reservationEur: string;
+    reservationMethod: string;
+    notary: string;
+    deedDate: string;
+    buyerCommission: string;
+    locality: string;
+  };
+  buyer: {
+    fullName: string;
+    email: string;
+    phone: string;
+    address: string;
+    cnp: string;
+    idSeries: string;
+    idNumber: string;
+    idIssuer: string;
+    idIssuedOn: string;
+    birthDate: string;
+    citizenship: string;
+    docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+    addressSource?: "act" | "certificat_domiciliu" | "manual";
+    contactId?: string;
+    saveIdentity?: boolean;
+    scanned?: boolean;
+    /**
+     * @maxItems 20
+     */
+    pending?: string[];
+    needsAddress?: boolean;
+    scannedAddress?: string;
+  };
+  buyer2?: {
+    fullName: string;
+    email: string;
+    phone: string;
+    address: string;
+    cnp: string;
+    idSeries: string;
+    idNumber: string;
+    idIssuer: string;
+    idIssuedOn: string;
+    birthDate: string;
+    citizenship: string;
+    docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+    addressSource?: "act" | "certificat_domiciliu" | "manual";
+    contactId?: string;
+    saveIdentity?: boolean;
+    scanned?: boolean;
+    /**
+     * @maxItems 20
+     */
+    pending?: string[];
+    needsAddress?: boolean;
+    scannedAddress?: string;
+  };
+}
+export interface CheckMobileReservationOutput {
+  text: string[];
+  errors: {
+    field: string;
+    message: string;
+    always: boolean;
+  }[];
+  notices: {
+    field: string;
+    tone: string;
+    title: string | null;
+    text: string;
+    action: {
+      label: string;
+      url: string;
+    } | null;
+  }[];
+  rateLine: string | null;
+  docTypes: {
+    value: string;
+    printed: string;
+  }[];
+  problems: string[];
+  notes: string[];
+  canCreate: boolean;
+}
+/** Previzualizarea și verificarea unui contract de rezervare: textul generat cu funcția de pe site, mesajele pe câmp, echivalentul în lei la cursul BNR și atenționările. Nu creează nimic. */
+export function checkMobileReservation(input: CheckMobileReservationInput): Promise<CheckMobileReservationOutput> {
+  return api.post<CheckMobileReservationOutput>(`/api/public/mobile/reservation-form/check`, input);
+}
+
 export interface CheckMobileSignInOutput {
   allowed: boolean;
   message: string | null;
@@ -1371,6 +1487,100 @@ export function createMobileRequest(input: CreateMobileRequestInput): Promise<Cr
   return api.post<CreateMobileRequestOutput>(`/api/public/mobile/requests`, input).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["buy","rent","invest"]}}}) as CreateMobileRequestOutput);
 }
 
+export interface CreateMobileReservationInput {
+  templateId: string;
+  propertyId?: string;
+  leadId?: string;
+  secondLanguage?: string;
+  requestId?: string;
+  form: {
+    stage: string;
+    completionDate: string;
+    address: string;
+    apartment: string;
+    staircase: string;
+    floor: string;
+    rooms: string;
+    landBook: string;
+    landBookNumber: string;
+    cadastralNumber: string;
+    uat: string;
+    parking: string;
+    parkingNumber: string;
+    landShare: string;
+    roadShare: string;
+    roadShareValue: string;
+    roadCadastralNumber: string;
+    priceEur: string;
+    vat: string;
+    vatRate: string;
+    payment: string;
+    creditEur: string;
+    reservationEur: string;
+    reservationMethod: string;
+    notary: string;
+    deedDate: string;
+    buyerCommission: string;
+    locality: string;
+  };
+  buyer: {
+    fullName: string;
+    email: string;
+    phone: string;
+    address: string;
+    cnp: string;
+    idSeries: string;
+    idNumber: string;
+    idIssuer: string;
+    idIssuedOn: string;
+    birthDate: string;
+    citizenship: string;
+    docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+    addressSource?: "act" | "certificat_domiciliu" | "manual";
+    contactId?: string;
+    saveIdentity?: boolean;
+    scanned?: boolean;
+    /**
+     * @maxItems 20
+     */
+    pending?: string[];
+    needsAddress?: boolean;
+    scannedAddress?: string;
+  };
+  buyer2?: {
+    fullName: string;
+    email: string;
+    phone: string;
+    address: string;
+    cnp: string;
+    idSeries: string;
+    idNumber: string;
+    idIssuer: string;
+    idIssuedOn: string;
+    birthDate: string;
+    citizenship: string;
+    docType?: "ci" | "cei" | "pasaport" | "permis_sedere" | "altul";
+    addressSource?: "act" | "certificat_domiciliu" | "manual";
+    contactId?: string;
+    saveIdentity?: boolean;
+    scanned?: boolean;
+    /**
+     * @maxItems 20
+     */
+    pending?: string[];
+    needsAddress?: boolean;
+    scannedAddress?: string;
+  };
+}
+export interface CreateMobileReservationOutput {
+  id: string;
+  warning: string | null;
+}
+/** Creează contractul de rezervare cu funcția de pe site; aceeași cerere retrimisă întoarce același contract. */
+export function createMobileReservation(input: CreateMobileReservationInput): Promise<CreateMobileReservationOutput> {
+  return api.post<CreateMobileReservationOutput>(`/api/public/mobile/reservation-form/create`, input);
+}
+
 export interface CreateMobileTicketInput {
   requestId: string;
   subject: string;
@@ -1639,6 +1849,84 @@ export interface DraftMobileOwnerApproachOutput {
 export function draftMobileOwnerApproach(input: DraftMobileOwnerApproachInput): Promise<DraftMobileOwnerApproachOutput> {
   const { id, ...rest } = input;
   return api.post<DraftMobileOwnerApproachOutput>(`/api/public/mobile/owner-listings/${encodeURIComponent(String(id))}/approach`, rest);
+}
+
+export interface FillMobileReservationPropertyInput {
+  propertyId: string;
+  form: {
+    stage: string;
+    completionDate: string;
+    address: string;
+    apartment: string;
+    staircase: string;
+    floor: string;
+    rooms: string;
+    landBook: string;
+    landBookNumber: string;
+    cadastralNumber: string;
+    uat: string;
+    parking: string;
+    parkingNumber: string;
+    landShare: string;
+    roadShare: string;
+    roadShareValue: string;
+    roadCadastralNumber: string;
+    priceEur: string;
+    vat: string;
+    vatRate: string;
+    payment: string;
+    creditEur: string;
+    reservationEur: string;
+    reservationMethod: string;
+    notary: string;
+    deedDate: string;
+    buyerCommission: string;
+    locality: string;
+  };
+  fill?: {
+    [k: string]: string | undefined;
+  };
+}
+export interface FillMobileReservationPropertyOutput {
+  id: string;
+  label: string;
+  form: {
+    stage: string;
+    completionDate: string;
+    address: string;
+    apartment: string;
+    staircase: string;
+    floor: string;
+    rooms: string;
+    landBook: string;
+    landBookNumber: string;
+    cadastralNumber: string;
+    uat: string;
+    parking: string;
+    parkingNumber: string;
+    landShare: string;
+    roadShare: string;
+    roadShareValue: string;
+    roadCadastralNumber: string;
+    priceEur: string;
+    vat: string;
+    vatRate: string;
+    payment: string;
+    creditEur: string;
+    reservationEur: string;
+    reservationMethod: string;
+    notary: string;
+    deedDate: string;
+    buyerCommission: string;
+    locality: string;
+  };
+  fill: {
+    [k: string]: string | undefined;
+  };
+}
+/** Proprietatea aleasă completează adresa, etajul, camerele și prețul în EUR, cu regula site-ului: ce a scris agentul nu se suprascrie. Nu salvează nimic. */
+export function fillMobileReservationProperty(input: FillMobileReservationPropertyInput): Promise<FillMobileReservationPropertyOutput> {
+  return api.post<FillMobileReservationPropertyOutput>(`/api/public/mobile/reservation-form/property`, input);
 }
 
 export interface GenerateMobileAcpReportInput {
@@ -3657,6 +3945,107 @@ export function getMobileRequest(input: GetMobileRequestInput): Promise<GetMobil
   return api.get<GetMobileRequestOutput>(`/api/public/mobile/requests/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"kind":{"enum":["buy","rent","invest"]}}}) as GetMobileRequestOutput);
 }
 
+export interface GetMobileReservationFormInput {
+  propertyId?: string;
+  leadId?: string;
+}
+export interface GetMobileReservationFormOutput {
+  kind: string;
+  label: string;
+  filter: {
+    value: string;
+    label: string;
+  };
+  templates: {
+    id: string;
+    name: string;
+  }[];
+  note: string | null;
+  steps: {
+    title: string;
+    sections: {
+      key: string;
+      title: string;
+      fields: {
+        field: string;
+        type: string;
+        label: string;
+        options: {
+          value: string;
+          label: string;
+        }[];
+        placeholder: string | null;
+        maxLength: number | null;
+        shownWhen: {
+          field: string;
+          values: string[];
+        } | null;
+      }[];
+    }[];
+  }[];
+  defaults: {
+    stage: string;
+    completionDate: string;
+    address: string;
+    apartment: string;
+    staircase: string;
+    floor: string;
+    rooms: string;
+    landBook: string;
+    landBookNumber: string;
+    cadastralNumber: string;
+    uat: string;
+    parking: string;
+    parkingNumber: string;
+    landShare: string;
+    roadShare: string;
+    roadShareValue: string;
+    roadCadastralNumber: string;
+    priceEur: string;
+    vat: string;
+    vatRate: string;
+    payment: string;
+    creditEur: string;
+    reservationEur: string;
+    reservationMethod: string;
+    notary: string;
+    deedDate: string;
+    buyerCommission: string;
+    locality: string;
+  };
+  buyer: {
+    label: string;
+    title: string;
+    linkable: boolean;
+    second: {
+      add: string;
+      drop: string;
+      title: string;
+      label: string;
+      linkable: boolean;
+    } | null;
+  };
+  docType: {
+    label: string;
+    options: {
+      value: string;
+      label: string;
+    }[];
+  };
+  today: string;
+  start: {
+    id: string;
+    label: string;
+    fill: {
+      [k: string]: string | undefined;
+    };
+  } | null;
+}
+/** Formularul „Contract de rezervare”: șabloanele, pașii cu secțiunile, opțiunile și valorile implicite de pe site; cu o proprietate sau un lead, ce completează proprietatea vine completat. */
+export function getMobileReservationForm(input: GetMobileReservationFormInput = {}): Promise<GetMobileReservationFormOutput> {
+  return api.get<GetMobileReservationFormOutput>(`/api/public/mobile/reservation-form` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
 export interface GetMobileStudioOutput {
   enabled: boolean;
   message: string | null;
@@ -4392,6 +4781,10 @@ export interface ListMobileContractsInput {
   q?: string;
   status?: string;
   kind?: string;
+  /**
+   * @maxItems 20
+   */
+  knows?: string[];
 }
 export interface ListMobileContractsOutput {
   contracts: {

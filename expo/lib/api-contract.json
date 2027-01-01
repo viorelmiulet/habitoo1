@@ -2627,6 +2627,556 @@
       }
     },
     {
+      "name": "checkMobileReservation",
+      "method": "POST",
+      "path": "/api/public/mobile/reservation-form/check",
+      "file": "src/routes/api/public/mobile/reservation-form.check.ts",
+      "summary": "Previzualizarea și verificarea unui contract de rezervare: textul generat cu funcția de pe site, mesajele pe câmp, echivalentul în lei la cursul BNR și atenționările. Nu creează nimic.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "templateId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "leadId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "secondLanguage": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "form": {
+            "type": "object",
+            "properties": {
+              "stage": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "completionDate": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "address": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "apartment": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "staircase": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "floor": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "rooms": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "landBook": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "landBookNumber": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "cadastralNumber": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "uat": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "parking": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "parkingNumber": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "landShare": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "roadShare": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "roadShareValue": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "roadCadastralNumber": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "priceEur": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "vat": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "vatRate": {
+                "type": "string",
+                "maxLength": 10
+              },
+              "payment": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "creditEur": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "reservationEur": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "reservationMethod": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "notary": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "deedDate": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "buyerCommission": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "locality": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "stage",
+              "completionDate",
+              "address",
+              "apartment",
+              "staircase",
+              "floor",
+              "rooms",
+              "landBook",
+              "landBookNumber",
+              "cadastralNumber",
+              "uat",
+              "parking",
+              "parkingNumber",
+              "landShare",
+              "roadShare",
+              "roadShareValue",
+              "roadCadastralNumber",
+              "priceEur",
+              "vat",
+              "vatRate",
+              "payment",
+              "creditEur",
+              "reservationEur",
+              "reservationMethod",
+              "notary",
+              "deedDate",
+              "buyerCommission",
+              "locality"
+            ]
+          },
+          "buyer": {
+            "type": "object",
+            "properties": {
+              "fullName": {
+                "type": "string",
+                "maxLength": 160
+              },
+              "email": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "phone": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "address": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "cnp": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "idSeries": {
+                "type": "string",
+                "maxLength": 10
+              },
+              "idNumber": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "idIssuer": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "idIssuedOn": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "birthDate": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "citizenship": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "docType": {
+                "type": "string",
+                "enum": [
+                  "ci",
+                  "cei",
+                  "pasaport",
+                  "permis_sedere",
+                  "altul"
+                ]
+              },
+              "addressSource": {
+                "type": "string",
+                "enum": [
+                  "act",
+                  "certificat_domiciliu",
+                  "manual"
+                ]
+              },
+              "contactId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              "saveIdentity": {
+                "type": "boolean"
+              },
+              "scanned": {
+                "type": "boolean"
+              },
+              "pending": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              "needsAddress": {
+                "type": "boolean"
+              },
+              "scannedAddress": {
+                "type": "string",
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "fullName",
+              "email",
+              "phone",
+              "address",
+              "cnp",
+              "idSeries",
+              "idNumber",
+              "idIssuer",
+              "idIssuedOn",
+              "birthDate",
+              "citizenship"
+            ]
+          },
+          "buyer2": {
+            "type": "object",
+            "properties": {
+              "fullName": {
+                "type": "string",
+                "maxLength": 160
+              },
+              "email": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "phone": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "address": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "cnp": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "idSeries": {
+                "type": "string",
+                "maxLength": 10
+              },
+              "idNumber": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "idIssuer": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "idIssuedOn": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "birthDate": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "citizenship": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "docType": {
+                "type": "string",
+                "enum": [
+                  "ci",
+                  "cei",
+                  "pasaport",
+                  "permis_sedere",
+                  "altul"
+                ]
+              },
+              "addressSource": {
+                "type": "string",
+                "enum": [
+                  "act",
+                  "certificat_domiciliu",
+                  "manual"
+                ]
+              },
+              "contactId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              "saveIdentity": {
+                "type": "boolean"
+              },
+              "scanned": {
+                "type": "boolean"
+              },
+              "pending": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              "needsAddress": {
+                "type": "boolean"
+              },
+              "scannedAddress": {
+                "type": "string",
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "fullName",
+              "email",
+              "phone",
+              "address",
+              "cnp",
+              "idSeries",
+              "idNumber",
+              "idIssuer",
+              "idIssuedOn",
+              "birthDate",
+              "citizenship"
+            ]
+          }
+        },
+        "required": [
+          "templateId",
+          "form",
+          "buyer"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "always": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "field",
+                "message",
+                "always"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "notices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "tone": {
+                  "type": "string"
+                },
+                "title": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                },
+                "action": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "url"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "field",
+                "tone",
+                "title",
+                "text",
+                "action"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "rateLine": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "docTypes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "printed": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value",
+                "printed"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "canCreate": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "text",
+          "errors",
+          "notices",
+          "rateLine",
+          "docTypes",
+          "problems",
+          "notes",
+          "canCreate"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "checkMobileSignIn",
       "method": "GET",
       "path": "/api/public/mobile/sign-in-check",
@@ -6402,6 +6952,434 @@
       }
     },
     {
+      "name": "createMobileReservation",
+      "method": "POST",
+      "path": "/api/public/mobile/reservation-form/create",
+      "file": "src/routes/api/public/mobile/reservation-form.create.ts",
+      "summary": "Creează contractul de rezervare cu funcția de pe site; aceeași cerere retrimisă întoarce același contract.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "templateId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "propertyId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "leadId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "secondLanguage": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "form": {
+            "type": "object",
+            "properties": {
+              "stage": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "completionDate": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "address": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "apartment": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "staircase": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "floor": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "rooms": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "landBook": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "landBookNumber": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "cadastralNumber": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "uat": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "parking": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "parkingNumber": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "landShare": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "roadShare": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "roadShareValue": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "roadCadastralNumber": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "priceEur": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "vat": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "vatRate": {
+                "type": "string",
+                "maxLength": 10
+              },
+              "payment": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "creditEur": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "reservationEur": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "reservationMethod": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "notary": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "deedDate": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "buyerCommission": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "locality": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "stage",
+              "completionDate",
+              "address",
+              "apartment",
+              "staircase",
+              "floor",
+              "rooms",
+              "landBook",
+              "landBookNumber",
+              "cadastralNumber",
+              "uat",
+              "parking",
+              "parkingNumber",
+              "landShare",
+              "roadShare",
+              "roadShareValue",
+              "roadCadastralNumber",
+              "priceEur",
+              "vat",
+              "vatRate",
+              "payment",
+              "creditEur",
+              "reservationEur",
+              "reservationMethod",
+              "notary",
+              "deedDate",
+              "buyerCommission",
+              "locality"
+            ]
+          },
+          "buyer": {
+            "type": "object",
+            "properties": {
+              "fullName": {
+                "type": "string",
+                "maxLength": 160
+              },
+              "email": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "phone": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "address": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "cnp": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "idSeries": {
+                "type": "string",
+                "maxLength": 10
+              },
+              "idNumber": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "idIssuer": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "idIssuedOn": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "birthDate": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "citizenship": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "docType": {
+                "type": "string",
+                "enum": [
+                  "ci",
+                  "cei",
+                  "pasaport",
+                  "permis_sedere",
+                  "altul"
+                ]
+              },
+              "addressSource": {
+                "type": "string",
+                "enum": [
+                  "act",
+                  "certificat_domiciliu",
+                  "manual"
+                ]
+              },
+              "contactId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              "saveIdentity": {
+                "type": "boolean"
+              },
+              "scanned": {
+                "type": "boolean"
+              },
+              "pending": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              "needsAddress": {
+                "type": "boolean"
+              },
+              "scannedAddress": {
+                "type": "string",
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "fullName",
+              "email",
+              "phone",
+              "address",
+              "cnp",
+              "idSeries",
+              "idNumber",
+              "idIssuer",
+              "idIssuedOn",
+              "birthDate",
+              "citizenship"
+            ]
+          },
+          "buyer2": {
+            "type": "object",
+            "properties": {
+              "fullName": {
+                "type": "string",
+                "maxLength": 160
+              },
+              "email": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "phone": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "address": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "cnp": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "idSeries": {
+                "type": "string",
+                "maxLength": 10
+              },
+              "idNumber": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "idIssuer": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "idIssuedOn": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "birthDate": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "citizenship": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "docType": {
+                "type": "string",
+                "enum": [
+                  "ci",
+                  "cei",
+                  "pasaport",
+                  "permis_sedere",
+                  "altul"
+                ]
+              },
+              "addressSource": {
+                "type": "string",
+                "enum": [
+                  "act",
+                  "certificat_domiciliu",
+                  "manual"
+                ]
+              },
+              "contactId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              "saveIdentity": {
+                "type": "boolean"
+              },
+              "scanned": {
+                "type": "boolean"
+              },
+              "pending": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 40
+                }
+              },
+              "needsAddress": {
+                "type": "boolean"
+              },
+              "scannedAddress": {
+                "type": "string",
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "fullName",
+              "email",
+              "phone",
+              "address",
+              "cnp",
+              "idSeries",
+              "idNumber",
+              "idIssuer",
+              "idIssuedOn",
+              "birthDate",
+              "citizenship"
+            ]
+          }
+        },
+        "required": [
+          "templateId",
+          "form",
+          "buyer"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "warning"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "createMobileTicket",
       "method": "POST",
       "path": "/api/public/mobile/tickets",
@@ -7673,6 +8651,365 @@
         },
         "required": [
           "text"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "fillMobileReservationProperty",
+      "method": "POST",
+      "path": "/api/public/mobile/reservation-form/property",
+      "file": "src/routes/api/public/mobile/reservation-form.property.ts",
+      "summary": "Proprietatea aleasă completează adresa, etajul, camerele și prețul în EUR, cu regula site-ului: ce a scris agentul nu se suprascrie. Nu salvează nimic.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "propertyId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "form": {
+            "type": "object",
+            "properties": {
+              "stage": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "completionDate": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "address": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "apartment": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "staircase": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "floor": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "rooms": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "landBook": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "landBookNumber": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "cadastralNumber": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "uat": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "parking": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "parkingNumber": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "landShare": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "roadShare": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "roadShareValue": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "roadCadastralNumber": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "priceEur": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "vat": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "vatRate": {
+                "type": "string",
+                "maxLength": 10
+              },
+              "payment": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "creditEur": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "reservationEur": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "reservationMethod": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "notary": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "deedDate": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "buyerCommission": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "locality": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "stage",
+              "completionDate",
+              "address",
+              "apartment",
+              "staircase",
+              "floor",
+              "rooms",
+              "landBook",
+              "landBookNumber",
+              "cadastralNumber",
+              "uat",
+              "parking",
+              "parkingNumber",
+              "landShare",
+              "roadShare",
+              "roadShareValue",
+              "roadCadastralNumber",
+              "priceEur",
+              "vat",
+              "vatRate",
+              "payment",
+              "creditEur",
+              "reservationEur",
+              "reservationMethod",
+              "notary",
+              "deedDate",
+              "buyerCommission",
+              "locality"
+            ]
+          },
+          "fill": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 300
+            }
+          }
+        },
+        "required": [
+          "propertyId",
+          "form"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "form": {
+            "type": "object",
+            "properties": {
+              "stage": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "completionDate": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "address": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "apartment": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "staircase": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "floor": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "rooms": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "landBook": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "landBookNumber": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "cadastralNumber": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "uat": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "parking": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "parkingNumber": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "landShare": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "roadShare": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "roadShareValue": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "roadCadastralNumber": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "priceEur": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "vat": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "vatRate": {
+                "type": "string",
+                "maxLength": 10
+              },
+              "payment": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "creditEur": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "reservationEur": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "reservationMethod": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "notary": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "deedDate": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "buyerCommission": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "locality": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "stage",
+              "completionDate",
+              "address",
+              "apartment",
+              "staircase",
+              "floor",
+              "rooms",
+              "landBook",
+              "landBookNumber",
+              "cadastralNumber",
+              "uat",
+              "parking",
+              "parkingNumber",
+              "landShare",
+              "roadShare",
+              "roadShareValue",
+              "roadCadastralNumber",
+              "priceEur",
+              "vat",
+              "vatRate",
+              "payment",
+              "creditEur",
+              "reservationEur",
+              "reservationMethod",
+              "notary",
+              "deedDate",
+              "buyerCommission",
+              "locality"
+            ],
+            "additionalProperties": false
+          },
+          "fill": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "form",
+          "fill"
         ],
         "additionalProperties": false
       }
@@ -18154,6 +19491,505 @@
       }
     },
     {
+      "name": "getMobileReservationForm",
+      "method": "GET",
+      "path": "/api/public/mobile/reservation-form",
+      "file": "src/routes/api/public/mobile/reservation-form.ts",
+      "summary": "Formularul „Contract de rezervare”: șabloanele, pașii cu secțiunile, opțiunile și valorile implicite de pe site; cu o proprietate sau un lead, ce completează proprietatea vine completat.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "propertyId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "leadId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "filter": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "value",
+              "label"
+            ],
+            "additionalProperties": false
+          },
+          "templates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "sections": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "fields": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "field": {
+                              "type": "string"
+                            },
+                            "type": {
+                              "type": "string"
+                            },
+                            "label": {
+                              "type": "string"
+                            },
+                            "options": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "value": {
+                                    "type": "string"
+                                  },
+                                  "label": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "value",
+                                  "label"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "placeholder": {
+                              "anyOf": [
+                                {
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "maxLength": {
+                              "anyOf": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "shownWhen": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "field": {
+                                      "type": "string"
+                                    },
+                                    "values": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "field",
+                                    "values"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "field",
+                            "type",
+                            "label",
+                            "options",
+                            "placeholder",
+                            "maxLength",
+                            "shownWhen"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "title",
+                      "fields"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "title",
+                "sections"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "defaults": {
+            "type": "object",
+            "properties": {
+              "stage": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "completionDate": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "address": {
+                "type": "string",
+                "maxLength": 300
+              },
+              "apartment": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "staircase": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "floor": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "rooms": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "landBook": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "landBookNumber": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "cadastralNumber": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "uat": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "parking": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "parkingNumber": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "landShare": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "roadShare": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "roadShareValue": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "roadCadastralNumber": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "priceEur": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "vat": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "vatRate": {
+                "type": "string",
+                "maxLength": 10
+              },
+              "payment": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "creditEur": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "reservationEur": {
+                "type": "string",
+                "maxLength": 30
+              },
+              "reservationMethod": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "notary": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "deedDate": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "buyerCommission": {
+                "type": "string",
+                "maxLength": 20
+              },
+              "locality": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "stage",
+              "completionDate",
+              "address",
+              "apartment",
+              "staircase",
+              "floor",
+              "rooms",
+              "landBook",
+              "landBookNumber",
+              "cadastralNumber",
+              "uat",
+              "parking",
+              "parkingNumber",
+              "landShare",
+              "roadShare",
+              "roadShareValue",
+              "roadCadastralNumber",
+              "priceEur",
+              "vat",
+              "vatRate",
+              "payment",
+              "creditEur",
+              "reservationEur",
+              "reservationMethod",
+              "notary",
+              "deedDate",
+              "buyerCommission",
+              "locality"
+            ],
+            "additionalProperties": false
+          },
+          "buyer": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "linkable": {
+                "type": "boolean"
+              },
+              "second": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "add": {
+                        "type": "string"
+                      },
+                      "drop": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "linkable": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "add",
+                      "drop",
+                      "title",
+                      "label",
+                      "linkable"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "title",
+              "linkable",
+              "second"
+            ],
+            "additionalProperties": false
+          },
+          "docType": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "label",
+              "options"
+            ],
+            "additionalProperties": false
+          },
+          "today": {
+            "type": "string"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "fill": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "label",
+                  "fill"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "filter",
+          "templates",
+          "note",
+          "steps",
+          "defaults",
+          "buyer",
+          "docType",
+          "today",
+          "start"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobileStudio",
       "method": "GET",
       "path": "/api/public/mobile/studio",
@@ -21705,6 +23541,14 @@
           "kind": {
             "type": "string",
             "maxLength": 40
+          },
+          "knows": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            }
           }
         }
       },
@@ -34597,7 +36441,7 @@
     "src/lib/api-schemas/mobile-habi-tour.ts": "sha256:269409d0efb6663e6316842212eefd566811de0f90699ae78c79fa6c54f01dff",
     "src/lib/api-schemas/mobile-platform-admin.ts": "sha256:4deff4cfce2c55e1fbb6955fdf4eaa93ce9340a70f35fede36a4346337683000",
     "src/lib/api-schemas/mobile-platform.ts": "sha256:0e78f995e4375c99ea878066e2e4dc5e2e796f5edea95fb6b51bc6e13c4c7caf",
-    "src/lib/api-schemas/mobile.ts": "sha256:4e3b9aaecaabc6c3386c2f81db13920b5efc37d35210077435ceecf4d99dfef2",
+    "src/lib/api-schemas/mobile.ts": "sha256:e1d191383d39cf2dca30268342a0db8738015c9d815440b9adcdfe7920557456",
     "src/lib/blog-share-image.ts": "sha256:ba228ccb5fe9f758e7f44485b107fbf08d0ccfe5d3774abec54b9134a6d1185b",
     "src/lib/bucharest-sector.ts": "sha256:7bf1cfe7c8b2422d9374a936d8654ffa4b9cbbdb579f745ae45be0a39e0320a7",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -34683,7 +36527,7 @@
     "src/lib/mobile-collaboration.server.ts": "sha256:9cf3e8437353327916b83d86f7fe77973529f7fe0b367b2fccae026d0a7b7c30",
     "src/lib/mobile-contact-delete.server.ts": "sha256:6cc0c5da467204fb880ebaf3b2c6df5fa4f5fa6b239673f6695bb5ff7ecfcbaf",
     "src/lib/mobile-contract-new.server.ts": "sha256:4f7c09e08523f4168c04b2cb0384f379105fbb59795e623ab4ba2521d7bd9f66",
-    "src/lib/mobile-contracts.server.ts": "sha256:955b7756b9fc32a9f69ced53e76e13816f6528958e05a2c7f12651b09ca0d0eb",
+    "src/lib/mobile-contracts.server.ts": "sha256:2a74512fd520a604d7c40b8ae31e95c6e7084d2de02340a53ebf03a21ac74053",
     "src/lib/mobile-developments.server.ts": "sha256:21ec8920e6cfb8c120473cf41d6ed9ea8a0bb25442cd947b10f0b22384bb1a4b",
     "src/lib/mobile-google-handoff.server.ts": "sha256:2e9b218b5e9a2886d631b1c5eba7fdc3516088917fb262ebf30b9d820559a799",
     "src/lib/mobile-google-handoff.ts": "sha256:3a7aac44ce797e8b54de19369a22a3caa9958352da1d67204a1c4b28396547d5",
@@ -34704,6 +36548,7 @@
     "src/lib/mobile-published-portals.server.ts": "sha256:3549d2393bc35466dba550dbfc93f0c7f80ca793252b0e26f73dc29de541abeb",
     "src/lib/mobile-published-portals.ts": "sha256:1da86b6465b2a660785f4588b433a1692e1c779034080858a498fe43140fdbf9",
     "src/lib/mobile-publishing-extras.ts": "sha256:f60ef88a19e426819d4cc8eb72c8b689b22e6df6122dd165a5ffa8e13462870b",
+    "src/lib/mobile-reservation.server.ts": "sha256:e5baa2865808e9b1734feaf13cef1d37acfa994db2bdbad5baff0be5697d6821",
     "src/lib/mobile-results.server.ts": "sha256:d0e6fec14d129a9bd6e4609865c41a05535e4a2685e1ade4da396bb0fdbc8b12",
     "src/lib/mobile-sign-in.ts": "sha256:9a46a948cd0dcd66ad5fa42d072e097b8ada98b997d66812931e28e76b784d1a",
     "src/lib/neutral-image.ts": "sha256:c7498c97b6bc81c8d1f228bc74dac097d993f21bfd57a63167b648967d760d24",
@@ -35103,6 +36948,10 @@
     "src/routes/api/public/mobile/reports.ts": "sha256:cb57b21d0037f1069c3c117bfbd60f0531a705a0bf48ac8604c65a3241ef0d31",
     "src/routes/api/public/mobile/requests.$id.ts": "sha256:89294af269d1fe9101b31f4ab6b99fb5800b9a31964e07d3ad107470d6f8c2c9",
     "src/routes/api/public/mobile/requests.ts": "sha256:816b270dc3468efd635dcd91f1e18ef4c227524a4cba8c0ffc36825869092ff8",
+    "src/routes/api/public/mobile/reservation-form.check.ts": "sha256:45a454d4a3dda2389ac23b94bc2e578deea69dabd67c69064439d09bbd4bfb37",
+    "src/routes/api/public/mobile/reservation-form.create.ts": "sha256:3be7f4317298646ad41d345ed12a9526f85a43eb30c6f6af7633f0b16721b37d",
+    "src/routes/api/public/mobile/reservation-form.property.ts": "sha256:5741c5fd0ffb7a4e4cd37aa32d1cbe0fd0247178b9888c628d90cb45a0ad0451",
+    "src/routes/api/public/mobile/reservation-form.ts": "sha256:22dd2c1d382bdbc8d00ba738d3b42b3b9fe65099e2b568644d0f64d479a6a0fa",
     "src/routes/api/public/mobile/sign-in-check.ts": "sha256:09e099b29bcd003971fdde425a7db3c58b72516d79e702d1622c1e49fcd88f18",
     "src/routes/api/public/mobile/studio.$id.ts": "sha256:b75d403469fbc515a3bb3607ba439ca67704a5e36670003074f7441be7aa4c2c",
     "src/routes/api/public/mobile/studio.ts": "sha256:b8903ba2efd5f4697115605969e681f1d196a2ceba489520a67d4b37e546c269",

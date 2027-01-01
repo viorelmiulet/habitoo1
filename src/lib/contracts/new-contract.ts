@@ -146,7 +146,8 @@ function addressSource(party: NewContractParty) {
   return party.addressSource;
 }
 
-function payloadParty(party: NewContractParty, role: PartyRole, linkable: boolean) {
+/** O persoană din formular, așa cum pleacă la creare (și la rezervare, RZ3). */
+export function payloadParty(party: NewContractParty, role: PartyRole, linkable: boolean) {
   const contactId = linkable ? party.contactId || undefined : undefined;
   const source = addressSource(party);
   return {

@@ -234,6 +234,7 @@ import { Route as ApiPublicMobilePlatformRouteImport } from './routes/api/public
 import { Route as ApiPublicMobilePropertiesRouteImport } from './routes/api/public/mobile/properties'
 import { Route as ApiPublicMobileReportsRouteImport } from './routes/api/public/mobile/reports'
 import { Route as ApiPublicMobileRequestsRouteImport } from './routes/api/public/mobile/requests'
+import { Route as ApiPublicMobileReservationFormRouteImport } from './routes/api/public/mobile/reservation-form'
 import { Route as ApiPublicMobileSignInCheckRouteImport } from './routes/api/public/mobile/sign-in-check'
 import { Route as ApiPublicMobileStudioRouteImport } from './routes/api/public/mobile/studio'
 import { Route as ApiPublicMobileTeamRouteImport } from './routes/api/public/mobile/team'
@@ -311,6 +312,9 @@ import { Route as ApiPublicMobilePlatformTicketsRouteImport } from './routes/api
 import { Route as ApiPublicMobilePlatformUsersRouteImport } from './routes/api/public/mobile/platform.users'
 import { Route as ApiPublicMobilePropertiesIdRouteImport } from './routes/api/public/mobile/properties.$id'
 import { Route as ApiPublicMobileRequestsIdRouteImport } from './routes/api/public/mobile/requests.$id'
+import { Route as ApiPublicMobileReservationFormCheckRouteImport } from './routes/api/public/mobile/reservation-form.check'
+import { Route as ApiPublicMobileReservationFormCreateRouteImport } from './routes/api/public/mobile/reservation-form.create'
+import { Route as ApiPublicMobileReservationFormPropertyRouteImport } from './routes/api/public/mobile/reservation-form.property'
 import { Route as ApiPublicMobileStudioIdRouteImport } from './routes/api/public/mobile/studio.$id'
 import { Route as ApiPublicMobileStudioUploadRouteImport } from './routes/api/public/mobile/studio.upload'
 import { Route as ApiPublicMobileTeamIdRouteImport } from './routes/api/public/mobile/team.$id'
@@ -1694,6 +1698,12 @@ const ApiPublicMobileRequestsRoute = ApiPublicMobileRequestsRouteImport.update({
   path: '/api/public/mobile/requests',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMobileReservationFormRoute =
+  ApiPublicMobileReservationFormRouteImport.update({
+    id: '/api/public/mobile/reservation-form',
+    path: '/api/public/mobile/reservation-form',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobileSignInCheckRoute =
   ApiPublicMobileSignInCheckRouteImport.update({
     id: '/api/public/mobile/sign-in-check',
@@ -2140,6 +2150,24 @@ const ApiPublicMobileRequestsIdRoute =
     id: '/$id',
     path: '/$id',
     getParentRoute: () => ApiPublicMobileRequestsRoute,
+  } as any)
+const ApiPublicMobileReservationFormCheckRoute =
+  ApiPublicMobileReservationFormCheckRouteImport.update({
+    id: '/check',
+    path: '/check',
+    getParentRoute: () => ApiPublicMobileReservationFormRoute,
+  } as any)
+const ApiPublicMobileReservationFormCreateRoute =
+  ApiPublicMobileReservationFormCreateRouteImport.update({
+    id: '/create',
+    path: '/create',
+    getParentRoute: () => ApiPublicMobileReservationFormRoute,
+  } as any)
+const ApiPublicMobileReservationFormPropertyRoute =
+  ApiPublicMobileReservationFormPropertyRouteImport.update({
+    id: '/property',
+    path: '/property',
+    getParentRoute: () => ApiPublicMobileReservationFormRoute,
   } as any)
 const ApiPublicMobileStudioIdRoute = ApiPublicMobileStudioIdRouteImport.update({
   id: '/$id',
@@ -3135,6 +3163,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/properties': typeof ApiPublicMobilePropertiesRouteWithChildren
   '/api/public/mobile/reports': typeof ApiPublicMobileReportsRoute
   '/api/public/mobile/requests': typeof ApiPublicMobileRequestsRouteWithChildren
+  '/api/public/mobile/reservation-form': typeof ApiPublicMobileReservationFormRouteWithChildren
   '/api/public/mobile/sign-in-check': typeof ApiPublicMobileSignInCheckRoute
   '/api/public/mobile/studio': typeof ApiPublicMobileStudioRouteWithChildren
   '/api/public/mobile/team': typeof ApiPublicMobileTeamRouteWithChildren
@@ -3223,6 +3252,9 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/platform/users': typeof ApiPublicMobilePlatformUsersRouteWithChildren
   '/api/public/mobile/properties/$id': typeof ApiPublicMobilePropertiesIdRouteWithChildren
   '/api/public/mobile/requests/$id': typeof ApiPublicMobileRequestsIdRoute
+  '/api/public/mobile/reservation-form/check': typeof ApiPublicMobileReservationFormCheckRoute
+  '/api/public/mobile/reservation-form/create': typeof ApiPublicMobileReservationFormCreateRoute
+  '/api/public/mobile/reservation-form/property': typeof ApiPublicMobileReservationFormPropertyRoute
   '/api/public/mobile/studio/$id': typeof ApiPublicMobileStudioIdRoute
   '/api/public/mobile/studio/upload': typeof ApiPublicMobileStudioUploadRoute
   '/api/public/mobile/team/$id': typeof ApiPublicMobileTeamIdRoute
@@ -3566,6 +3598,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/properties': typeof ApiPublicMobilePropertiesRouteWithChildren
   '/api/public/mobile/reports': typeof ApiPublicMobileReportsRoute
   '/api/public/mobile/requests': typeof ApiPublicMobileRequestsRouteWithChildren
+  '/api/public/mobile/reservation-form': typeof ApiPublicMobileReservationFormRouteWithChildren
   '/api/public/mobile/sign-in-check': typeof ApiPublicMobileSignInCheckRoute
   '/api/public/mobile/studio': typeof ApiPublicMobileStudioRouteWithChildren
   '/api/public/mobile/team': typeof ApiPublicMobileTeamRouteWithChildren
@@ -3654,6 +3687,9 @@ export interface FileRoutesByTo {
   '/api/public/mobile/platform/users': typeof ApiPublicMobilePlatformUsersRouteWithChildren
   '/api/public/mobile/properties/$id': typeof ApiPublicMobilePropertiesIdRouteWithChildren
   '/api/public/mobile/requests/$id': typeof ApiPublicMobileRequestsIdRoute
+  '/api/public/mobile/reservation-form/check': typeof ApiPublicMobileReservationFormCheckRoute
+  '/api/public/mobile/reservation-form/create': typeof ApiPublicMobileReservationFormCreateRoute
+  '/api/public/mobile/reservation-form/property': typeof ApiPublicMobileReservationFormPropertyRoute
   '/api/public/mobile/studio/$id': typeof ApiPublicMobileStudioIdRoute
   '/api/public/mobile/studio/upload': typeof ApiPublicMobileStudioUploadRoute
   '/api/public/mobile/team/$id': typeof ApiPublicMobileTeamIdRoute
@@ -4003,6 +4039,7 @@ export interface FileRoutesById {
   '/api/public/mobile/properties': typeof ApiPublicMobilePropertiesRouteWithChildren
   '/api/public/mobile/reports': typeof ApiPublicMobileReportsRoute
   '/api/public/mobile/requests': typeof ApiPublicMobileRequestsRouteWithChildren
+  '/api/public/mobile/reservation-form': typeof ApiPublicMobileReservationFormRouteWithChildren
   '/api/public/mobile/sign-in-check': typeof ApiPublicMobileSignInCheckRoute
   '/api/public/mobile/studio': typeof ApiPublicMobileStudioRouteWithChildren
   '/api/public/mobile/team': typeof ApiPublicMobileTeamRouteWithChildren
@@ -4091,6 +4128,9 @@ export interface FileRoutesById {
   '/api/public/mobile/platform/users': typeof ApiPublicMobilePlatformUsersRouteWithChildren
   '/api/public/mobile/properties/$id': typeof ApiPublicMobilePropertiesIdRouteWithChildren
   '/api/public/mobile/requests/$id': typeof ApiPublicMobileRequestsIdRoute
+  '/api/public/mobile/reservation-form/check': typeof ApiPublicMobileReservationFormCheckRoute
+  '/api/public/mobile/reservation-form/create': typeof ApiPublicMobileReservationFormCreateRoute
+  '/api/public/mobile/reservation-form/property': typeof ApiPublicMobileReservationFormPropertyRoute
   '/api/public/mobile/studio/$id': typeof ApiPublicMobileStudioIdRoute
   '/api/public/mobile/studio/upload': typeof ApiPublicMobileStudioUploadRoute
   '/api/public/mobile/team/$id': typeof ApiPublicMobileTeamIdRoute
@@ -4440,6 +4480,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/properties'
     | '/api/public/mobile/reports'
     | '/api/public/mobile/requests'
+    | '/api/public/mobile/reservation-form'
     | '/api/public/mobile/sign-in-check'
     | '/api/public/mobile/studio'
     | '/api/public/mobile/team'
@@ -4528,6 +4569,9 @@ export interface FileRouteTypes {
     | '/api/public/mobile/platform/users'
     | '/api/public/mobile/properties/$id'
     | '/api/public/mobile/requests/$id'
+    | '/api/public/mobile/reservation-form/check'
+    | '/api/public/mobile/reservation-form/create'
+    | '/api/public/mobile/reservation-form/property'
     | '/api/public/mobile/studio/$id'
     | '/api/public/mobile/studio/upload'
     | '/api/public/mobile/team/$id'
@@ -4871,6 +4915,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/properties'
     | '/api/public/mobile/reports'
     | '/api/public/mobile/requests'
+    | '/api/public/mobile/reservation-form'
     | '/api/public/mobile/sign-in-check'
     | '/api/public/mobile/studio'
     | '/api/public/mobile/team'
@@ -4959,6 +5004,9 @@ export interface FileRouteTypes {
     | '/api/public/mobile/platform/users'
     | '/api/public/mobile/properties/$id'
     | '/api/public/mobile/requests/$id'
+    | '/api/public/mobile/reservation-form/check'
+    | '/api/public/mobile/reservation-form/create'
+    | '/api/public/mobile/reservation-form/property'
     | '/api/public/mobile/studio/$id'
     | '/api/public/mobile/studio/upload'
     | '/api/public/mobile/team/$id'
@@ -5307,6 +5355,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/properties'
     | '/api/public/mobile/reports'
     | '/api/public/mobile/requests'
+    | '/api/public/mobile/reservation-form'
     | '/api/public/mobile/sign-in-check'
     | '/api/public/mobile/studio'
     | '/api/public/mobile/team'
@@ -5395,6 +5444,9 @@ export interface FileRouteTypes {
     | '/api/public/mobile/platform/users'
     | '/api/public/mobile/properties/$id'
     | '/api/public/mobile/requests/$id'
+    | '/api/public/mobile/reservation-form/check'
+    | '/api/public/mobile/reservation-form/create'
+    | '/api/public/mobile/reservation-form/property'
     | '/api/public/mobile/studio/$id'
     | '/api/public/mobile/studio/upload'
     | '/api/public/mobile/team/$id'
@@ -5674,6 +5726,7 @@ export interface RootRouteChildren {
   ApiPublicMobilePropertiesRoute: typeof ApiPublicMobilePropertiesRouteWithChildren
   ApiPublicMobileReportsRoute: typeof ApiPublicMobileReportsRoute
   ApiPublicMobileRequestsRoute: typeof ApiPublicMobileRequestsRouteWithChildren
+  ApiPublicMobileReservationFormRoute: typeof ApiPublicMobileReservationFormRouteWithChildren
   ApiPublicMobileSignInCheckRoute: typeof ApiPublicMobileSignInCheckRoute
   ApiPublicMobileStudioRoute: typeof ApiPublicMobileStudioRouteWithChildren
   ApiPublicMobileTeamRoute: typeof ApiPublicMobileTeamRouteWithChildren
@@ -7342,6 +7395,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileRequestsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/reservation-form': {
+      id: '/api/public/mobile/reservation-form'
+      path: '/api/public/mobile/reservation-form'
+      fullPath: '/api/public/mobile/reservation-form'
+      preLoaderRoute: typeof ApiPublicMobileReservationFormRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/sign-in-check': {
       id: '/api/public/mobile/sign-in-check'
       path: '/api/public/mobile/sign-in-check'
@@ -7880,6 +7940,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/mobile/requests/$id'
       preLoaderRoute: typeof ApiPublicMobileRequestsIdRouteImport
       parentRoute: typeof ApiPublicMobileRequestsRoute
+    }
+    '/api/public/mobile/reservation-form/check': {
+      id: '/api/public/mobile/reservation-form/check'
+      path: '/check'
+      fullPath: '/api/public/mobile/reservation-form/check'
+      preLoaderRoute: typeof ApiPublicMobileReservationFormCheckRouteImport
+      parentRoute: typeof ApiPublicMobileReservationFormRoute
+    }
+    '/api/public/mobile/reservation-form/create': {
+      id: '/api/public/mobile/reservation-form/create'
+      path: '/create'
+      fullPath: '/api/public/mobile/reservation-form/create'
+      preLoaderRoute: typeof ApiPublicMobileReservationFormCreateRouteImport
+      parentRoute: typeof ApiPublicMobileReservationFormRoute
+    }
+    '/api/public/mobile/reservation-form/property': {
+      id: '/api/public/mobile/reservation-form/property'
+      path: '/property'
+      fullPath: '/api/public/mobile/reservation-form/property'
+      preLoaderRoute: typeof ApiPublicMobileReservationFormPropertyRouteImport
+      parentRoute: typeof ApiPublicMobileReservationFormRoute
     }
     '/api/public/mobile/studio/$id': {
       id: '/api/public/mobile/studio/$id'
@@ -9805,6 +9886,27 @@ const ApiPublicMobileRequestsRouteWithChildren =
     ApiPublicMobileRequestsRouteChildren,
   )
 
+interface ApiPublicMobileReservationFormRouteChildren {
+  ApiPublicMobileReservationFormCheckRoute: typeof ApiPublicMobileReservationFormCheckRoute
+  ApiPublicMobileReservationFormCreateRoute: typeof ApiPublicMobileReservationFormCreateRoute
+  ApiPublicMobileReservationFormPropertyRoute: typeof ApiPublicMobileReservationFormPropertyRoute
+}
+
+const ApiPublicMobileReservationFormRouteChildren: ApiPublicMobileReservationFormRouteChildren =
+  {
+    ApiPublicMobileReservationFormCheckRoute:
+      ApiPublicMobileReservationFormCheckRoute,
+    ApiPublicMobileReservationFormCreateRoute:
+      ApiPublicMobileReservationFormCreateRoute,
+    ApiPublicMobileReservationFormPropertyRoute:
+      ApiPublicMobileReservationFormPropertyRoute,
+  }
+
+const ApiPublicMobileReservationFormRouteWithChildren =
+  ApiPublicMobileReservationFormRoute._addFileChildren(
+    ApiPublicMobileReservationFormRouteChildren,
+  )
+
 interface ApiPublicMobileStudioRouteChildren {
   ApiPublicMobileStudioIdRoute: typeof ApiPublicMobileStudioIdRoute
   ApiPublicMobileStudioUploadRoute: typeof ApiPublicMobileStudioUploadRoute
@@ -10226,6 +10328,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobilePropertiesRoute: ApiPublicMobilePropertiesRouteWithChildren,
   ApiPublicMobileReportsRoute: ApiPublicMobileReportsRoute,
   ApiPublicMobileRequestsRoute: ApiPublicMobileRequestsRouteWithChildren,
+  ApiPublicMobileReservationFormRoute:
+    ApiPublicMobileReservationFormRouteWithChildren,
   ApiPublicMobileSignInCheckRoute: ApiPublicMobileSignInCheckRoute,
   ApiPublicMobileStudioRoute: ApiPublicMobileStudioRouteWithChildren,
   ApiPublicMobileTeamRoute: ApiPublicMobileTeamRouteWithChildren,

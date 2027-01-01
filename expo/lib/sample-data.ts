@@ -15,6 +15,7 @@ import type { ArgusDetail, ArgusFilters, ArgusListing, ArgusPage, ArgusPlace, Ar
 import { type OwnerComment, type OwnerFilters, type OwnerListing, type OwnerListingDetail, type OwnerListingPage, type OwnerPlace, typedNumber } from "./owner-listings";
 import type { ContractContactPrefill, ContractDraft, ContractForm, ContractPropertyPrefill, DraftCheck, IdentityScan, InventoryItem } from "./contract-new";
 import type { ContractDetail, ContractFilters, ContractLink, ContractList } from "./contracts";
+import type { ReservationDraft } from "./reservation-new";
 import type { Viewing } from "./schedule";
 import type { AcpDetail, AcpForm, AcpPage, AcpReports, AcpVersions } from "./acp";
 import type { Development, DevelopmentCandidate, DevelopmentDetail, DevelopmentFilters, DevelopmentForm, DevelopmentPage, DevelopmentPortals, DevelopmentResync, DevelopmentUnitsPage } from "./developments";
@@ -522,6 +523,7 @@ const KINDS = [
   { value: "commission", label: "Contract de comision" },
   { value: "loan_for_use", label: "Contract de comodat" },
   { value: "viewing", label: "Contract de vizionare" },
+  { value: "reservation", label: "Contract de rezervare" },
 ];
 const STATUSES = [
   { value: "draft", label: "Ciornă", tone: "neutral" },
@@ -864,6 +866,40 @@ export function sampleContractCreate(draft: ContractDraft): { id: string; warnin
   contractSamples = [created, ...contracts()];
   if (draft.requestId) createdSamples.set(draft.requestId, contractId);
   return { id: contractId, warning: null };
+}
+
+/** „Contract de rezervare” in the made-up mode: a draft with the buyers and the first lines of the previewed text. */
+export function sampleReservationCreate(draft: ReservationDraft, text: string[]): { id: string; warning: string | null } {
+  const again = draft.requestId ? createdSamples.get(draft.requestId) : undefined;
+  if (again) return { id: again, warning: null };
+  const contractId = id(820 + contracts().length);
+  const property = draft.propertyId ? sampleProperties().find((p) => p.id === draft.propertyId) : undefined;
+  const language = NEW_LANGUAGES.find(([code]) => code === draft.secondLanguage);
+  const buyers = [draft.buyer, ...(draft.buyer2 ? [draft.buyer2] : [])];
+  const parties = [
+    sampleParty(40 + contracts().length * 4, "Agent", sampleProfile.name, { email: sampleProfile.email }),
+    ...buyers.map((party, i) => sampleParty(41 + contracts().length * 4 + i, "Cumpărător", party.fullName.trim() || "Cumpărător", { email: party.email.trim() || null, phone: party.phone.trim() || null })),
+  ];
+  const created: ContractDetail = {
+    id: contractId, title: `Contract de rezervare — ${draft.form.address.trim()}, ap. ${draft.form.apartment.trim()}`, kind: "reservation", kindLabel: "Contract de rezervare", status: "draft", statusLabel: "Ciornă", statusTone: "neutral",
+    number: `CT-2026-00${50 + contracts().length}`, clientName: buyers.map((party) => party.fullName.trim()).filter(Boolean).join(" și ") || null, propertyTitle: property?.title ?? null, createdAt: new Date().toISOString(), signedAt: null,
+    partiesTotal: parties.length, partiesSigned: 0, sentAt: null, property: property ? { id: property.id, title: property.title, reference: property.reference ?? null } : null, contactId: null,
+    price: Number(draft.form.priceEur.replace(/\./g, "").replace(",", ".")) || null, currency: "EUR", commission: null, durationDays: null,
+    language: language ? { code: language[0], name: language[1], label: `Română + ${language[1].toLowerCase()}` } : null,
+    translation: language ? { verified: false, verifiedByName: null, verifiedAt: null, canVerify: true, locked: false, problem: null } : null,
+    text: plain(text),
+    gdprNotice: null, inventory: null,
+    parties, send: { possible: true, refusal: language ? NOT_VERIFIED : null }, canCancel: true, canEditInventory: false, inventoryConditions: [],
+  };
+  contractSamples = [created, ...contracts()];
+  if (draft.requestId) createdSamples.set(draft.requestId, contractId);
+  return { id: contractId, warning: null };
+}
+
+/** The property chosen for a reservation in the made-up mode: only its name; nothing is filled in. */
+export function sampleReservationProperty(ask: { propertyId: string; form: ReservationDraft["form"] }) {
+  const found = sampleProperties().find((p) => p.id === ask.propertyId);
+  return found ? { id: found.id, label: found.title, form: ask.form, fill: {} as Record<string, string> } : null;
 }
 
 export function sampleContractInventory(contractId: string, items: InventoryItem[]) {

@@ -10,7 +10,8 @@ import {
   type BnrRate, type ReservationBank, type ReservationInput, type ReservationPrinted,
 } from "./reservation";
 import { contractTemplateVars } from "./template-vars";
-import { renderTemplate, type TemplateVars } from "./templates";
+import { isValidCnp, renderTemplate, type TemplateVars } from "./templates";
+import { coPartyRefusal } from "./co-parties";
 
 /* ------------------------------------------------------------------ */
 /* Starea formularului                                                 */
@@ -163,6 +164,15 @@ export function checkReservationForm(form: ReservationForm, today: string): Rese
     }
   }
   return { input: parsed.success && Object.keys(errors).length === 0 ? parsed.data : null, errors };
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Ce oprește crearea din cauza cumpărătorului (sau a celui de-al doilea); `null` = nimic. Aceeași regulă pe site și pe telefon. */
+export function reservationBuyerProblem(buyers: readonly { role: string; fullName: string; email?: string | undefined; cnp?: string | undefined }[]): string | null {
+  if (buyers.some((party) => party.fullName.trim().length < 3)) return "Completează numele cumpărătorului.";
+  if (buyers.some((party) => party.email && !EMAIL.test(party.email))) return "Adresa de e-mail a cumpărătorului nu este validă.";
+  const wrong = buyers.find((party) => party.cnp && !isValidCnp(party.cnp));
+  return wrong ? `CNP-ul pentru ${wrong.fullName} nu este valid.` : coPartyRefusal(buyers);
 }
 
 /** Cele două avertismente care nu blochează, fiecare la câmpul lui: suma (5%) și metoda (numerar peste plafon). */

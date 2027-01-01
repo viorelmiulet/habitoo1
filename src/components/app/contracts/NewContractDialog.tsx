@@ -37,7 +37,7 @@ import {
 } from "@/lib/contracts.functions";
 import { RESERVATION_DOC_TYPES, RESERVATION_KIND, RESERVATION_KIND_LABEL, RESERVATION_ROLE_LABELS, RESERVATION_SECOND_BUYER, reservationBuyerDocType, roIsoDay, type ReservationDocType } from "@/lib/contracts/reservation";
 import {
-  checkReservationForm, emptyReservationForm, fillReservationFromProperty, reservationDeedDateProblem, reservationPreviewText,
+  checkReservationForm, emptyReservationForm, fillReservationFromProperty, reservationBuyerProblem, reservationDeedDateProblem, reservationPreviewText,
   type ReservationField, type ReservationFill, type ReservationForm,
 } from "@/lib/contracts/reservation-form";
 import { ReservationFields, reservationFieldId } from "./ReservationFields";
@@ -436,10 +436,7 @@ export function NewContractDialog({
   const reservationCheck = () => {
     const check = checkReservationForm(reservation, reservationToday);
     const buyers = reservationBuyers();
-    const bad = buyers.find((party) => party.fullName.trim().length < 3) ? "Completează numele cumpărătorului."
-      : buyers.find((party) => party.email && !EMAIL.test(party.email)) ? "Adresa de e-mail a cumpărătorului nu este validă."
-      : (() => { const wrong = buyers.find((party) => party.cnp && !isValidCnp(party.cnp)); return wrong ? `CNP-ul pentru ${wrong.fullName} nu este valid.` : null; })()
-        ?? coPartyRefusal(buyers);
+    const bad = reservationBuyerProblem(buyers);
     const errors = { ...check.errors, ...(bad ? { buyer: bad } : {}) };
     return { input: bad ? null : check.input, errors, buyers };
   };

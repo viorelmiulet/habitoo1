@@ -24,6 +24,9 @@ export const activeContractFilters = (filters: ContractFilters) => (filters.stat
 export const clearContractFilters = (filters: ContractFilters): ContractFilters => ({ ...filters, status: null, kind: null });
 export const contractsNarrowed = (filters: ContractFilters) => activeContractFilters(filters) > 0 || filters.q.trim() !== "";
 
+/** The types added after the first release that this version knows; only then does the CRM list them among the filters. */
+export const CONTRACT_KNOWS: string[] = ["reservation"];
+
 /** What the server is asked for: only what is set. */
 export function contractFilterInput(filters: ContractFilters): { q?: string; status?: string; kind?: string } {
   const q = filters.q.trim();

@@ -48,10 +48,10 @@ async function pdfRenderer() {
   return renderAndStorePdf;
 }
 
-export async function mobileContracts(db: Db, userId: string, ask: { q?: string | undefined; status?: string | undefined; kind?: string | undefined }) {
+export async function mobileContracts(db: Db, userId: string, ask: { q?: string | undefined; status?: string | undefined; kind?: string | undefined; knows?: string[] | undefined }) {
   await assertMobileOrgActive(userId);
   const { listContractsCore } = await import("@/lib/contracts/core.server");
-  return toMobileContractList(await ruled(() => listContractsCore({ supabase: db, userId }, mobileContractFilters(ask))));
+  return toMobileContractList(await ruled(() => listContractsCore({ supabase: db, userId }, mobileContractFilters(ask))), ask.knows);
 }
 
 export async function mobileContract(db: Db, userId: string, id: string) {
