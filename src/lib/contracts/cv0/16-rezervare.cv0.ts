@@ -24,7 +24,7 @@ let restore = () => {};
 
 beforeAll(async () => {
   // Migrarea reală a tipului, peste baza suitei (celelalte fișiere ale suitei rămân pe lista lor de migrări).
-  for (const file of ["0495_rz2a_reservation_contract.sql", "0496_rz2a_final_art9.sql", "0499_rz2b_reservation_template_active.sql"])
+  for (const file of ["0495_rz2a_reservation_contract.sql", "0496_rz2a_final_art9.sql", "0499_rz2b_reservation_template_active.sql", "0501_rz5_reservation_access.sql"])
     await db().pg.exec(readFileSync(`drizzle/migrations/${file}`, "utf8").replaceAll("--> statement-breakpoint", ""));
   restore = useReservationDeps({
     today: () => state.today, rate: async () => state.rate,
@@ -35,7 +35,18 @@ afterAll(() => restore());
 beforeEach(async () => {
   await seed();
   state.today = "2027-01-04"; state.rate = { day: "2027-01-04", rate: 5.3494 }; state.banks.clear(); state.bankAsked.length = 0;
+  // RZ5: scenariile de dinainte descriu agenți care pot crea; regula implicită („Doar administratorii”) are scenariile ei, mai jos.
+  await access(ADMIN_A, "all");
 });
+/** Alegerea administratorului, prin aceeași operație pe care o cheamă cardul din Setări. */
+async function access(adminId: string, mode: string, agents?: string[]) {
+  const { supabase } = actAs(adminId);
+  const { data, error } = await (supabase as unknown as { rpc: (name: string, args: unknown) => Promise<{ data: unknown; error: { message: string } | null }> })
+    .rpc("reservation_access_set", { _mode: mode, ...(agents ? { _agents: agents } : {}) });
+  if (error) throw new Error(error.message);
+  return data as { mode: string; agents: { id: string; name: string; selected: boolean }[] };
+}
+const noAccess = () => db().pg.exec("delete from public.reservation_access_agents; delete from public.reservation_access_settings;");
 
 const templateId = async () => (await db().sql<{ id: string }>("select id from contract_templates where organization_id is null and kind = 'reservation'"))[0]!.id;
 const CHOICES = {
@@ -65,7 +76,9 @@ works(AREA, "Șablonul Habitoo există, este cel din cod și, din RZ2B, este act
   const listed = await (listTemplates as unknown as () => Promise<{ kind: string; isPlatform: boolean }[]>)();
   expect(listed.filter((item) => item.kind === "reservation")).toMatchObject([{ isPlatform: true }]);
   const { mobileContractForm } = await import("@/lib/mobile-contract-new.server");
-  expect(JSON.stringify(await mobileContractForm(cv0.context!.supabase as never, AGENT_A, {}))).not.toMatch(/reservation|rezervare/i);
+  // RZ5: în afară de câmpul care spune dacă agentul poate crea rezervarea, formularul obișnuit nu pomenește tipul.
+  const { reservation: _offered, ...ordinaryForm } = await mobileContractForm(cv0.context!.supabase as never, AGENT_A, {});
+  expect(JSON.stringify(ordinaryForm)).not.toMatch(/reservation|rezervare/i);
 });
 
 works(AREA, "Crearea: text complet, 1.500 EUR la 5,3494 = 8.024,10 lei, cursul și data lui păstrate pe contract", async (say) => {
@@ -547,5 +560,164 @@ works(AREA, "RZ3: reîncercarea nu creează două contracte, iar versiunea insta
   expect(newer.contracts.map((item) => item.kind)).toEqual(["reservation"]);
   // Formularul obișnuit al telefonului, pe care îl cheamă și versiunile instalate, nu pomenește tipul.
   const { mobileContractForm } = await import("@/lib/mobile-contract-new.server");
-  expect(JSON.stringify(await mobileContractForm(supabase, AGENT_A, {}))).not.toMatch(/reservation|rezervare/i);
+  // RZ5: spune doar, printr-un câmp nou, dacă agentul poate crea rezervarea; versiunile instalate nu îl citesc.
+  const { reservation: allowed, ...installedForm } = await mobileContractForm(supabase, AGENT_A, {});
+  expect(allowed).toBe(true);
+  expect(JSON.stringify(installedForm)).not.toMatch(/reservation|rezervare/i);
+});
+
+/* ------------------------------------------------------------------ */
+/* RZ5 — administratorul alege cine poate crea contractul de rezervare */
+/* ------------------------------------------------------------------ */
+
+const DENIED = "Administratorul agenției nu ți-a dat acces la contractul de rezervare.";
+async function formContext(userId: string) {
+  actAs(userId);
+  const { getReservationFormContext } = await import("@/lib/contracts.functions");
+  return (getReservationFormContext as unknown as () => Promise<{ today: string }>)();
+}
+const phoneRefusal = async (run: () => Promise<unknown>) => run().then(() => null, (problem: unknown) => ({ status: (problem as { status?: number }).status ?? 500, refused: (problem as Error).message }));
+async function phoneAnswers(userId: string) {
+  const { supabase } = actAs(userId);
+  const ops = await import("@/lib/mobile-reservation.server");
+  const { mobileContractForm } = await import("@/lib/mobile-contract-new.server");
+  const draft = await phoneDraft();
+  return {
+    offered: (await mobileContractForm(supabase as never, userId, {})).reservation,
+    form: await phoneRefusal(() => ops.mobileReservationForm(supabase as never, userId, {})),
+    property: await phoneRefusal(() => ops.mobileReservationProperty(supabase as never, userId, { propertyId: "00000000-0000-4000-8000-000000000999", form: {} })),
+    check: await phoneRefusal(() => ops.mobileReservationCheck(supabase as never, userId, draft as never, "https://crm.example.test")),
+    create: await phoneRefusal(() => ops.mobileReservationCreate(supabase as never, userId, draft as never)),
+  };
+}
+const reservationCount = async () => (await db().sql<{ n: number }>("select count(*)::int as n from contracts where kind = 'reservation'"))[0]!.n;
+
+works(AREA, "RZ5: fără nicio alegere, regula este „Doar administratorii”: agentul este refuzat la formular și la creare, pe site și pe telefon, iar administratorul creează", async () => {
+  await noAccess();
+  expect(await refusal(() => formContext(AGENT_A))).toBe(DENIED);
+  expect(await refusal(async () => create(AGENT_A, await request()))).toBe(DENIED);
+  const phone = await phoneAnswers(AGENT_A);
+  expect(phone.offered).toBe(false);
+  const refused = { status: 403, refused: DENIED };
+  expect([phone.form, phone.property, phone.check, phone.create]).toEqual([refused, refused, refused, refused]);
+  expect(await reservationCount()).toBe(0);
+  // Administratorul poate mereu, pe site și pe telefon.
+  expect((await formContext(ADMIN_A)).today).toBe(state.today);
+  await create(ADMIN_A, await request());
+  const admin = await phoneAnswers(ADMIN_A);
+  expect([admin.offered, admin.form, admin.check, admin.create]).toEqual([true, null, null, null]);
+  expect(await reservationCount()).toBe(2);
+});
+
+works(AREA, "RZ5: la „Agenții aleși de mine” creează numai agentul bifat; la „Toți agenții”, oricare; lista bifată rămâne salvată între opțiuni", async () => {
+  await noAccess();
+  const chosen = await access(ADMIN_A, "selected", [AGENT_A]);
+  expect(chosen.mode).toBe("selected");
+  expect(chosen.agents.map((agent) => [agent.id, agent.selected])).toEqual(expect.arrayContaining([[AGENT_A, true], [COLLEAGUE_A, false]]));
+  expect(chosen.agents.some((agent) => agent.id === ADMIN_A)).toBe(false);
+  await create(AGENT_A, await request());
+  expect(await refusal(async () => create(COLLEAGUE_A, await request({}, { parties: [AGENT_PARTY, buyer(ION)] })))).toBe(DENIED);
+  expect((await phoneAnswers(COLLEAGUE_A)).create).toEqual({ status: 403, refused: DENIED });
+  // „Toți agenții”, apoi înapoi: bifa lui Andrei a rămas, colega tot nu este aleasă.
+  expect((await access(ADMIN_A, "all")).agents.find((agent) => agent.id === AGENT_A)?.selected).toBe(true);
+  expect((await formContext(COLLEAGUE_A)).today).toBe(state.today);
+  expect((await access(ADMIN_A, "admins")).agents.find((agent) => agent.id === AGENT_A)?.selected).toBe(true);
+  expect(await refusal(() => formContext(AGENT_A))).toBe(DENIED);
+  await access(ADMIN_A, "selected");
+  expect((await formContext(AGENT_A)).today).toBe(state.today);
+  expect(await refusal(() => formContext(COLLEAGUE_A))).toBe(DENIED);
+});
+
+works(AREA, "RZ5: agentul căruia i se retrage accesul își deschide, își trimite la semnat și își semnează contractul deja creat, dar nu mai poate crea altul", async () => {
+  const id = await create(AGENT_A, await request());
+  await access(ADMIN_A, "admins");
+  expect(await refusal(async () => create(AGENT_A, await request()))).toBe(DENIED);
+  const opened = await open(id);
+  expect([opened.contract.kind, opened.contract.status]).toEqual(["reservation", "draft"]);
+  expect((await pdfOf(id)).text).toContain("CONTRACT DE REZERVARE");
+  const links = await send(id, { inPerson: true });
+  for (const [index, link] of links.entries()) await sign(link.token, index + 1);
+  expect((await contract(id)).status).toBe("signed");
+  // Filtrul din listă rămâne, și pe telefon.
+  const mobile = await import("@/lib/mobile-contracts.server");
+  const { supabase } = actAs(AGENT_A);
+  const listed = await mobile.mobileContracts(supabase as never, AGENT_A, { knows: ["reservation"], kind: "reservation" });
+  expect(listed.contracts.map((item) => item.id)).toEqual([id]);
+});
+
+works(AREA, "RZ5: celelalte cinci tipuri se creează ca înainte de un agent fără acces la rezervare", async () => {
+  await noAccess();
+  const { mustCreate, requestFor } = await import("./world");
+  for (const kind of ["rent_agreement", "exclusive_representation", "commission", "loan_for_use", "viewing"] as const)
+    expect((await contract(await mustCreate(AGENT_A, await requestFor(kind)))).kind).toBe(kind);
+  const { supabase } = actAs(AGENT_A);
+  const { mobileContractForm } = await import("@/lib/mobile-contract-new.server");
+  expect((await mobileContractForm(supabase as never, AGENT_A, {})).kinds.map((item) => item.kind)).toEqual(["rent_agreement", "exclusive_representation", "commission", "loan_for_use", "viewing"]);
+});
+
+works(AREA, "RZ5: altă agenție nu vede și nu schimbă alegerea; agentul nu o poate citi sau schimba; fiecare schimbare ajunge în jurnal", async () => {
+  await noAccess();
+  await db().pg.exec("delete from public.audit_logs");
+  await access(ADMIN_A, "selected", [AGENT_A, COLLEAGUE_A]);
+  await access(ADMIN_A, "selected", [COLLEAGUE_A]);
+  // Administratorul altei agenții: vede doar agenția lui și nu poate bifa un agent străin.
+  const other = await access(ADMIN_B, "admins");
+  expect([other.mode, other.agents.some((agent) => agent.id === AGENT_A || agent.id === COLLEAGUE_A)]).toEqual(["admins", false]);
+  expect(await refusal(() => access(ADMIN_B, "selected", [AGENT_A]))).toMatch(/nu mai este activ în agenție/);
+  expect((await access(ADMIN_A, "selected")).agents.filter((agent) => agent.selected).map((agent) => agent.id)).toEqual([COLLEAGUE_A]);
+  // Agentul: nici citire, nici schimbare, nici rânduri din tabele.
+  expect(await refusal(() => access(AGENT_A, "all"))).toMatch(/Doar administratorul agenției/);
+  const agent = actAs(AGENT_A).supabase as unknown as { rpc: (name: string) => Promise<{ error: { message: string } | null }>; from: (table: string) => { select: (columns: string) => Promise<{ data: unknown[] | null }> } };
+  expect((await agent.rpc("reservation_access_get")).error?.message).toMatch(/Doar administratorul agenției/);
+  expect((await agent.from("reservation_access_agents").select("user_id")).data ?? []).toEqual([]);
+  expect((await agent.from("reservation_access_settings").select("mode")).data ?? []).toEqual([]);
+  expect(await refusal(() => formContext(AGENT_A))).toBe(DENIED);
+  const log = await db().sql<{ action: string; actor_id: string; entity_id: string; organization_id: string; new_values: { mode?: string } }>(
+    "select action, actor_id, entity_id, organization_id, new_values from audit_logs where entity = 'reservation_access' order by created_at, action");
+  expect(log.filter((row) => row.organization_id === ORG_A).map((row) => [row.action, row.actor_id, row.entity_id]).sort()).toEqual([
+    ["reservation_access.agent_added", ADMIN_A, AGENT_A], ["reservation_access.agent_added", ADMIN_A, COLLEAGUE_A],
+    ["reservation_access.agent_removed", ADMIN_A, AGENT_A], ["reservation_access.mode_changed", ADMIN_A, ORG_A],
+  ].sort());
+  expect(log.filter((row) => row.organization_id === ORG_B)).toEqual([]);
+});
+
+works(AREA, "RZ5: agentul nou primește acces numai la „Toți agenții”; cel dezactivat sau scos din agenție îl pierde și nu îl recapătă singur", async () => {
+  await noAccess();
+  const NEW_AGENT = "00000000-0000-4000-8000-000000000077";
+  const can = async (userId: string) => (await refusal(() => formContext(userId))) === null;
+  const join = async () => {
+    await db().pg.exec(`delete from public.user_roles where user_id = '${NEW_AGENT}'; delete from public.profiles where id = '${NEW_AGENT}';`);
+    const { error } = await db().admin.from("profiles").insert([{ id: NEW_AGENT, organization_id: ORG_A, full_name: "Nelu Nou", email: "nou@agentie-fictiva.test" }]);
+    if (error) throw new Error(error.message);
+    await db().admin.from("user_roles").insert([{ user_id: NEW_AGENT, organization_id: ORG_A, role: "agent" }]);
+  };
+  // Agenția existentă, fără nicio alegere salvată: nici agentul vechi, nici cel nou.
+  await join();
+  expect([await can(AGENT_A), await can(NEW_AGENT)]).toEqual([false, false]);
+  await access(ADMIN_A, "selected", [AGENT_A]);
+  await join();
+  expect([await can(AGENT_A), await can(NEW_AGENT)]).toEqual([true, false]);
+  await access(ADMIN_A, "all");
+  await join();
+  expect(await can(NEW_AGENT)).toBe(true);
+  // Dezactivat: fără acces la orice opțiune și scos din lista celor aleși; reactivat, rămâne nebifat.
+  await access(ADMIN_A, "selected", [AGENT_A, NEW_AGENT]);
+  await db().pg.exec("delete from public.audit_logs");
+  await db().pg.exec(`update public.profiles set is_active = false where id = '${NEW_AGENT}'`);
+  expect(await can(NEW_AGENT)).toBe(false);
+  expect((await access(ADMIN_A, "selected")).agents.map((agent) => agent.id)).not.toContain(NEW_AGENT);
+  await access(ADMIN_A, "all");
+  expect(await can(NEW_AGENT)).toBe(false);
+  await db().pg.exec(`update public.profiles set is_active = true where id = '${NEW_AGENT}'`);
+  expect((await access(ADMIN_A, "selected")).agents.find((agent) => agent.id === NEW_AGENT)?.selected).toBe(false);
+  expect(await can(NEW_AGENT)).toBe(false);
+  // Scos din agenție: bifa dispare, iar în agenția nouă nu are nimic.
+  await db().pg.exec(`update public.profiles set organization_id = '${ORG_B}' where id = '${AGENT_A}'; update public.user_roles set organization_id = '${ORG_B}' where user_id = '${AGENT_A}';`);
+  expect(await can(AGENT_A)).toBe(false);
+  expect((await db().sql<{ n: number }>("select count(*)::int as n from reservation_access_agents"))[0]!.n).toBe(0);
+  const log = await db().sql<{ entity_id: string; reason: string | null }>("select entity_id, new_values->>'reason' as reason from audit_logs where action = 'reservation_access.agent_removed' order by created_at");
+  expect(log).toEqual([{ entity_id: NEW_AGENT, reason: "deactivated" }, { entity_id: AGENT_A, reason: "left_agency" }]);
+  // Fără autentificare, regula nu poate fi nici măcar întrebată.
+  expect(await refusal(() => db().pg.exec("set role anon; select public.reservation_can_create();"))).toMatch(/permission denied/);
+  await db().pg.exec("reset role");
 });

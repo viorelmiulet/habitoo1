@@ -278,6 +278,17 @@ export function NewContractDialog({
     staleTime: 0,
     refetchOnWindowFocus: true,
   });
+  // RZ5: tipul apare numai cui îi dă voie agenția; regula este verificată din nou pe server, la formular și la creare.
+  const reservationAccess = useQuery({
+    queryKey: ["reservation-access", currentUser?.organization?.id],
+    enabled: open,
+    staleTime: 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("reservation_can_create");
+      if (error) throw new Error(error.message);
+      return data === true;
+    },
+  });
   const properties = useQuery({
     queryKey: ["contract-properties"],
     enabled: open,
@@ -858,7 +869,7 @@ export function NewContractDialog({
                 <SelectItem value="commission">Contract de comision</SelectItem>
                 <SelectItem value="loan_for_use">Contract de comodat</SelectItem>
                 <SelectItem value="viewing">Contract de vizionare</SelectItem>
-                <SelectItem value={RESERVATION_KIND}>{RESERVATION_KIND_LABEL}</SelectItem>
+                {reservationAccess.data === true || isReservation ? <SelectItem value={RESERVATION_KIND}>{RESERVATION_KIND_LABEL}</SelectItem> : null}
               </SelectContent>
             </Select>
           </div>

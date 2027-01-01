@@ -2862,6 +2862,7 @@ export interface GetMobileContractFormOutput {
     inventoryNote: string;
     translationWait: string;
   };
+  reservation?: boolean;
   start: {
     property: {
       id: string;

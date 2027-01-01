@@ -3508,6 +3508,13 @@
       "when": 1798835108795,
       "tag": "0500_tva_final_price_plus_vat",
       "breakpoints": true
+    },
+    {
+      "idx": 501,
+      "version": "7",
+      "when": 1798838402774,
+      "tag": "0501_rz5_reservation_access",
+      "breakpoints": true
     }
   ]
 }

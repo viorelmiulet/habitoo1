@@ -21,6 +21,8 @@ const mock = vi.hoisted(() => ({
   context: null as unknown,
   templateBody: "",
   scan: {} as Record<string, (result: unknown) => void>,
+  /** RZ5: ce răspunde serverul la „pot crea contractul de rezervare?”. */
+  access: true as boolean | undefined,
 }));
 mock.mutation.mutate = vi.fn();
 mock.createReservation = vi.fn(async () => ({ id: "contract-1", identityWarning: null, companyWarning: null }));
@@ -57,6 +59,7 @@ vi.mock("@tanstack/react-query", () => ({
     if (key === "contract-contacts") return { data: [{ id: CONTACT_ID, first_name: "Ana", last_name: "Exemplu", email: "ana@exemplu.test", phone: "0700 000 001" }] };
     if (key === "contract-number-series") return { data: [{ kind: "reservation", series: "RZ" }], isSuccess: true };
     if (key === "contract-readiness") return { data: { blocked: null, warning: null, templates: {} } };
+    if (key === "reservation-access") return { data: mock.access };
     if (key === "reservation-form-context") { mock.contextOptions = options; return options["enabled"] ? { data: mock.context, isSuccess: true } : { data: undefined, isSuccess: false }; }
     return { data: [] };
   },
@@ -124,6 +127,7 @@ async function renderDialog() {
 }
 const rerender = () => act(async () => root!.render(element()));
 beforeEach(() => {
+  mock.access = true;
   mock.context = context();
   mock.mutation.isPending = false; mock.mutation.isError = false; mock.mutation.error = null;
   (mock.mutation.mutate as ReturnType<typeof vi.fn>).mockReset();
@@ -420,5 +424,23 @@ describe("RZ2C „Tip act” la cumpărător", () => {
       await choose(selectWith("reservation"), kind);
       expect(docSelects()).toHaveLength(0);
     }
+  });
+});
+
+describe("RZ5 „Contract de rezervare” numai pentru cine are acces", () => {
+  const kinds = () => [...selectWith("rent_agreement").options].map((option) => option.value);
+  it("agentul fără acces nu primește tipul în „Tip document”, iar celelalte cinci rămân", async () => {
+    mock.access = false;
+    await renderDialog();
+    expect(kinds()).toEqual(["rent_agreement", "exclusive_representation", "commission", "loan_for_use", "viewing"]);
+    expect(mock.contextOptions === null || mock.contextOptions["enabled"] === false).toBe(true);
+  });
+  it("cât răspunsul nu a sosit, tipul nu apare; cu acces, apare ultimul", async () => {
+    mock.access = undefined;
+    await renderDialog();
+    expect(kinds()).not.toContain("reservation");
+    mock.access = true;
+    await rerender();
+    expect(kinds()).toEqual(["rent_agreement", "exclusive_representation", "commission", "loan_for_use", "viewing", "reservation"]);
   });
 });

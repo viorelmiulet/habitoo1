@@ -27,6 +27,7 @@ import { ArgusConnectionCard } from "@/components/app/ArgusConnectionCard";
 import { CollaborationAutoSwitch } from "@/components/app/CollaborationAutoSwitch";
 import { AgencyCompanyDataFields } from "@/components/app/AgencyCompanyDataFields";
 import { AgencyBankAccountCard } from "@/components/app/AgencyBankAccountCard";
+import { ReservationAccessCard } from "@/components/app/ReservationAccessCard";
 import { FacebookCatalogCard } from "@/components/app/FacebookCatalogCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -512,6 +513,7 @@ function SettingsPage() {
                 </SettingsCard>
 
                 {user.organization?.id ? <AgencyBankAccountCard organizationId={user.organization.id} canEdit={user.role === "agency_admin"} /> : null}
+                {user.organization?.id && user.role === "agency_admin" ? <ReservationAccessCard organizationId={user.organization.id} /> : null}
 
                 <SettingsCard title="Contact și adresă" description="Folosite pe portaluri și în documentele agenției.">
                   <div className="grid gap-5 md:grid-cols-2">

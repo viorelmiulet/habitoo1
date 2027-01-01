@@ -754,6 +754,7 @@ export function sampleContractForm(ask: { propertyId?: string; contactId?: strin
   const today = new Date();
   const two = (n: number) => String(n).padStart(2, "0");
   return {
+    reservation: true,
     kinds: NEW_KINDS.map(({ kind, label, slots, note, startTarget }, i) => ({
       kind, label, note, slots: slots.map(withSecond), startTarget, inventory: kind === "rent_agreement",
       templates: [{ id: id(950 + i), name: `${label} (șablon Habitoo) · Habitoo` }],

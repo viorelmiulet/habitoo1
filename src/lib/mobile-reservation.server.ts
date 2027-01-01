@@ -11,6 +11,7 @@ import { CONTRACT_DELETED, CONTRACT_NOT_FOUND, contractAdmin, contractOrgContext
 import { contractLanguage } from "@/lib/contracts/languages";
 import { agentParty, payloadParty, propertyLabel } from "@/lib/contracts/new-contract";
 import { RESERVATION_KIND, createReservationInput } from "@/lib/contracts/reservation";
+import { RESERVATION_ACCESS_DENIED } from "@/lib/contracts/reservation-access";
 import { checkReservationForm, fillReservationFromProperty, type ReservationFill } from "@/lib/contracts/reservation-form";
 import { displayLocality } from "@/lib/locality-name";
 import { assertMobileOrgActive } from "@/lib/mobile-api.server";
@@ -30,6 +31,8 @@ async function ruled<T>(run: () => Promise<T>): Promise<T> {
   } catch (problem) {
     if (problem instanceof Error && "status" in problem) throw problem;
     const message = problem instanceof Error ? problem.message : "";
+    // RZ5: refuzul administratorului sosește cu propoziția lui, ca „fără acces”, nu ca eroare de server.
+    if (message === RESERVATION_ACCESS_DENIED) throw apiError(403, message);
     if (message === CONTRACT_NOT_FOUND || message === CONTRACT_DELETED) throw apiError(404, message);
     if (mobileContractRuleSentence(message)) throw apiError(409, message);
     console.error("mobile reservation operation failed", problem instanceof Error ? problem.name : "unknown");
@@ -63,7 +66,8 @@ export async function mobileReservationForm(db: Db, userId: string, ask: { prope
     const { orgId } = await contractOrgContext(ctx);
     const admin = await contractAdmin();
     const { contractReadinessCore } = await import("@/lib/contracts/readiness.server");
-    const { reservationFormContext } = await import("@/lib/contracts/reservation.server");
+    const { reservationFormContext, assertReservationAccess } = await import("@/lib/contracts/reservation.server");
+    await assertReservationAccess(ctx);
     const [templates, { data: org }, { data: series, error: seriesError }, readiness, context, lead] = await Promise.all([
       templatesFor(orgId),
       admin.from("organizations").select("city").eq("id", orgId).maybeSingle(),
@@ -85,6 +89,7 @@ export async function mobileReservationForm(db: Db, userId: string, ask: { prope
 /** Alegerea proprietății: adresa, etajul, camerele și prețul în EUR, fără să suprascrie ce a scris agentul (regula site-ului). */
 export async function mobileReservationProperty(db: Db, userId: string, ask: { propertyId: string; form: Record<string, string>; fill?: Record<string, string> | undefined }) {
   await assertMobileOrgActive(userId);
+  await ruled(async () => (await import("@/lib/contracts/reservation.server")).assertReservationAccess({ supabase: db, userId }));
   const property = await propertyFor(db, ask.propertyId);
   if (!property) throw apiError(404, MOBILE_CONTRACT_PROPERTY_MISSING);
   const filled = fillReservationFromProperty(reservationFormOf(ask.form), property, (ask.fill ?? {}) as ReservationFill);
@@ -118,7 +123,8 @@ export async function mobileReservationCheck(db: Db, userId: string, draft: Phon
   return ruled(async () => {
     const { orgId } = await contractOrgContext(ctx);
     const { contractReadinessCore } = await import("@/lib/contracts/readiness.server");
-    const { reservationFormContext } = await import("@/lib/contracts/reservation.server");
+    const { reservationFormContext, assertReservationAccess } = await import("@/lib/contracts/reservation.server");
+    await assertReservationAccess(ctx);
     const { phonePageUrl } = await import("@/lib/mobile-links");
     const buyers = reservationBuyers(draft);
     const [templates, readiness, context, property, ...stored] = await Promise.all([
@@ -150,7 +156,8 @@ export async function mobileReservationCreate(db: Db, userId: string, draft: Pho
   await assertMobileOrgActive(userId);
   const ctx: Ctx = { supabase: db, userId };
   return ruled(async () => {
-    const { reservationFormContext, createReservationCore } = await import("@/lib/contracts/reservation.server");
+    const { reservationFormContext, createReservationCore, assertReservationAccess } = await import("@/lib/contracts/reservation.server");
+    await assertReservationAccess(ctx);
     const context = await reservationFormContext(ctx);
     const check = checkReservationForm(reservationFormOf(draft.form), context.today);
     const firstError = Object.values(check.errors)[0];

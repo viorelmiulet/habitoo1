@@ -304,7 +304,8 @@ export default function NewContractScreen() {
                     if (kind === RESERVATION_KNOWS) router.replace({ pathname: "/contracts/new-reservation", params: { ...(from.propertyId ? { propertyId: from.propertyId } : {}), ...(from.contactId ? { contactId: from.contactId } : {}), ...(from.leadId ? { leadId: from.leadId } : {}) } });
                     else change((s) => chooseKind(s, form, kind));
                   }}
-                  options={[...form.kinds.map((k) => ({ value: k.kind, label: k.label })), { value: RESERVATION_KNOWS, label: RESERVATION_LABEL }]}
+                  // RZ5: shown only when the CRM says this agent may create it; the CRM refuses the form and the creation anyway.
+                  options={[...form.kinds.map((k) => ({ value: k.kind, label: k.label })), ...(form.reservation === true ? [{ value: RESERVATION_KNOWS as typeof RESERVATION_KNOWS, label: RESERVATION_LABEL }] : [])]}
                 />
                 {info.note ? <Notice tone="warn">{info.note}</Notice> : null}
                 {info.templates.length === 0 ? (

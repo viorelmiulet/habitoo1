@@ -5,6 +5,7 @@
  */
 import { contractAdmin, contractOrgContext, type ContractCtx } from "@/lib/contracts/access";
 import type { ContractWriteDeps } from "@/lib/contracts/create.server";
+import { RESERVATION_ACCESS_DENIED, RESERVATION_ACCESS_UNKNOWN } from "@/lib/contracts/reservation-access";
 import {
   BNR_RATE_UNAVAILABLE, RESERVATION_KIND, RESERVATION_KIND_LABEL, RESERVATION_SIGNATURE_TITLES, expandReservationTemplate, pickBnrRate, readReservation,
   refreshReservation, reservationDateRefusal, reservationPeople, reservationSendRefusal, reservationVars, roIsoDay, ronFor,
@@ -47,6 +48,20 @@ const realDeps: ReservationDeps = {
   },
 };
 const runtime = { deps: realDeps };
+
+/**
+ * RZ5: singurul loc în care serverul întreabă dacă cel care cere poate CREA contractul de rezervare. Răspunsul
+ * vine din `reservation_can_create`, cu drepturile lui: administratorii mereu, agentul după alegerea agenției.
+ */
+export async function reservationCanCreate(ctx: ContractCtx): Promise<boolean> {
+  const { data, error } = await ctx.supabase.rpc("reservation_can_create");
+  if (error) throw new Error(RESERVATION_ACCESS_UNKNOWN);
+  return data === true;
+}
+/** Formularul, previzualizarea și crearea, pe site și pe telefon: fără acces, nimic nu se citește și nu se scrie. */
+export async function assertReservationAccess(ctx: ContractCtx): Promise<void> {
+  if (!(await reservationCanCreate(ctx))) throw new Error(RESERVATION_ACCESS_DENIED);
+}
 /** Testele înlocuiesc cursul și contul bancar; întoarce funcția care pune la loc valorile reale. */
 export function useReservationDeps(deps: Partial<ReservationDeps>) {
   runtime.deps = { ...realDeps, ...deps };
@@ -55,6 +70,7 @@ export function useReservationDeps(deps: Partial<ReservationDeps>) {
 
 export async function createReservationCore(ctx: ContractCtx, input: CreateReservationInput, deps?: ContractWriteDeps) {
   const { orgId } = await contractOrgContext(ctx);
+  await assertReservationAccess(ctx);
   const today = runtime.deps.today();
   const choices = input.reservation;
   const dateRefusal = reservationDateRefusal({ deedDate: choices.deedDate, contractDay: today, today });
@@ -104,6 +120,7 @@ const FORM_ORG_COLUMNS = "name,legal_name,cui,trade_registry_number,material_add
  */
 export async function reservationFormContext(ctx: ContractCtx) {
   const { orgId, isAdmin } = await contractOrgContext(ctx);
+  await assertReservationAccess(ctx);
   const db = await contractAdmin();
   const today = runtime.deps.today();
   const [rate, bank, { data: org }, { data: profile }] = await Promise.all([

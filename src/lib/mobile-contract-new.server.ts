@@ -105,6 +105,8 @@ export async function mobileContractForm(db: Db, userId: string, ask: { property
     ]);
     const { contractReadinessCore } = await import("@/lib/contracts/readiness.server");
     const readiness = await contractReadinessCore(ctx);
+    // RZ5: „Contract de rezervare” apare în „Contract nou” numai cui îi dă voie agenția; o citire nereușită îl ascunde.
+    const reservation = await import("@/lib/contracts/reservation.server").then((server) => server.reservationCanCreate(ctx)).catch(() => false);
     const propertyId = ask.propertyId ?? lead?.property_id ?? null;
     const contactId = ask.contactId ?? lead?.contact_id ?? null;
     const [property, contact] = await Promise.all([propertyId ? propertyAnswer(db, propertyId) : null, contactId ? contactAnswer(db, contactId) : null]);
@@ -115,6 +117,7 @@ export async function mobileContractForm(db: Db, userId: string, ask: { property
         agencyCity: displayLocality(org?.city),
         readiness,
       }),
+      reservation,
       start: {
         property, contact, leadId: lead?.id ?? null,
         person: lead && !contact ? { fullName: lead.name ?? "", email: lead.email ?? "", phone: lead.phone ?? "" } : null,

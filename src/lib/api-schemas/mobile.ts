@@ -1083,6 +1083,8 @@ export const ContractForm = z.object({
   }),
   defaults: z.object({ classic: ContractClassicForm, c5: ContractC5Form, party: ContractDraftParty }),
   texts: z.object({ scanPrivacy: z.string(), scanHint: z.string(), inventoryNote: z.string(), translationWait: z.string() }),
+  /** RZ5: agentul poate crea contractul de rezervare. Lipsește pe un server mai vechi; versiunile instalate nu îl citesc. */
+  reservation: z.boolean().optional(),
   start: z.object({
     property: ContractPropertyPrefill.nullable(),
     contact: ContractContactPrefill.nullable(),

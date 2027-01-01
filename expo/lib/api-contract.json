@@ -13867,6 +13867,9 @@
             ],
             "additionalProperties": false
           },
+          "reservation": {
+            "type": "boolean"
+          },
           "start": {
             "type": "object",
             "properties": {
@@ -36441,7 +36444,7 @@
     "src/lib/api-schemas/mobile-habi-tour.ts": "sha256:269409d0efb6663e6316842212eefd566811de0f90699ae78c79fa6c54f01dff",
     "src/lib/api-schemas/mobile-platform-admin.ts": "sha256:4deff4cfce2c55e1fbb6955fdf4eaa93ce9340a70f35fede36a4346337683000",
     "src/lib/api-schemas/mobile-platform.ts": "sha256:0e78f995e4375c99ea878066e2e4dc5e2e796f5edea95fb6b51bc6e13c4c7caf",
-    "src/lib/api-schemas/mobile.ts": "sha256:e1d191383d39cf2dca30268342a0db8738015c9d815440b9adcdfe7920557456",
+    "src/lib/api-schemas/mobile.ts": "sha256:268028e7d0cbbbe2d5e6df4fe3c67c6d84659db9f0f0d95d2d105d2a8570891f",
     "src/lib/blog-share-image.ts": "sha256:ba228ccb5fe9f758e7f44485b107fbf08d0ccfe5d3774abec54b9134a6d1185b",
     "src/lib/bucharest-sector.ts": "sha256:7bf1cfe7c8b2422d9374a936d8654ffa4b9cbbdb579f745ae45be0a39e0320a7",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -36526,7 +36529,7 @@
     "src/lib/mobile-autofill.ts": "sha256:e5f775d14cf61c91320d445babc19baeb1a675e7dc446df0dfd8df10f2ef993a",
     "src/lib/mobile-collaboration.server.ts": "sha256:9cf3e8437353327916b83d86f7fe77973529f7fe0b367b2fccae026d0a7b7c30",
     "src/lib/mobile-contact-delete.server.ts": "sha256:6cc0c5da467204fb880ebaf3b2c6df5fa4f5fa6b239673f6695bb5ff7ecfcbaf",
-    "src/lib/mobile-contract-new.server.ts": "sha256:4f7c09e08523f4168c04b2cb0384f379105fbb59795e623ab4ba2521d7bd9f66",
+    "src/lib/mobile-contract-new.server.ts": "sha256:812716ee558eaaf554a464c04ea7a3ed52380e0af4ec85812cf8d344138512d7",
     "src/lib/mobile-contracts.server.ts": "sha256:2a74512fd520a604d7c40b8ae31e95c6e7084d2de02340a53ebf03a21ac74053",
     "src/lib/mobile-developments.server.ts": "sha256:21ec8920e6cfb8c120473cf41d6ed9ea8a0bb25442cd947b10f0b22384bb1a4b",
     "src/lib/mobile-google-handoff.server.ts": "sha256:2e9b218b5e9a2886d631b1c5eba7fdc3516088917fb262ebf30b9d820559a799",
@@ -36548,7 +36551,7 @@
     "src/lib/mobile-published-portals.server.ts": "sha256:3549d2393bc35466dba550dbfc93f0c7f80ca793252b0e26f73dc29de541abeb",
     "src/lib/mobile-published-portals.ts": "sha256:1da86b6465b2a660785f4588b433a1692e1c779034080858a498fe43140fdbf9",
     "src/lib/mobile-publishing-extras.ts": "sha256:f60ef88a19e426819d4cc8eb72c8b689b22e6df6122dd165a5ffa8e13462870b",
-    "src/lib/mobile-reservation.server.ts": "sha256:e5baa2865808e9b1734feaf13cef1d37acfa994db2bdbad5baff0be5697d6821",
+    "src/lib/mobile-reservation.server.ts": "sha256:837cc2fbf09201b29471dee5600aea48ad430b126f82060f9b8f6d512b469eb1",
     "src/lib/mobile-results.server.ts": "sha256:d0e6fec14d129a9bd6e4609865c41a05535e4a2685e1ade4da396bb0fdbc8b12",
     "src/lib/mobile-sign-in.ts": "sha256:9a46a948cd0dcd66ad5fa42d072e097b8ada98b997d66812931e28e76b784d1a",
     "src/lib/neutral-image.ts": "sha256:c7498c97b6bc81c8d1f228bc74dac097d993f21bfd57a63167b648967d760d24",

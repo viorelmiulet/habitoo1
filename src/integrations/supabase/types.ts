@@ -14470,6 +14470,73 @@ export type Database = {
           },
         ]
       }
+      reservation_access_agents: {
+        Row: {
+          granted_at: string
+          granted_by: string | null
+          organization_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          granted_at?: string
+          granted_by?: string | null
+          organization_id: string
+          user_id: string
+        }
+        Update: {
+          granted_at?: string
+          granted_by?: string | null
+          organization_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reservation_access_agents_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reservation_access_agents_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reservation_access_settings: {
+        Row: {
+          mode: string
+          organization_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          mode?: string
+          organization_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          mode?: string
+          organization_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reservation_access_settings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ro_counties: {
         Row: {
           active: boolean
@@ -19258,6 +19325,18 @@ export type Database = {
       requeue_lacheie_image_limit_jobs: {
         Args: { _defer?: boolean }
         Returns: number
+      }
+      reservation_access_get: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      reservation_access_set: {
+        Args: { _agents?: string[]; _mode: string }
+        Returns: Json
+      }
+      reservation_can_create: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       reserve_video_narration: {
         Args: {
