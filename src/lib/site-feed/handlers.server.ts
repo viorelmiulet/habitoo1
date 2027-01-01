@@ -74,22 +74,22 @@ export async function portalKeysFor(
   const result = new Map<string, string[]>();
   if (!propertyIds.length) return result;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  // PB1: o pagină de feed × portaluri poate trece de 1.000 de rânduri; citire completă, cu ordine stabilă.
+  const { readPortalRows } = await import("@/lib/portals/paginated-read.server");
   const [publications, listings] = await Promise.all([
-    supabaseAdmin
+    readPortalRows(() => supabaseAdmin
       .from("portal_publications")
       .select("property_id, portal_key")
       .eq("organization_id", organizationId)
       .eq("enabled", true)
-      .in("property_id", propertyIds),
-    supabaseAdmin
+      .in("property_id", propertyIds)),
+    readPortalRows(() => supabaseAdmin
       .from("portal_listings")
       .select("property_id, portal")
       .eq("organization_id", organizationId)
       .in("status", ["published", "updated"])
-      .in("property_id", propertyIds),
+      .in("property_id", propertyIds)),
   ]);
-  if (publications.error) throw publications.error;
-  if (listings.error) throw listings.error;
   const push = (propertyId: string, portal: string) => {
     const list = result.get(propertyId) ?? [];
     if (!list.includes(portal)) list.push(portal);

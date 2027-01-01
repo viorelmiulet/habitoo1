@@ -27,6 +27,22 @@ type AuthContext = {
   userId: string;
 };
 
+type PagedQuery<T> = {
+  order: (column: string, options: { ascending: boolean }) => PagedQuery<T>;
+  range: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
+};
+
+/** PB1: bifele de portal citite complet; o citire eșuată oprește cifra, nu o micșorează. */
+async function readDashboardPublications<T>(query: () => PagedQuery<T>): Promise<{ data: T[] }> {
+  const { readPortalRows } = await import("@/lib/portals/paginated-read.server");
+  return readPortalRows<T>(query).catch(() => { throw new Error("Publicările pe portaluri nu au putut fi citite."); });
+}
+
+async function readDashboardFeedback<T>(query: () => PagedQuery<T>): Promise<{ data: T[] }> {
+  const { readPortalRows } = await import("@/lib/portals/paginated-read.server");
+  return readPortalRows<T>(query, Infinity, ["property_id", "portal", "environment"]).catch(() => { throw new Error("Respingerile portalurilor nu au putut fi citite."); });
+}
+
 /** Statusuri de proprietate relevante pentru „portofoliu viu”. */
 const LIVE_STATUSES = ["draft", "active", "reserved", "negotiation"] as const;
 /** Etapele pipeline-ului considerate deschise. */
@@ -238,10 +254,11 @@ export const getAgentDashboard = createServerFn({ method: "GET" })
     const [imagesRes, publicationsRes] = propertyIds.length
       ? await Promise.all([
           supabase.from("property_images").select("property_id").in("property_id", propertyIds),
-          supabase
+          // PB1: toate bifele anunțurilor citite, nu primele 1.000 de rânduri.
+          readDashboardPublications(() => supabase
             .from("portal_publications")
             .select("property_id,portal_key,status,enabled").not("portal_key", "in", "(facebook_catalog,agency_site)")
-            .in("property_id", propertyIds),
+            .in("property_id", propertyIds)),
         ])
       : [{ data: [] }, { data: [] }];
 
@@ -263,8 +280,7 @@ export const getAgentDashboard = createServerFn({ method: "GET" })
       pubsByProperty.set(row.property_id, list);
     }
     if (propertyIds.length) {
-      const feedback = await supabase.from("partner_api_publications").select("property_id,portal,status,reasons").in("property_id", propertyIds);
-      if (feedback.error) throw new Error("Respingerile portalurilor nu au putut fi citite.");
+      const feedback = await readDashboardFeedback(() => supabase.from("partner_api_publications").select("property_id,portal,status,reasons").in("property_id", propertyIds));
       for (const propertyId of propertyIds) pubsByProperty.set(propertyId, mergePublicationFeedback(pubsByProperty.get(propertyId) ?? [], (feedback.data ?? []).filter(r => r.property_id === propertyId).map(r => ({ ...r, name: portalName(r.portal) }))));
     }
 
@@ -552,12 +568,11 @@ export const getManagerDashboard = createServerFn({ method: "GET" })
           .eq("status", "done")
           .gte("starts_at", twoMonthsAgo)
           .limit(2000),
-        supabase
+        readDashboardPublications(() => supabase
           .from("portal_publications")
           .select("property_id,portal_key,status,enabled").not("portal_key", "in", "(facebook_catalog,agency_site)")
           .eq("organization_id", org.id)
-          .eq("enabled", true)
-          .limit(5000),
+          .eq("enabled", true)),
       ]);
 
     const profiles = profilesRes.data ?? [];
@@ -625,10 +640,11 @@ export const getManagerDashboard = createServerFn({ method: "GET" })
     const [imagesRes, pubsAllRes] = propertyIds.length
       ? await Promise.all([
           supabase.from("property_images").select("property_id").in("property_id", propertyIds),
-          supabase
+          // PB1: toate bifele anunțurilor citite, nu primele 1.000 de rânduri.
+          readDashboardPublications(() => supabase
             .from("portal_publications")
             .select("property_id,portal_key,status,enabled").not("portal_key", "in", "(facebook_catalog,agency_site)")
-            .in("property_id", propertyIds),
+            .in("property_id", propertyIds)),
         ])
       : [{ data: [] }, { data: [] }];
 
@@ -651,8 +667,7 @@ export const getManagerDashboard = createServerFn({ method: "GET" })
     }
 
     if (propertyIds.length) {
-      const feedback = await supabase.from("partner_api_publications").select("property_id,portal,status,reasons").in("property_id", propertyIds);
-      if (feedback.error) throw new Error("Respingerile portalurilor nu au putut fi citite.");
+      const feedback = await readDashboardFeedback(() => supabase.from("partner_api_publications").select("property_id,portal,status,reasons").in("property_id", propertyIds));
       for (const propertyId of propertyIds) pubsByProperty.set(propertyId, mergePublicationFeedback(pubsByProperty.get(propertyId) ?? [], (feedback.data ?? []).filter(r => r.property_id === propertyId).map(r => ({ ...r, name: portalName(r.portal) }))));
     }
 

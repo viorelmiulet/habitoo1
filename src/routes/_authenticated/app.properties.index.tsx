@@ -51,7 +51,7 @@ import { archiveProperty, unarchiveProperty } from "@/lib/property-archive.funct
 import { ReassignPropertiesDialog } from "@/components/app/ReassignPropertiesDialog";
 import { PropertyThumb, usePropertyCovers } from "@/components/app/PropertyThumb";
 import { PropertyPublishView } from "@/components/app/PropertyPublishView";
-import { trackPortalBulkJob } from "@/components/app/PortalBulkProgress";
+import { trackPortalBulkJobs } from "@/components/app/PortalBulkProgress";
 import { PortalBulkSelectionDialog } from "@/components/app/PortalBulkSelectionDialog";
 import { useFacebookCatalogBulk } from "@/components/app/useFacebookCatalogBulk";
 import { StoriaAutoRenewBulkDialog } from "@/components/app/StoriaAutoRenewBulkDialog";
@@ -482,7 +482,7 @@ function PropertiesPage() {
   const catalogBulk = useFacebookCatalogBulk({
     propertyIds: rows.map((r) => r.id),
     organizationId: orgId,
-    enabled: view === "publish" || portalBulkMode !== null,
+    enabled: view === "publish",
     cellsFor: portals.cellsFor,
   });
   const portalColumnWidth = Math.max(130, ...rows.map(row => {
@@ -1162,13 +1162,11 @@ function PropertiesPage() {
       <PortalBulkSelectionDialog
         mode={portalBulkMode}
         propertyIds={selected}
-        cellsFor={catalogBulk.cellsFor}
-        contactBlockOf={portals.contactBlockOf}
         isAdmin={user?.isAdmin === true}
         organizationId={orgId}
         onClose={() => setPortalBulkMode(null)}
-        onStarted={(jobId) => {
-          trackPortalBulkJob(jobId);
+        onStarted={(jobIds) => {
+          trackPortalBulkJobs(jobIds);
           setSelected([]);
         }}
       />

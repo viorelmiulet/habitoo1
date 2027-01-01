@@ -9,11 +9,12 @@ import { PortalBulkSelectionDialog } from "./PortalBulkSelectionDialog";
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
 
-const mocks = vi.hoisted(() => ({ overview: vi.fn(), start: vi.fn() }));
+const mocks = vi.hoisted(() => ({ overview: vi.fn(), start: vi.fn(), state: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@/lib/portals/bulk.functions", () => ({
   getPortalBulkOverview: (input: unknown) => mocks.overview(input),
-  startPortalBulkJob: (input: unknown) => mocks.start(input),
+  getPortalBulkSelectionState: (input: unknown) => mocks.state(input),
+  startPortalBulkSelection: (input: unknown) => mocks.start(input),
 }));
 vi.mock("@/components/app/PortalLogo", () => ({ PortalLogoStack: () => null }));
 
@@ -22,7 +23,8 @@ const PORTALS = [
   portal("storia", "Storia.ro + OLX.ro"), portal("romimo", "Publi24.ro + Romimo.ro"), portal("cauta-ro", "cauta.ro"),
   portal("inventat-ro", "Inventat.ro"), portal("altul-ro", "Altul.ro", false), portal("vdi", "VDI"), portal("homezz", "HomeZZ"),
 ];
-const cellsFor = () => PORTALS.map((p) => ({ portalId: p.portalId, portalName: p.name, selected: false, promoted: false, configured: p.configured, blockReason: null })) as never;
+// PB1: numerele vin de la server; aici, două anunțuri nebifate pe fiecare portal.
+const serverState = () => ({ total: 2, blocked: { count: 0, messages: [] }, portals: Object.fromEntries(PORTALS.map((p) => [p.portalId, { change: 2, already: 0, pending: 0, ineligible: { total: 0, text: "" } }])) });
 
 let root: Root | undefined;
 let container: HTMLDivElement | undefined;
@@ -30,9 +32,10 @@ let client: QueryClient;
 async function flush() { await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); }); }
 async function render(mode: "publish" | "withdraw" | null, portals = PORTALS) {
   mocks.overview.mockResolvedValue(portals);
-  mocks.start.mockResolvedValue({ jobId: "job", queued: 0, skipped: 0 });
+  mocks.state.mockResolvedValue(serverState());
+  mocks.start.mockResolvedValue({ jobIds: ["job"], queued: 0, skipped: 0, already: 0, pending: 0 });
   if (!root) { container = document.createElement("div"); document.body.append(container); root = createRoot(container); client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } }); }
-  await act(async () => { root?.render(<QueryClientProvider client={client}><PortalBulkSelectionDialog mode={mode} propertyIds={["a", "b"]} cellsFor={cellsFor} organizationId="org" onClose={() => {}} onStarted={() => {}} /></QueryClientProvider>); });
+  await act(async () => { root?.render(<QueryClientProvider client={client}><PortalBulkSelectionDialog mode={mode} propertyIds={["a", "b"]} organizationId="org" onClose={() => {}} onStarted={() => {}} /></QueryClientProvider>); });
   await flush();
 }
 const button = (label: string) => [...document.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === label || b.textContent?.trim() === label);
@@ -46,7 +49,7 @@ async function type(value: string) {
 }
 const shown = () => [...document.querySelectorAll("section strong")].map((el) => el.textContent);
 const ticked = () => document.querySelector("[data-ticked-portals]")?.textContent;
-const sentPortals = () => [...new Set((mocks.start.mock.calls[0]?.[0].data.items as { portalId: string }[]).map((i) => i.portalId))].sort();
+const sentPortals = () => [...new Set((mocks.start.mock.calls[0]?.[0].data.portals as { portalId: string }[]).map((i) => i.portalId))].sort();
 
 afterEach(() => { act(() => root?.unmount()); root = undefined; container?.remove(); document.body.innerHTML = ""; vi.clearAllMocks(); });
 

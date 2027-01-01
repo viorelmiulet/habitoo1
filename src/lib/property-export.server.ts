@@ -49,8 +49,10 @@ export async function buildExportCsv(db: Db, rows: ExportProperty[]): Promise<st
   const devIds = [...new Set(rows.map((r) => r.development_id).filter((x): x is string => Boolean(x)))];
   const agents = await chunked(agentIds, 200, async (p) => (await db.from("profiles").select("id,full_name").in("id", p)).data ?? []);
   const devs = await chunked(devIds, 200, async (p) => (await db.from("developments").select("id,name").in("id", p)).data ?? []);
+  // PB1: 200 de anunțuri × portaluri trec de 1.000 de rânduri; citire completă, eroare = fără fișier.
+  const { readPortalRows } = await import("@/lib/portals/paginated-read.server");
   const pubs = await chunked(ids, 200, async (p) =>
-    (await db.from("portal_publications").select("property_id,portal_key").in("property_id", p).eq("enabled", true).eq("status", "published")).data ?? []);
+    (await readPortalRows(() => db.from("portal_publications").select("property_id,portal_key").in("property_id", p).eq("enabled", true).eq("status", "published"))).data);
   const agentMap = new Map(agents.map((a: { id: string; full_name: string | null }) => [a.id, a.full_name ?? ""]));
   const devMap = new Map(devs.map((d: { id: string; name: string | null }) => [d.id, d.name ?? ""]));
   const pubMap = new Map<string, string[]>();

@@ -1,3 +1,7 @@
+## PB1 — Starea completă a portalurilor în publicarea și retragerea în grup
+- [x] Matricea listei citită complet; fereastra de grup cu numere de la server; serverul recitește starea și împarte în loturi; celelalte citiri incomplete reparate; teste noi. Fără publicare.
+- [ ] Publicarea versiunii: se cere separat.
+
 ## MU1 — Muse (Meta) ca furnizor de text
 - [x] Provider, reguli pentru modele și contracte, setarea din SuperAdmin, rezervă pe Gemini, documentație și teste (fără apeluri reale).
 - [ ] Pornirea lui Muse: cheia `META_MODEL_API_KEY` există, dar Meta o refuză cu 402 `billing_not_configured` (facturarea echipei în contul Meta); după rezolvare, „Testează” și alegerea „Muse” în SuperAdmin → Modele AI.

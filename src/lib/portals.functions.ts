@@ -284,10 +284,12 @@ export async function assertPortalPropertyAccess(input: {
 /** Portalurile activate explicit de Superadmin pentru agenție. */
 export async function activatedPortalIds(organizationId: string): Promise<Set<string>> {
   const admin = await loadAdmin();
-  const { data } = await admin
+  const { data, error } = await admin
     .from("portal_connections")
     .select("portal, activated")
     .eq("organization_id", organizationId);
+  // PB1: o citire eșuată nu înseamnă „niciun portal activat”.
+  if (error) throw new Error("Portalurile activate ale agenției nu au putut fi citite.");
   return new Set((data ?? []).filter((row) => row.activated === true).map((row) => row.portal));
 }
 
@@ -570,7 +572,8 @@ export const getPortalHub = createServerFn({ method: "POST" })
         )
         .eq("organization_id", organizationId)
         .order("created_at", { ascending: false }),
-      admin.from("portal_listings").select("portal, status").eq("organization_id", organizationId),
+      // PB1: numărătorile pe portal citesc toate rândurile agenției, nu primele 1.000.
+      (await import("@/lib/portals/paginated-read.server")).readPortalRows(() => admin.from("portal_listings").select("portal, status").eq("organization_id", organizationId)),
       admin
         .from("properties")
         .select("id", { count: "exact", head: true })
@@ -2707,6 +2710,9 @@ export async function loadPropertiesPortalMatrix(input: {
     if (input.propertyIds.length === 0) return { canManage, properties: {}, contactBlocks: {} };
 
     const admin = await loadAdmin();
+    // PB1: citiri complete (pagini de 1.000, ordine stabilă). 50 de anunțuri × 25 de portaluri trec de 1.000 de rânduri,
+    // iar un rând pierdut sau o citire eșuată ar apărea ca „nebifat”: orice eroare oprește matricea.
+    const { readPortalRows } = await import("@/lib/portals/paginated-read.server");
     const [
       { data: publications },
       { data: listings },
@@ -2714,39 +2720,40 @@ export async function loadPropertiesPortalMatrix(input: {
       { data: propertyRows },
       { data: activeKeys },
     ] = await Promise.all([
-      admin
+      readPortalRows(() => admin
         .from("portal_publications")
         .select(
           "property_id, portal_key, enabled, status, last_synced_at, last_error, last_warning, external_ref, promoted, imobiliare_mode, alert_message, alert_last_at, alert_operation",
         )
         .eq("organization_id", organizationId)
-        .in("property_id", input.propertyIds),
-      admin
+        .in("property_id", input.propertyIds)),
+      readPortalRows(() => admin
         .from("portal_listings")
         .select("property_id, portal, status, last_sync_at, last_error, last_warning, external_id, public_url, portal_offers, imobiliare_mode, valid_to, storia_advert_states, withdraw_reason")
         .eq("organization_id", organizationId)
-        .in("property_id", input.propertyIds),
-      admin
+        .in("property_id", input.propertyIds)),
+      readPortalRows(() => admin
         .from("portal_connections")
         .select("portal, status, activated")
-        .eq("organization_id", organizationId),
-      admin
+        .eq("organization_id", organizationId)),
+      readPortalRows(() => admin
         .from("properties")
         .select("id, publish_status, status, deleted_at, assigned_to")
         .eq("organization_id", organizationId)
-        .in("id", input.propertyIds),
-      admin
+        .in("id", input.propertyIds)),
+      readPortalRows(() => admin
         .from("portal_api_keys")
         .select("portal")
         .eq("organization_id", organizationId)
-        .eq("status", "active"),
+        .eq("status", "active")),
     ]);
     // Portalurile de tip feed nu au conexiune cu credențiale: sunt „configurate”
     // când există o cheie Habitoo activă cu care pot citi feedul.
     const keyedPortals = new Set((activeKeys ?? []).map((k) => k.portal));
-    const feedbackResult = await input.supabase.from("partner_api_publications").select("portal,property_id,status,url,reasons,occurred_at").in("property_id", input.propertyIds);
-    if (feedbackResult.error) throw new Error("Stările portalurilor API nu au putut fi citite.");
-    const feedbackRows = feedbackResult.data ?? [];
+    const feedbackRows = (await readPortalRows(
+      () => input.supabase.from("partner_api_publications").select("portal,property_id,status,url,reasons,occurred_at").in("property_id", input.propertyIds),
+      Infinity, ["property_id", "portal", "environment"],
+    ).catch(() => { throw new Error("Stările portalurilor API nu au putut fi citite."); })).data;
 
 
     const { isPropertyFeedEligible } = await import("@/lib/site-feed/mapper");
@@ -2892,7 +2899,7 @@ export async function loadPropertiesPortalMatrix(input: {
       ...new Set((propertyRows ?? []).map((row) => row.assigned_to).filter(Boolean)),
     ] as string[];
     const { data: contactAgents } = contactAgentIds.length
-      ? await admin.from("profiles").select("id, full_name, email, phone").in("id", contactAgentIds)
+      ? await readPortalRows(() => admin.from("profiles").select("id, full_name, email, phone").in("id", contactAgentIds))
       : { data: [] };
     const agentById = new Map((contactAgents ?? []).map((a) => [a.id, a]));
     const contactBlocks: Record<string, string | null> = {};

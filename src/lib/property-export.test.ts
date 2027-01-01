@@ -68,7 +68,7 @@ describe("export CSV proprietăți", () => {
     expect(exportFileName("Agenția Șerban & Fiii", new Date("2026-11-21T12:00:00Z"))).toBe("proprietati-agentia-serban-fiii-2026-11-21.csv");
   });
   it("include portalurile publicate din registru", async () => {
-    const table = (rows: unknown[]) => { const q: Record<string, unknown> = {}; for (const m of ["select", "in", "eq"]) q[m] = () => q; q["then"] = (r: (v: unknown) => void) => r({ data: rows }); return q; };
+    const table = (rows: unknown[]) => { const q: Record<string, unknown> = {}; for (const m of ["select", "in", "eq", "order"]) q[m] = () => q; q["then"] = (r: (v: unknown) => void) => r({ data: rows }); q["range"] = async (from: number) => ({ data: from === 0 ? rows : [], error: null }); return q; }; // PB1: bifele se citesc pe pagini
     const db = { from: (t: string) => table(t === "portal_publications" ? [{ property_id: "p1", portal_key: "storia" }] : t === "profiles" ? [{ id: "a1", full_name: "Ana" }] : []) };
     const csv = await buildExportCsv(db as never, [base]);
     expect(csv).toContain(";Ana;;Storia;");

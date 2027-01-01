@@ -6,7 +6,7 @@ import { isPortalCovered, portalDisplayName, PORTALS } from "@/lib/portals/regis
 import { portalConnectionReady } from "@/lib/portals/clickimob/connection-ready";
 import { FACEBOOK_CATALOG_PORTAL_KEY, type FacebookListingReason } from "@/lib/facebook-catalog-status";
 import { BULK_CATALOG_NAME } from "@/lib/portals/bulk-catalog";
-import { PORTAL_BULK_MAX_ITEMS, startPortalBulkJobCore } from "@/lib/portals/bulk-start.server";
+import { loadBulkSelectionState, PORTAL_BULK_MAX_ITEMS, PORTAL_BULK_MAX_PROPERTIES, startPortalBulkJobCore, startPortalBulkSelectionCore } from "@/lib/portals/bulk-start.server";
 
 async function loadAdmin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -84,6 +84,36 @@ export const startPortalBulkJob = createServerFn({ method: "POST" })
     // HP4: aceeași pornire de lot ca la propunerile aprobate ale lui Habi.
     const started = await startPortalBulkJobCore({ organizationId, superadmin, agentOnly, userId: context.userId, items: data.items });
     return { jobId: started.jobId, queued: started.queued, skipped: started.skipped.length };
+  });
+
+/** PB1: numerele ferestrei de grup, din starea completă citită pe server. O citire eșuată întoarce eroare, nu zerouri. */
+export const getPortalBulkSelectionState = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((input: unknown) => z.object({
+    organizationId: z.string().uuid().optional(),
+    propertyIds: z.array(z.string().uuid()).min(1).max(PORTAL_BULK_MAX_PROPERTIES),
+    enabled: z.boolean(),
+  }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { organizationId, agentOnly } = await resolvePublishingOrg(context as never, data.organizationId);
+    return loadBulkSelectionState({ organizationId, agentOnly, userId: context.userId, propertyIds: data.propertyIds, enabled: data.enabled });
+  });
+
+/**
+ * PB1: publicarea sau retragerea în grup. Clientul trimite anunțurile și portalurile bifate; serverul recitește
+ * starea reală, numără separat ce este deja în starea cerută și împarte restul în loturi, într-o singură acțiune.
+ */
+export const startPortalBulkSelection = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((input: unknown) => z.object({
+    organizationId: z.string().uuid().optional(),
+    propertyIds: z.array(z.string().uuid()).min(1).max(PORTAL_BULK_MAX_PROPERTIES),
+    portals: z.array(z.object({ portalId: z.string().min(1).max(40), promoted: z.boolean().nullable().optional() })).min(1).max(100),
+    enabled: z.boolean(),
+  }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { organizationId, superadmin, agentOnly } = await resolvePublishingOrg(context as never, data.organizationId);
+    return startPortalBulkSelectionCore({ organizationId, superadmin, agentOnly, userId: context.userId, propertyIds: data.propertyIds, portals: data.portals, enabled: data.enabled });
   });
 
 export const getPortalBulkJob = createServerFn({ method: "POST" })

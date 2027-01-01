@@ -20,6 +20,15 @@ export function trackPortalBulkJob(jobId: string) {
   emit();
 }
 
+/** PB1: o acțiune mare pornește mai multe loturi; anunțul de pornire apare o singură dată. */
+export function trackPortalBulkJobs(jobIds: string[]) {
+  const fresh = [...new Set(jobIds)].filter((id) => id && !activeJobs.includes(id) && !finished.has(id));
+  if (fresh.length === 0) return;
+  activeJobs = [...activeJobs, ...fresh];
+  toast.success(BULK_STARTED_MESSAGE);
+  emit();
+}
+
 export function activePortalBulkJobs() {
   return activeJobs;
 }

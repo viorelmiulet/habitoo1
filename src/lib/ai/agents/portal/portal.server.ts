@@ -354,7 +354,8 @@ export async function readPortalOutcomes(
   const since = new Date(Date.parse(input.since) - 60_000).toISOString();
   const [jobs, listings, properties] = await Promise.all([
     admin.from("portal_publish_jobs").select("property_id, portal_key, status, result_ok, result_message, enabled, created_at").eq("organization_id", organizationId).in("property_id", propertyIds).gte("created_at", since).order("created_at", { ascending: false }).limit(200),
-    admin.from("portal_listings").select("property_id, portal, status").eq("organization_id", organizationId).in("property_id", propertyIds),
+    // PB1: toate rândurile anunțurilor din propunere, nu primele 1.000.
+    import("@/lib/portals/paginated-read.server").then(({ readPortalRows }) => readPortalRows(() => admin.from("portal_listings").select("property_id, portal, status").eq("organization_id", organizationId).in("property_id", propertyIds), Infinity, ["property_id", "portal"])),
     admin.from("properties").select("id, reference").eq("organization_id", organizationId).in("id", propertyIds),
   ]);
   const { portalDisplayName } = await import("@/lib/portals/registry");

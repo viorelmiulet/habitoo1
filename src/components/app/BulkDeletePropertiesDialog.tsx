@@ -35,13 +35,18 @@ export function BulkDeletePropertiesDialog({
     queryKey: ["bulk-delete-published", ids],
     enabled: n > 0,
     queryFn: async () => {
-      const [pubs, mls] = await Promise.all([
-        supabase.from("portal_publications").select("property_id").in("property_id", ids).eq("enabled", true),
-        supabase.from("properties").select("id").in("id", ids).eq("collaboration", true),
-      ]);
+      // PB1: câte 20 de anunțuri, ca bifele lor să încapă sub limita de 1.000 de rânduri; o citire eșuată nu devine „0 publicate”.
       const set = new Set<string>();
-      for (const r of pubs.data ?? []) set.add(r.property_id as string);
-      for (const r of mls.data ?? []) set.add(r.id as string);
+      for (let at = 0; at < ids.length; at += 20) {
+        const part = ids.slice(at, at + 20);
+        const [pubs, mls] = await Promise.all([
+          supabase.from("portal_publications").select("property_id").in("property_id", part).eq("enabled", true),
+          supabase.from("properties").select("id").in("id", part).eq("collaboration", true),
+        ]);
+        if (pubs.error || mls.error) throw new Error("Starea pe portaluri nu a putut fi citită.");
+        for (const r of pubs.data ?? []) set.add(r.property_id as string);
+        for (const r of mls.data ?? []) set.add(r.id as string);
+      }
       return set.size;
     },
   });
@@ -53,7 +58,7 @@ export function BulkDeletePropertiesDialog({
       title={bulkDeleteTitle(n)}
       description={
         <>
-          {x > 0 ? <>{x} sunt publicate pe portaluri/MLS și vor fi retrase automat. </> : null}
+          {published.isError ? <>Cele publicate pe portaluri/MLS vor fi retrase automat. </> : x > 0 ? <>{x} sunt publicate pe portaluri/MLS și vor fi retrase automat. </> : null}
           Proprietățile nu vor mai fi vizibile în agenție. Doar administratorul platformei (superadmin) le poate restaura.
         </>
       }

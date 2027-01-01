@@ -45,7 +45,8 @@ export async function runListingChecks(supabase: Db, userId: string, propertyIds
   const ids = visible.map((r) => r.id as string);
   const [{ data: images }, { data: pubs }] = await Promise.all([
     supabase.from("property_images").select("property_id, is_primary, is_confidential, include_in_publish, storage_path, source_url, url, position").in("property_id", ids).order("position"),
-    supabase.from("portal_publications").select("property_id, portal_key, enabled, last_error").in("property_id", ids),
+    // PB1: toate bifele anunțurilor verificate; o citire eșuată oprește verificarea.
+    import("@/lib/portals/paginated-read.server").then(({ readPortalRows }) => readPortalRows(() => supabase.from("portal_publications").select("property_id, portal_key, enabled, last_error").in("property_id", ids) as never)),
   ]);
   const { portalDisplayName } = await import("@/lib/portals/registry");
   const pubsBy = new Map<string, any[]>();

@@ -102,7 +102,8 @@ function fakeDb(opts: { admin: boolean; properties: any[] }) {
   const make = (table: string) => {
     const filters: [string, string, unknown][] = [];
     const b: any = {
-      select: () => b, order: () => b, limit: () => b, neq: (c: string, v: unknown) => (filters.push(["neq", c, v]), b), not: () => b,
+      select: () => b, order: () => b, limit: () => b, range: async () => ({ data: [], error: null }), // PB1: bifele se citesc pe pagini
+ neq: (c: string, v: unknown) => (filters.push(["neq", c, v]), b), not: () => b,
       is: () => b, eq: (c: string, v: unknown) => (filters.push(["eq", c, v]), b), in: (c: string, v: unknown) => (filters.push(["in", c, v]), b),
       insert: () => { writes.push(`insert:${table}`); return b; }, update: () => { writes.push(`update:${table}`); return b; },
       upsert: () => { writes.push(`upsert:${table}`); return b; }, delete: () => { writes.push(`delete:${table}`); return b; },

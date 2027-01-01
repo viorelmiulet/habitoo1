@@ -97,3 +97,53 @@ export function previewBulkSelection(input: {
     after: Math.max(0, input.used + changed * (input.enabled ? 1 : -1)),
   };
 }
+
+/** PB1: câte perechi anunț–portal ține cel mult un lot; workerul numără elementele unui lot dintr-o singură citire. */
+export const PORTAL_BULK_LOT_SIZE = 500;
+
+/**
+ * PB1: împarte o acțiune mare în loturi de cel mult `size` perechi, fără să rupă un anunț între două loturi
+ * (workerul lucrează anunț cu anunț). Ordinea se păstrează și nicio pereche nu se pierde.
+ */
+export function splitBulkLots<T extends { propertyId: string }>(entries: readonly T[], size = PORTAL_BULK_LOT_SIZE): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const entry of entries) groups.set(entry.propertyId, [...(groups.get(entry.propertyId) ?? []), entry]);
+  const lots: T[][] = [];
+  let current: T[] = [];
+  for (const group of groups.values()) {
+    for (let at = 0; at < group.length; at += size) {
+      const part = group.slice(at, at + size);
+      if (current.length > 0 && current.length + part.length > size) { lots.push(current); current = []; }
+      current.push(...part);
+    }
+  }
+  if (current.length > 0) lots.push(current);
+  return lots;
+}
+
+export const bulkPairKey = (propertyId: string, portalId: string): string => `${propertyId}|${portalId}`;
+
+/**
+ * PB1: ce are de făcut serverul pentru o selecție de anunțuri și portaluri, din starea recitită din baza de date.
+ * `enabledPairs` = perechile bifate acum; `pendingPairs` = perechile care au deja aceeași cerere în coadă.
+ */
+export function planBulkSelection(input: {
+  propertyIds: readonly string[];
+  portals: readonly { portalId: string; promoted?: boolean | null | undefined }[];
+  enabled: boolean;
+  enabledPairs: ReadonlySet<string>;
+  pendingPairs?: ReadonlySet<string>;
+}): { items: { propertyId: string; portalId: string; enabled: boolean; promoted: boolean }[]; already: number; pending: number } {
+  const items: { propertyId: string; portalId: string; enabled: boolean; promoted: boolean }[] = [];
+  let already = 0;
+  let pending = 0;
+  for (const propertyId of new Set(input.propertyIds)) {
+    for (const portal of new Map(input.portals.map((entry) => [entry.portalId, entry])).values()) {
+      const key = bulkPairKey(propertyId, portal.portalId);
+      if (input.enabledPairs.has(key) === input.enabled) already += 1;
+      else if (input.pendingPairs?.has(key)) pending += 1;
+      else items.push({ propertyId, portalId: portal.portalId, enabled: input.enabled, promoted: input.enabled && portal.promoted === true });
+    }
+  }
+  return { items, already, pending };
+}

@@ -95,7 +95,7 @@ async function collectBlockers(
   collaboration: boolean | null,
 ): Promise<ArchiveBlocker[]> {
   const admin = await loadAdmin();
-  const [{ data: listings }, { data: publications }] = await Promise.all([
+  const [{ data: listings, error: listingsError }, { data: publications, error: publicationsError }] = await Promise.all([
     admin
       .from("portal_listings")
       .select("portal, status, public_url")
@@ -107,6 +107,8 @@ async function collectBlockers(
       .eq("organization_id", organizationId)
       .eq("property_id", propertyId),
   ]);
+  // PB1: o citire eșuată nu înseamnă „nu e publicat nicăieri”.
+  if (listingsError || publicationsError) throw new Error("Starea anunțului pe portaluri nu a putut fi citită. Încearcă din nou.");
 
   const blockers = new Map<string, ArchiveBlocker>();
   for (const row of listings ?? []) {

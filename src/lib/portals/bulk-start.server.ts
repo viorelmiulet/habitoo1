@@ -8,14 +8,22 @@
 import { FACEBOOK_CATALOG_PORTAL_KEY, type FacebookListingReason } from "@/lib/facebook-catalog-status";
 import { planCatalogBulk, splitBulkItems } from "@/lib/portals/bulk-catalog";
 import { resolveListingContact } from "@/lib/portals/listing-contact";
-import { getPortalDefinition, isPortalCovered, portalDisplayName } from "@/lib/portals/registry";
+import { getPortalDefinition, isPortalCovered, portalDisplayName, PORTALS } from "@/lib/portals/registry";
+
+import { bulkPairKey, planBulkSelection, PORTAL_BULK_LOT_SIZE, splitBulkLots } from "@/lib/portals/bulk";
 
 /** Câte perechi anunț–portal acoperă cel mult un lot. */
-export const PORTAL_BULK_MAX_ITEMS = 500;
+export const PORTAL_BULK_MAX_ITEMS = PORTAL_BULK_LOT_SIZE;
+/** PB1: câte perechi primește cel mult o singură acțiune; peste limită cererea este refuzată întreagă, nu tăiată. */
+export const PORTAL_BULK_MAX_PAIRS = 20_000;
+export const PORTAL_BULK_MAX_PROPERTIES = 1_000;
+export const PORTAL_BULK_TOO_LARGE = "Selecția este prea mare pentru o singură acțiune. Alege mai puține anunțuri sau portaluri.";
+export const PORTAL_BULK_STATE_FAILED = "Starea anunțurilor pe portaluri nu a putut fi citită. Nu am schimbat nimic.";
 
 export type PortalBulkItem = { propertyId: string; portalId: string; enabled: boolean; promoted?: boolean | null | undefined };
 export type PortalBulkSkipped = { item: PortalBulkItem; message: string };
-export type PortalBulkStart = { jobId: string; queued: number; accepted: PortalBulkItem[]; skipped: PortalBulkSkipped[] };
+/** `jobId` este primul lot; o acțiune mare pornește mai multe (`jobIds`), fiecare de cel mult 500 de perechi. */
+export type PortalBulkStart = { jobId: string; jobIds: string[]; queued: number; accepted: PortalBulkItem[]; skipped: PortalBulkSkipped[] };
 
 async function loadAdmin() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -61,7 +69,9 @@ export async function startPortalBulkJobCore(input: {
   alreadySkipped?: PortalBulkSkipped[];
 }): Promise<PortalBulkStart> {
   const { organizationId, superadmin, agentOnly, userId } = input;
-  const items = input.items.slice(0, PORTAL_BULK_MAX_ITEMS);
+  // PB1: nimic tăiat în tăcere; o acțiune mare se împarte mai jos în loturi.
+  if (input.items.length > PORTAL_BULK_MAX_PAIRS) throw new Error(PORTAL_BULK_TOO_LARGE);
+  const items = input.items;
   const admin = await loadAdmin();
   // IP4: agenția demonstrativă nu bifează nimic în lot; un lot numai cu debifări trece.
   if (items.some((item) => item.enabled)) {
@@ -134,14 +144,161 @@ export async function startPortalBulkJobCore(input: {
       for (const item of blocked) accepted.splice(accepted.indexOf(item), 1);
     }
   }
-  // O singură tranzacție: lotul, toate anunțurile și armarea workerului.
-  const { data: started, error } = await admin.rpc("start_portal_bulk_job", {
-    _org: organizationId,
-    _requested_by: userId,
-    _accepted: accepted.map((item) => ({ property_id: item.propertyId, portal_key: item.portalId, enabled: item.enabled, promoted: item.promoted ?? null })),
-    _skipped: skipped.map(({ item, message }) => ({ property_id: item.propertyId, portal_key: item.portalId, enabled: item.enabled, promoted: item.promoted ?? null, message })),
+  // PB1: fiecare lot (cel mult 500 de perechi, anunțuri întregi) se scrie într-o tranzacție: lotul, anunțurile lui și armarea workerului.
+  const entries = [
+    ...accepted.map((item) => ({ propertyId: item.propertyId, row: { property_id: item.propertyId, portal_key: item.portalId, enabled: item.enabled, promoted: item.promoted ?? null }, message: null as string | null })),
+    ...skipped.map(({ item, message }) => ({ propertyId: item.propertyId, row: { property_id: item.propertyId, portal_key: item.portalId, enabled: item.enabled, promoted: item.promoted ?? null }, message })),
+  ];
+  const lots = entries.length > 0 ? splitBulkLots(entries, PORTAL_BULK_LOT_SIZE) : [[]];
+  const jobIds: string[] = [];
+  for (const lot of lots) {
+    const { data: started, error } = await admin.rpc("start_portal_bulk_job", {
+      _org: organizationId,
+      _requested_by: userId,
+      _accepted: lot.filter((entry) => entry.message === null).map((entry) => entry.row),
+      _skipped: lot.filter((entry) => entry.message !== null).map((entry) => ({ ...entry.row, message: entry.message })),
+    });
+    const job = started as { job_id?: string } | null;
+    if (error || !job?.job_id) {
+      if (jobIds.length === 0) throw new Error("Jobul de publicare nu a putut fi creat.");
+      // Spus clar, nu pierdut: ce a pornit rămâne în coadă, iar o nouă apăsare trimite numai restul.
+      throw new Error(`Au pornit ${jobIds.length} din ${lots.length} loturi. Apasă din nou „Aplică” pentru rest: ce a pornit deja nu se trimite a doua oară.`);
+    }
+    jobIds.push(job.job_id);
+  }
+  return { jobId: jobIds[0] as string, jobIds, queued: accepted.length, accepted, skipped };
+}
+
+type BulkSnapshot = {
+  /** Perechile bifate acum, din `portal_publications` (Catalog Facebook inclus). */
+  enabledPairs: Set<string>;
+  /** Perechile cu o cerere de lot încă în coadă, pe sensul ei: `true` = publicare, `false` = retragere. */
+  pendingPairs: Map<string, boolean>;
+};
+
+/**
+ * PB1: starea reală a bifelor pentru anunțurile cerute, citită complet (pagini de 1.000, ordine stabilă).
+ * O eroare la oricare pagină oprește totul: starea necunoscută nu devine niciodată „nebifat”.
+ */
+export async function loadBulkSelectionSnapshot(admin: Admin, input: { organizationId: string; propertyIds: readonly string[] }): Promise<BulkSnapshot> {
+  const { readPortalRows } = await import("@/lib/portals/paginated-read.server");
+  const ids = [...new Set(input.propertyIds)];
+  const enabledPairs = new Set<string>();
+  const pendingPairs = new Map<string, boolean>();
+  try {
+    for (let at = 0; at < ids.length; at += 100) {
+      const part = ids.slice(at, at + 100);
+      const [{ data: ticks }, { data: queued }] = await Promise.all([
+        readPortalRows<{ property_id: string; portal_key: string }>(() => admin.from("portal_publications").select("property_id,portal_key")
+          .eq("organization_id", input.organizationId).eq("enabled", true).in("property_id", part) as never),
+        readPortalRows<{ property_id: string; portal_key: string; enabled: boolean }>(() => admin.from("portal_bulk_items")
+          .select("property_id,portal_key,enabled,portal_bulk_jobs!inner(organization_id)")
+          .eq("portal_bulk_jobs.organization_id", input.organizationId).in("status", ["queued", "running"]).in("property_id", part) as never),
+      ]);
+      for (const row of ticks) enabledPairs.add(bulkPairKey(row.property_id, row.portal_key));
+      for (const row of queued) pendingPairs.set(bulkPairKey(row.property_id, row.portal_key), row.enabled === true);
+    }
+  } catch {
+    throw new Error(PORTAL_BULK_STATE_FAILED);
+  }
+  return { enabledPairs, pendingPairs };
+}
+
+export type PortalBulkSelectionStart = {
+  jobIds: string[];
+  /** Perechi trimise în coadă. */
+  queued: number;
+  /** Perechi sărite cu motiv (drept, contact, locuri, eligibilitate); apar în raportul lotului. */
+  skipped: number;
+  /** Perechi aflate deja în starea cerută. */
+  already: number;
+  /** Perechi care au deja aceeași cerere în coadă. */
+  pending: number;
+};
+
+/**
+ * PB1: publicarea sau retragerea în grup hotărâtă de server. Clientul trimite doar anunțurile și portalurile;
+ * starea se recitește aici, iar perechile de schimbat pleacă toate, împărțite în loturi.
+ */
+export async function startPortalBulkSelectionCore(input: {
+  organizationId: string;
+  superadmin: boolean;
+  agentOnly: boolean;
+  userId: string;
+  propertyIds: string[];
+  portals: { portalId: string; promoted?: boolean | null | undefined }[];
+  enabled: boolean;
+}): Promise<PortalBulkSelectionStart> {
+  const propertyIds = [...new Set(input.propertyIds)];
+  if (propertyIds.length > PORTAL_BULK_MAX_PROPERTIES || propertyIds.length * input.portals.length > PORTAL_BULK_MAX_PAIRS) throw new Error(PORTAL_BULK_TOO_LARGE);
+  const admin = await loadAdmin();
+  const snapshot = await loadBulkSelectionSnapshot(admin, { organizationId: input.organizationId, propertyIds });
+  const plan = planBulkSelection({
+    propertyIds, portals: input.portals, enabled: input.enabled,
+    enabledPairs: snapshot.enabledPairs,
+    pendingPairs: new Set([...snapshot.pendingPairs].filter(([, enabled]) => enabled === input.enabled).map(([key]) => key)),
   });
-  const job = started as { job_id?: string } | null;
-  if (error || !job?.job_id) throw new Error("Jobul de publicare nu a putut fi creat.");
-  return { jobId: job.job_id, queued: accepted.length, accepted, skipped };
+  if (plan.items.length === 0) return { jobIds: [], queued: 0, skipped: 0, already: plan.already, pending: plan.pending };
+  const started = await startPortalBulkJobCore({
+    organizationId: input.organizationId, superadmin: input.superadmin, agentOnly: input.agentOnly, userId: input.userId, items: plan.items,
+  });
+  return { jobIds: started.jobIds, queued: started.queued, skipped: started.skipped.length, already: plan.already, pending: plan.pending };
+}
+
+export type PortalBulkSelectionState = {
+  /** Anunțurile selectate. */
+  total: number;
+  /** Doar la publicare: anunțurile fără contactul agentului responsabil, care nu pleacă pe niciun portal. */
+  blocked: { count: number; messages: string[] };
+  /** Pe fiecare portal: câte perechi se schimbă, câte sunt deja în starea cerută și câte au deja cererea în coadă. */
+  portals: Record<string, { change: number; already: number; pending: number; ineligible: { total: number; text: string } }>;
+};
+
+/** PB1: numerele din fereastra de grup, din aceeași citire completă pe care o folosește pornirea lotului. */
+export async function loadBulkSelectionState(input: {
+  organizationId: string;
+  agentOnly: boolean;
+  userId: string;
+  propertyIds: string[];
+  enabled: boolean;
+}): Promise<PortalBulkSelectionState> {
+  const propertyIds = [...new Set(input.propertyIds)];
+  if (propertyIds.length > PORTAL_BULK_MAX_PROPERTIES) throw new Error(PORTAL_BULK_TOO_LARGE);
+  const admin = await loadAdmin();
+  const snapshot = await loadBulkSelectionSnapshot(admin, { organizationId: input.organizationId, propertyIds });
+  const blocks = input.enabled ? await loadListingContactBlocks(admin, propertyIds).catch(() => { throw new Error(PORTAL_BULK_STATE_FAILED); }) : new Map<string, string | null>();
+  const blockedIds = propertyIds.filter((id) => blocks.get(id));
+  const open = propertyIds.filter((id) => !blocks.get(id));
+  const pendingPairs = new Set([...snapshot.pendingPairs].filter(([, enabled]) => enabled === input.enabled).map(([key]) => key));
+  const portals: PortalBulkSelectionState["portals"] = {};
+  for (const portal of PORTALS) {
+    if (isPortalCovered(portal.id)) continue;
+    const plan = planBulkSelection({ propertyIds: open, portals: [{ portalId: portal.id }], enabled: input.enabled, enabledPairs: snapshot.enabledPairs, pendingPairs });
+    portals[portal.id] = { change: plan.items.length, already: plan.already, pending: plan.pending, ineligible: { total: 0, text: "" } };
+  }
+  // Catalog Facebook: fără regula telefonului; numai anunțurile pe care apelantul le poate schimba, cu motivul celor neeligibile.
+  try {
+    const server = await import("@/lib/portals/bulk-catalog.server");
+    const access = await server.loadCatalogBulkAccess(admin, { organizationId: input.organizationId, agentOnly: input.agentOnly });
+    if (access.connected && access.canEdit) {
+      const { catalogBulkCell, catalogIneligibleSummary } = await import("@/lib/portals/bulk-catalog");
+      const state = await server.loadCatalogBulkState(admin, {
+        organizationId: input.organizationId, agentOnly: input.agentOnly, userId: input.userId, propertyIds,
+        eligibilityFor: input.enabled ? propertyIds.filter((id) => !snapshot.enabledPairs.has(bulkPairKey(id, FACEBOOK_CATALOG_PORTAL_KEY))) : [],
+      });
+      const cells = propertyIds.filter((id) => state.known.has(id) && (!state.owned || state.owned.has(id)))
+        .map((id) => ({ id, cell: catalogBulkCell({ enabled: state.enabledIds.has(id), reason: state.reasons.get(id) ?? null }) }));
+      const queued = (id: string) => pendingPairs.has(bulkPairKey(id, FACEBOOK_CATALOG_PORTAL_KEY));
+      const changing = cells.filter(({ cell }) => (input.enabled ? !cell.selected && !cell.blockReason : cell.selected));
+      portals[FACEBOOK_CATALOG_PORTAL_KEY] = {
+        change: changing.filter(({ id }) => !queued(id)).length,
+        already: cells.filter(({ cell }) => cell.selected === input.enabled).length,
+        pending: changing.filter(({ id }) => queued(id)).length,
+        ineligible: input.enabled ? catalogIneligibleSummary(cells.map(({ cell }) => cell)) : { total: 0, text: "" },
+      };
+    }
+  } catch {
+    throw new Error(PORTAL_BULK_STATE_FAILED);
+  }
+  return { total: propertyIds.length, blocked: { count: blockedIds.length, messages: [...new Set(blockedIds.map((id) => blocks.get(id) as string))] }, portals };
 }

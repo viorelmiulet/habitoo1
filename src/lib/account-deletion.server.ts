@@ -465,7 +465,8 @@ export function supabaseDeletionStore(admin: Admin): DeletionStore {
         const props = (must(await admin.from("properties").select("id").eq("assigned_to", userId)) ?? []).map((r: { id: string }) => r.id);
         const counts: Record<string, number> = {};
         for (let i = 0; i < props.length; i += 200) {
-          const rows = must(await admin.from("portal_publications").select("portal_key").not("portal_key", "in", "(facebook_catalog,agency_site)").eq("enabled", true).in("property_id", props.slice(i, i + 200))) ?? [];
+          // PB1: numărătoarea locurilor pe portal citește toate bifele, nu primele 1.000.
+          const rows = (await (await import("@/lib/portals/paginated-read.server")).readPortalRows(() => admin.from("portal_publications").select("portal_key").not("portal_key", "in", "(facebook_catalog,agency_site)").eq("enabled", true).in("property_id", props.slice(i, i + 200)))).data;
           for (const r of rows as { portal_key: string }[]) counts[r.portal_key] = (counts[r.portal_key] ?? 0) + 1;
         }
         return counts;
