@@ -59,10 +59,38 @@ export async function syncPortalOrganization(portal: string, org: string, deps: 
 }
 
 type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
-export function supabaseSyncDeps(db: Admin): SyncDeps {
-  const unitCache = new Map<string, import("@/lib/site-feed/mapper").PropertyRow[]>();
+type PropertyRow = import("@/lib/site-feed/mapper").PropertyRow;
+type PropertyImageRow = import("@/lib/site-feed/mapper").PropertyImageRow;
+/** SY1 — only what the feed mapper reads from a photo; the rest of the row never leaves the database. */
+export const SYNC_IMAGE_COLUMNS = "id,property_id,is_primary,position,updated_at,alt,width,height,include_in_publish,is_confidential,is_floor_plan";
+/** SY1 — a withdrawal needs only the identity of the previous payload, so the stored payload is not downloaded. */
+const SYNC_STATE_COLUMNS = "property_id,organization_id,agent_id,content_hash,visible,development_id,extras,p_id:payload->id,p_reference:payload->reference,p_agency_id:payload->agency_id,p_agent_id:payload->agent_id,p_created_at:payload->created_at";
+const SYNC_READ_CONCURRENCY = 4;
+/** Ordered results, at most `limit` reads in flight. */
+async function inOrder<T, R>(items: T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length); let next = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    for (let i = next++; i < items.length; i = next++) out[i] = await work(items[i] as T);
+  }));
+  return out;
+}
+export type SupabaseSyncDeps = SyncDeps & {
+  /** SY1 — drops what was read for an agency once all its portals were processed. */
+  release: (org: string) => void;
+};
+export function supabaseSyncDeps(db: Admin): SupabaseSyncDeps {
+  const unitCache = new Map<string, PropertyRow[]>();
   const extrasCache = new Map<string, Record<string, ListingExtras>>();
+  // SY1 — per agency, shared by its portals: each property row and its photos are read once per run.
+  // `null` = the property was read and is not public. Portal texts are applied per portal on copies.
+  const orgRows = new Map<string, Map<string, PropertyRow | null>>();
+  const orgImages = new Map<string, Map<string, PropertyImageRow[]>>();
+  const orgAgents = new Map<string, PartnerAgent[]>();
   return {
+    release(org) {
+      orgRows.delete(org); orgImages.delete(org); orgAgents.delete(org);
+      for (const cache of [unitCache, extrasCache]) for (const key of [...cache.keys()]) if (key.endsWith(`:${org}`)) cache.delete(key);
+    },
     async agencyActive(portal, org) {
       const r = await db.from("portal_connections").select("organization_id,organizations!inner(archived_at)").eq("portal", portal)
         .eq("organization_id", org).eq("activated", true).is("organizations.archived_at", null).limit(1);
@@ -73,19 +101,34 @@ export function supabaseSyncDeps(db: Admin): SyncDeps {
       const { readCompleteRows } = await import("@/lib/site-feed/complete-read.server");
       const { FEED_PUBLIC_STATUSES, isPropertyFeedEligible } = await import("@/lib/site-feed/mapper");
       const ids = await selectedPropertyIdsForPortal(org, portal);
-      const rows: import("@/lib/site-feed/mapper").PropertyRow[] = [];
-      const images: import("@/lib/site-feed/mapper").PropertyImageRow[] = [];
+      const known = orgRows.get(org) ?? new Map<string, PropertyRow | null>(); orgRows.set(org, known);
+      const photos = orgImages.get(org) ?? new Map<string, PropertyImageRow[]>(); orgImages.set(org, photos);
+      const missing = [...new Set(ids.filter(id => !known.has(id)))];
+      const chunks: string[][] = [];
+      for (let i = 0; i < missing.length; i += 300) chunks.push(missing.slice(i, i + 300));
+      const read = await inOrder(chunks, SYNC_READ_CONCURRENCY, async chunk => Promise.all([
+        readCompleteRows((from, to) => db.from("properties").select("*").eq("organization_id", org).in("id", chunk)
+          .eq("publish_status", "published").is("deleted_at", null).in("status", [...FEED_PUBLIC_STATUSES]).order("id").range(from, to)),
+        readCompleteRows((from, to) => db.from("property_images").select(SYNC_IMAGE_COLUMNS).eq("organization_id", org).in("property_id", chunk)
+          .eq("include_in_publish", true).eq("is_confidential", false).order("id").range(from, to)) as unknown as Promise<PropertyImageRow[]>,
+      ]));
+      // Stored only after every chunk was read completely: a failed read leaves nothing half-known.
+      read.forEach(([rows, images], index) => {
+        for (const id of chunks[index] ?? []) known.set(id, null);
+        for (const row of rows) known.set(row.id, row);
+        // Photos stay in the order of the read (by id), grouped once per property.
+        for (const image of images) { const list = photos.get(image.property_id); if (list) list.push(image); else photos.set(image.property_id, [image]); }
+      });
+      // Same order as before SY1: the selection in groups of 300, each group by id.
+      const rows: PropertyRow[] = [];
       for (let i = 0; i < ids.length; i += 300) {
-        const chunk = ids.slice(i, i + 300);
-        rows.push(...await readCompleteRows((from, to) => db.from("properties").select("*").eq("organization_id", org).in("id", chunk)
-          .eq("publish_status", "published").is("deleted_at", null).in("status", [...FEED_PUBLIC_STATUSES]).order("id").range(from, to)));
-        images.push(...await readCompleteRows((from, to) => db.from("property_images").select("*").eq("organization_id", org).in("property_id", chunk)
-          .eq("include_in_publish", true).eq("is_confidential", false).order("id").range(from, to)));
+        const group = ids.slice(i, i + 300).flatMap(id => { const row = known.get(id); return row ? [row] : []; });
+        rows.push(...group.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
       }
       const eligible = await hydratePropertyPortalTexts(db, org, portal, rows.filter(isPropertyFeedEligible));
       unitCache.set(`${portal}:${org}`, eligible);
       extrasCache.set(`${portal}:${org}`, Object.fromEntries(eligible.map(row => [row.id, mapListingExtras(row)])));
-      return eligible.map(row => mapPartnerListing(row, images.filter(img => img.property_id === row.id)));
+      return eligible.map(row => mapPartnerListing(row, photos.get(row.id) ?? []));
     },
     async eligibleDevelopments(portal, org) {
       const units = unitCache.get(`${portal}:${org}`) ?? []; unitCache.delete(`${portal}:${org}`);
@@ -122,8 +165,10 @@ export function supabaseSyncDeps(db: Admin): SyncDeps {
         .eq("portal", portal).eq("organization_id", org).order("development_id").range(from, to));
     },
     async activeAgents(org) {
+      const cached = orgAgents.get(org); if (cached) return cached;
       const r = await db.from("profiles").select("id,organization_id,full_name,email,phone,avatar_url,job_title").eq("organization_id", org).eq("is_active", true).order("id");
-      if (r.error) throw r.error; return (r.data ?? []).map(p => mapPartnerAgent(p));
+      if (r.error) throw r.error;
+      const agents = (r.data ?? []).map(p => mapPartnerAgent(p)); orgAgents.set(org, agents); return agents;
     },
     async agencyState(portal, org) {
       const r = await db.from("partner_api_agency_state").select("active").eq("portal", portal).eq("organization_id", org).maybeSingle();
@@ -131,8 +176,13 @@ export function supabaseSyncDeps(db: Admin): SyncDeps {
     },
     async listingState(portal, org) {
       const { readCompleteRows } = await import("@/lib/site-feed/complete-read.server");
-      return readCompleteRows((from, to) => db.from("partner_api_listing_state").select("property_id,organization_id,agent_id,content_hash,visible,payload,development_id,extras")
-        .eq("portal", portal).eq("organization_id", org).order("property_id").range(from, to)) as unknown as Promise<ListingStateRow[]>;
+      const rows = await readCompleteRows((from, to) => db.from("partner_api_listing_state").select(SYNC_STATE_COLUMNS)
+        .eq("portal", portal).eq("organization_id", org).order("property_id").range(from, to)) as unknown as (Omit<ListingStateRow, "payload"> & {
+          payload?: PartnerListing; p_id?: string | null; p_reference?: string | null; p_agency_id?: string | null; p_agent_id?: string | null; p_created_at?: string | null })[];
+      return rows.map(({ p_id, p_reference, p_agency_id, p_agent_id, p_created_at, payload, ...row }) => ({
+        ...row,
+        payload: payload ?? ({ id: p_id ?? row.property_id, reference: p_reference ?? null, agency_id: p_agency_id ?? row.organization_id, agent_id: p_agent_id ?? null, created_at: p_created_at ?? null } as PartnerListing),
+      }));
     },
     async agentState(portal, org) {
       const r = await db.from("partner_api_agent_state").select("agent_id,organization_id,content_hash").eq("portal", portal).eq("organization_id", org);
@@ -145,45 +195,105 @@ export function supabaseSyncDeps(db: Admin): SyncDeps {
   };
 }
 
-/** One worker run: queue mode drains requested agencies, full mode revisits every pair. Guarded by a database lease. */
-export async function runPartnerSync(mode: "queue" | "full") {
-  const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-  const holder = crypto.randomUUID();
-  const lease = await db.rpc("partner_api_sync_lease_acquire", { _holder: holder, _seconds: 240 });
+/** SY1 — limits of one worker run. The reservation outlives the run, and a run stops starting work well before it. */
+export const SYNC_LEASE_SECONDS = 55;
+export const SYNC_BUDGET_MS = 20_000;
+/** Every agency is revisited completely at least this often (the former full pass), through the same queue. */
+export const SYNC_FULL_EVERY_SECONDS = 300;
+/** A request waiting longer than this is started from the middle of the run, ahead of the remaining small agencies. */
+export const SYNC_AGED_SECONDS = 600;
+export const SYNC_STALE_MINUTES = 60;
+
+type QueueRow = { organization_id: string; done: string[] | null; size: number; waiting_seconds: number; recent_error: boolean };
+type Rpc = (name: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>;
+export type PartnerSyncOptions = {
+  db?: Admin; deps?: SupabaseSyncDeps; now?: () => number; budgetMs?: number; holder?: string;
+};
+class LeaseLost extends Error { override name = "LeaseLost"; }
+
+/**
+ * One worker run, guarded by a database lease.
+ * SY1 — nothing is removed from the queue before the work: an agency leaves it only after all its portals were
+ * processed (`partner_api_sync_queue_finish`), so an interrupted run resumes at the first portal left. Small agencies
+ * go first, an agency with a recent error last, and no pair starts after the time budget. The former full pass is
+ * the same queue: agencies not synchronized completely for five minutes are added to it on every run.
+ */
+export async function runPartnerSync(mode: "queue" | "full", options: PartnerSyncOptions = {}) {
+  const db = options.db ?? (await import("@/integrations/supabase/client.server")).supabaseAdmin;
+  const rpc = db.rpc.bind(db) as unknown as Rpc;
+  const now = options.now ?? Date.now; const budget = options.budgetMs ?? SYNC_BUDGET_MS;
+  const holder = options.holder ?? crypto.randomUUID(); const started = now();
+  const lease = await rpc("partner_api_sync_lease_acquire", { _holder: holder, _seconds: SYNC_LEASE_SECONDS });
   if (lease.error) throw lease.error;
   if (lease.data !== true) return { skipped: "busy" as const };
-  const deps = supabaseSyncDeps(db); let pairs = 0; let failed = 0;
+  const base = options.deps ?? supabaseSyncDeps(db);
+  const renew = async () => {
+    const r = await rpc("partner_api_sync_lease_renew", { _holder: holder, _seconds: SYNC_LEASE_SECONDS });
+    if (r.error || r.data !== true) throw new LeaseLost();
+  };
+  // Nothing is written once another run holds the reservation: the same change is never recorded twice.
+  const deps: SupabaseSyncDeps = {
+    ...base,
+    apply: async (portal, batch) => { await renew(); await base.apply(portal, batch); },
+    ...(base.backfillListingExtras ? { backfillListingExtras: async (portal: string, org: string, rows: Parameters<NonNullable<SyncDeps["backfillListingExtras"]>>[2]) => { await renew(); await base.backfillListingExtras!(portal, org, rows); } } : {}),
+  };
+  let pairs = 0; let failed = 0; let finished = 0; let left = 0; let stopped: "time" | "lease" | null = null;
   try {
-    const portals = await db.from("dynamic_feed_portals").select("slug").eq("active", true).in("integration_mode", ["api", "both"]);
-    if (portals.error) throw portals.error;
-    let orgs: string[];
-    if (mode === "queue") {
-      const taken = await db.rpc("partner_api_take_sync_queue", { _limit: 200 });
-      if (taken.error) throw taken.error; orgs = (taken.data ?? []) as string[];
-    } else {
-      const [conn, state] = await Promise.all([
-        db.from("portal_connections").select("organization_id").in("portal", (portals.data ?? []).map(p => p.slug)),
-        db.from("partner_api_agency_state").select("organization_id"),
-      ]);
-      if (conn.error) throw conn.error; if (state.error) throw state.error;
-      orgs = [...new Set([...(conn.data ?? []), ...(state.data ?? [])].map(r => r.organization_id))];
+    // First, so a run that is cut short later still reports agencies left behind. Counts only.
+    const stale = await rpc("partner_api_sync_stale_alert", { _minutes: SYNC_STALE_MINUTES });
+    if (stale.error) console.warn("partner_api_sync_alert_failed"); else if (Number(stale.data ?? 0) > 0) console.warn("partner_api_sync_stale", Number(stale.data));
+    const portalRows = await db.from("dynamic_feed_portals").select("slug").eq("active", true).in("integration_mode", ["api", "both"]);
+    if (portalRows.error) throw portalRows.error;
+    const portals = (portalRows.data ?? []).map(p => p.slug).sort();
+    const due = await rpc("partner_api_sync_queue_due", { _every_seconds: SYNC_FULL_EVERY_SECONDS, _skip: [SANDBOX_AGENCY_ID] });
+    if (due.error) throw due.error;
+    const peek = await rpc("partner_api_sync_queue_peek", { _limit: 200 });
+    if (peek.error) throw peek.error;
+    const queue = (peek.data ?? []) as QueueRow[];
+    // Small first; a request that waited too long is taken from the middle of the run, oldest first.
+    const aged = queue.filter(q => q.waiting_seconds >= SYNC_AGED_SECONDS && !q.recent_error).sort((a, b) => b.waiting_seconds - a.waiting_seconds);
+    const rest = queue.filter(q => !aged.includes(q));
+    console.log("partner_api_sync_start", mode, queue.length, portals.length);
+    const elapsed = () => now() - started;
+    while (aged.length || rest.length) {
+      if (elapsed() >= budget) { stopped = "time"; break; }
+      const row = (aged.length && (!rest.length || elapsed() >= budget / 2) ? aged.shift() : rest.shift()) as QueueRow;
+      const org = row.organization_id;
+      if (org === SANDBOX_AGENCY_ID) { await rpc("partner_api_sync_queue_finish", { _org: org, _portals: [], _record: false }); continue; }
+      const done = new Set(row.done ?? []); let orgFailed = false; let cut = false;
+      try {
+        for (const portal of portals) {
+          if (done.has(portal)) continue;
+          if (elapsed() >= budget) { cut = true; break; }
+          await renew();
+          try {
+            await syncPortalOrganization(portal, org, deps); pairs++;
+            const mark = await rpc("partner_api_sync_queue_mark", { _org: org, _portal: portal });
+            if (mark.error) throw mark.error;
+          } catch (error) {
+            if (error instanceof LeaseLost) throw error;
+            failed++; orgFailed = true;
+            // Only the database error code or the error class: never the message, which can quote row data.
+            console.warn("partner_api_sync_pair_failed", portal, String((error as { code?: unknown } | null)?.code ?? (error instanceof Error ? error.name : "unknown")).slice(0, 40));
+          }
+        }
+      } finally { base.release(org); }
+      if (cut) { stopped = "time"; break; }
+      if (orgFailed) { const r = await rpc("partner_api_sync_queue_fail", { _org: org }); if (r.error) console.warn("partner_api_sync_fail_mark_failed"); continue; }
+      const end = await rpc("partner_api_sync_queue_finish", { _org: org, _portals: portals, _record: true });
+      if (end.error) console.warn("partner_api_sync_finish_failed"); else finished++;
     }
-    orgs=orgs.filter(id=>id!==SANDBOX_AGENCY_ID);
-    const retry: string[] = [];
-    console.log("partner_api_sync_start", mode, orgs.length, (portals.data ?? []).length);
-    for (const org of orgs) for (const p of portals.data ?? []) {
-      try { await syncPortalOrganization(p.slug, org, deps); pairs++; }
-      catch (error) {
-        failed++; if (!retry.includes(org)) retry.push(org);
-        // Only the database error code or the error class: never the message, which can quote row data.
-        console.warn("partner_api_sync_pair_failed", p.slug, String((error as { code?: unknown } | null)?.code ?? (error instanceof Error ? error.name : "unknown")).slice(0, 40));
-      }
-    }
-    console.log("partner_api_sync_done", mode, pairs, failed);
-    if (retry.length) { const r = await db.rpc("partner_api_enqueue_sync", { _orgs: retry }); if (r.error) console.warn("partner_api_requeue_failed"); }
-    if (mode === "full") { const r = await db.rpc("partner_api_purge"); if (r.error) console.warn("partner_api_purge_failed"); }
+    left = aged.length + rest.length;
+    // Sizes and durations only: no listing, agency or payload data in the journal.
+    console.log("partner_api_sync_done", mode, pairs, failed, finished, left, elapsed());
+    // The two schedules start in the same minute and only one gets the reservation, so the retention cleanup
+    // belongs to whichever run works in a fifth minute, not to the "full" call alone.
+    if (!stopped && (mode === "full" || new Date(now()).getUTCMinutes() % 5 === 0)) { const r = await rpc("partner_api_purge"); if (r.error) console.warn("partner_api_purge_failed"); }
+  } catch (error) {
+    if (!(error instanceof LeaseLost)) throw error;
+    stopped = "lease"; console.warn("partner_api_sync_lease_lost");
   } finally {
-    await db.rpc("partner_api_sync_lease_release", { _holder: holder });
+    await rpc("partner_api_sync_lease_release", { _holder: holder });
   }
-  return { pairs, failed };
+  return { pairs, failed, finished, left, stopped };
 }

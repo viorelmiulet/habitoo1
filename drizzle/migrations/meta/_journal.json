@@ -3424,6 +3424,13 @@
       "when": 1798805771816,
       "tag": "0488_pi1_partner_listing_extras",
       "breakpoints": true
+    },
+    {
+      "idx": 489,
+      "version": "7",
+      "when": 1798808681499,
+      "tag": "0489_sy1_partner_sync_queue",
+      "breakpoints": true
     }
   ]
 }

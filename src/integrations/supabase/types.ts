@@ -10028,19 +10028,59 @@ export type Database = {
         }
         Relationships: []
       }
-      partner_api_sync_queue: {
+      partner_api_sync_progress: {
         Row: {
+          alerted_at: string | null
+          first_seen_at: string
+          last_complete_at: string | null
+          listings: number
           organization_id: string
-          requested_at: string
         }
         ComputedFields: never
         Insert: {
+          alerted_at?: string | null
+          first_seen_at?: string
+          last_complete_at?: string | null
+          listings?: number
           organization_id: string
-          requested_at?: string
         }
         Update: {
+          alerted_at?: string | null
+          first_seen_at?: string
+          last_complete_at?: string | null
+          listings?: number
+          organization_id?: string
+        }
+        Relationships: []
+      }
+      partner_api_sync_queue: {
+        Row: {
+          attempts: number
+          cycle_version: number | null
+          done: string[]
+          last_error_at: string | null
+          organization_id: string
+          requested_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          cycle_version?: number | null
+          done?: string[]
+          last_error_at?: string | null
+          organization_id: string
+          requested_at?: string
+          version?: number
+        }
+        Update: {
+          attempts?: number
+          cycle_version?: number | null
+          done?: string[]
+          last_error_at?: string | null
           organization_id?: string
           requested_at?: string
+          version?: number
         }
         Relationships: []
       }
@@ -18495,6 +18535,40 @@ export type Database = {
       partner_api_sync_lease_release: {
         Args: { _holder: string }
         Returns: undefined
+      }
+      partner_api_sync_lease_renew: {
+        Args: { _holder: string; _seconds: number }
+        Returns: boolean
+      }
+      partner_api_sync_queue_due: {
+        Args: { _every_seconds: number; _skip?: string[] }
+        Returns: number
+      }
+      partner_api_sync_queue_fail: {
+        Args: { _org: string }
+        Returns: undefined
+      }
+      partner_api_sync_queue_finish: {
+        Args: { _org: string; _portals: string[]; _record?: boolean }
+        Returns: string
+      }
+      partner_api_sync_queue_mark: {
+        Args: { _org: string; _portal: string }
+        Returns: undefined
+      }
+      partner_api_sync_queue_peek: {
+        Args: { _limit: number }
+        Returns: {
+          done: string[]
+          organization_id: string
+          recent_error: boolean
+          size: number
+          waiting_seconds: number
+        }[]
+      }
+      partner_api_sync_stale_alert: {
+        Args: { _minutes?: number }
+        Returns: number
       }
       partner_api_take_sync_queue: {
         Args: { _limit: number }
