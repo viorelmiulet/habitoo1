@@ -16,7 +16,7 @@ import { HbIcon, type HbGlyph } from "@/components/icons/HbIcon";
 import { HB_GLYPHS } from "@/components/icons/hb-glyphs";
 import { MyHabi, useHabiNamed } from "@/components/habi/habi-look-context";
 import { useOnboardingTour } from "@/components/app/OnboardingTour";
-import { setAssistantOpen, useAssistantAvailable } from "@/components/app/ai-bubble/assistant-store";
+import { setAssistantOpen } from "@/components/app/ai-bubble/assistant-store";
 import { getGuideProgress } from "@/lib/onboarding.functions";
 import { claimHabiTour, markHabiTour } from "@/lib/habi-tour/habi-tour.functions";
 import {
@@ -73,7 +73,6 @@ function sameLayout(a: Layout | null, b: Layout): boolean {
 }
 
 function PartIcon({ icon }: { icon: TourKey }) {
-  if (icon === "habi") return <span className="hb-ic-habi" aria-hidden><MyHabi full={false} still /></span>;
   return <HbIcon glyph={icon in HB_GLYPHS ? (icon as HbGlyph) : "hom"} size="s" />;
 }
 
@@ -98,7 +97,6 @@ export function HabiTourProvider({
   const pathname = useLocation({ select: (location) => location.pathname });
   const queryClient = useQueryClient();
   const guides = useOnboardingTour();
-  const habi = useAssistantAvailable();
   const load = useServerFn(getGuideProgress);
   const claim = useServerFn(claimHabiTour);
   const mark = useServerFn(markHabiTour);
@@ -109,7 +107,7 @@ export function HabiTourProvider({
   const eligible = enabled && !!user.profile && !user.impersonation && !!user.organization;
   const key = useMemo(() => ["onboarding-guides", user.userId], [user.userId]);
   const state = useQuery({ queryKey: key, queryFn: () => load(), enabled: eligible, staleTime: 0, refetchOnWindowFocus: true });
-  const parts = useMemo(() => buildTour({ menu: groups, habi }), [groups, habi]);
+  const parts = useMemo(() => buildTour({ menu: groups }), [groups]);
   const total = tourStepCount(parts);
   const done = useMemo(() => tourPartsDone(state.data?.progress ?? []), [state.data]);
   const firstName = (user.profile?.full_name ?? "").trim().split(/\s+/)[0] ?? "";

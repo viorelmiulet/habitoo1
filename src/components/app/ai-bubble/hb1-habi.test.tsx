@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// HB1 — Habi la vedere: rândul din meniu, robotul de pe Acasă, bula și căutarea deschid aceeași conversație.
+// HB1 — Habi la vedere: robotul de pe Acasă, bula și căutarea deschid aceeași conversație. HM1: rândul din meniu a fost scos.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -36,7 +36,7 @@ vi.mock("@/lib/ai/agents/marketing/marketing-client", () => ({ generateMarketing
 import { AiAgentBubble } from "./AiAgentBubble";
 import { BUBBLE_GAP, bubbleLift, type StuckBar } from "./bubble-lift";
 import { openAssistantWith, resetAssistantStore, setAssistantOpen } from "./assistant-store";
-import { AppSidebar, HABI_AFTER, agencyNavFor, superadminNav } from "@/components/app/AppSidebar";
+import { AppSidebar, agencyNavFor, superadminNav } from "@/components/app/AppSidebar";
 import { AgencyHomeView } from "@/components/app/home/AgencyHome";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { HABI_ASK, dayBounds, habiHint, type HomeFrameData } from "@/lib/home-frame";
@@ -90,57 +90,52 @@ function Shell({ variant = "agency" as const, collapsed = false, onNavigate }: {
   );
 }
 
-describe("HB1 — Habi în meniu", () => {
-  it("apare imediat sub „Acasă”, cu iconița lui, când asistentul e pornit pe agenție", async () => {
+describe("HM1 — meniul nu mai are rândul „Habi”", () => {
+  const order = () => [...document.querySelectorAll(".hb-nav > *")].map((el) => el.getAttribute("href") ?? el.tagName);
+
+  it("meniul lat: „WhatsApp” vine imediat după „Acasă”, iar bula rămâne", async () => {
     await mount(<Shell />);
-    const row = menuHabi();
-    expect(row?.textContent).toBe("Habi");
-    expect(row?.querySelector(".hb-ic, svg")).not.toBeNull();
-    const order = [...document.querySelectorAll(".hb-nav > *")].map((el) => (el as HTMLElement).dataset["habiRow"] !== undefined ? "habi" : el.getAttribute("href"));
-    expect(order.indexOf("habi")).toBe(order.indexOf(HABI_AFTER) + 1);
-    expect(document.querySelectorAll("button[data-habi-row]")).toHaveLength(1);
+    expect(menuHabi()).toBeNull();
+    expect(document.querySelector('.hb-nav [data-tour="nav:habi"], .hb-nav [data-tour-key="habi"], .hb-nav button')).toBeNull();
+    expect(order().slice(0, 2)).toEqual(["/app", "/app/whatsapp"]);
+    expect(bubble()).not.toBeNull();
   });
 
-  it("lipsește cu asistentul oprit, iar bula nu apare", async () => {
+  it("meniul restrâns: aceleași rânduri, fără „Habi”", async () => {
+    await mount(<Shell collapsed />);
+    expect(menuHabi()).toBeNull();
+    expect(document.querySelector(".hb-nav button")).toBeNull();
+    expect(order().slice(0, 2)).toEqual(["/app", "/app/whatsapp"]);
+    expect(bubble()).not.toBeNull();
+  });
+
+  it("meniul de pe ecran mic: fără „Habi”, iar bula deschide conversația", async () => {
+    const close = vi.fn();
+    await mount(<Shell onNavigate={close} />);
+    expect(menuHabi()).toBeNull();
+    expect(document.querySelector(".hb-nav button")).toBeNull();
+    expect(order().slice(0, 2)).toEqual(["/app", "/app/whatsapp"]);
+    await press(bubble());
+    expect(panels()).toHaveLength(1);
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it("cu asistentul oprit nu apare nici bula", async () => {
     m.enabled = false;
     await mount(<Shell />);
     expect(menuHabi()).toBeNull();
     expect(bubble()).toBeNull();
   });
-
-  it("lipsește din meniul platformei și dintr-un meniu fără bulă montată (superadmin fără agenție)", async () => {
-    await mount(<Shell variant="platform" />);
-    expect(menuHabi()).toBeNull();
-    act(() => { for (const root of roots.splice(0)) root.unmount(); });
-    document.body.innerHTML = "";
-    await mount(<AppSidebar groups={agencyNavFor(true)} onToggleCollapse={() => undefined} />);
-    expect(menuHabi()).toBeNull();
-  });
-
-  it("rămâne în meniul restrâns, doar ca iconiță cu nume pentru cititorul de ecran", async () => {
-    await mount(<Shell collapsed />);
-    expect(menuHabi()?.textContent).toBe("");
-    expect(menuHabi()?.getAttribute("aria-label")).toBe("Deschide Habi – asistentul AI");
-  });
-
-  it("în meniul de pe telefon închide meniul și deschide conversația", async () => {
-    const close = vi.fn();
-    await mount(<Shell onNavigate={close} />);
-    await press(menuHabi());
-    expect(close).toHaveBeenCalledTimes(1);
-    expect(panels()).toHaveLength(1);
-  });
 });
 
 describe("HB1 — o singură conversație, din orice loc", () => {
-  it("se deschide din meniu, din bulă, din căutare și de pe Acasă, mereu în același panou", async () => {
+  it("se deschide din bulă, din căutare și de pe Acasă, mereu în același panou", async () => {
     await mount(<><Shell /><Home habi /></>);
     expect(panels()).toHaveLength(0);
-    for (const open of [() => press(menuHabi()), () => press(bubble()), async () => { await act(async () => { openAssistantWith("apartamente în Exemplu"); }); }, () => press(homeHabi())]) {
+    for (const open of [() => press(bubble()), async () => { await act(async () => { openAssistantWith("apartamente în Exemplu"); }); }, () => press(homeHabi())]) {
       await open();
       expect(panels()).toHaveLength(1);
       expect(bubble()?.getAttribute("aria-expanded")).toBe("true");
-      expect(menuHabi()?.getAttribute("aria-expanded")).toBe("true");
       await closePanel();
       expect(panels()).toHaveLength(0);
     }
@@ -148,7 +143,7 @@ describe("HB1 — o singură conversație, din orice loc", () => {
 
   it("apăsările repetate nu deschid al doilea panou și nu trimit nimic către AI", async () => {
     await mount(<><Shell /><Home habi /></>);
-    await press(menuHabi());
+    await press(bubble());
     await act(async () => { openAssistantWith("text pregătit"); });
     await act(async () => { setAssistantOpen(true); });
     expect(panels()).toHaveLength(1);

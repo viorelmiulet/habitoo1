@@ -2388,9 +2388,6 @@ svg.habi-svg { display: block; overflow: visible; }
 .habi-svg .star path { transform-box: view-box !important; transform-origin: 0 0 !important; }
 .habi-svg.still * { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .habi-svg, .habi-svg * { animation: none !important; transition: none !important; } }
-/* Rândul „Habi” din meniu: capul robotului ales, fără fond, ca în model. */
-.hb-ic-habi { display: grid; width: 32px; height: 32px; flex: none; place-items: center; }
-.hb-ic-habi .habi-svg { width: 34px; height: 34px; }
 
 /* „Alege-ți asistentul” și „Asistentul meu”. */
 .habi-go-screen, .habi-set-page { --hb2-b0: var(--background); --hb2-b1: var(--card); --hb2-b2: var(--habi-b2); --hb2-t: var(--foreground); --hb2-m: var(--muted-foreground); color: var(--hb2-t); font: var(--fw-text) 16px/1.45 var(--font-sans); }

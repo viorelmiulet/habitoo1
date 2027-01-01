@@ -54,8 +54,11 @@ describe("textele turului sunt cele din modelul aprobat", () => {
     }
   });
 
-  it("părțile și ordinea sunt `CH.web` din model", () => {
-    const web = (fromModel("CH") as { web: [string, string, string[]][] }).web;
+  it("părțile și ordinea sunt `CH.web` din model, fără „Habi”, care nu mai are rând în meniu (HM1)", () => {
+    const model = (fromModel("CH") as { web: [string, string, string[]][] }).web;
+    expect(model[0]?.[2]).toContain("habi");
+    const web = model.map(([title, icon, keys]) => [title, icon, keys.filter((key) => key !== "habi")]);
+    expect(TOUR_CHAPTERS.flatMap((chapter) => chapter.keys as readonly string[])).not.toContain("habi");
     expect(TOUR_CHAPTERS.map((chapter) => [chapter.title, chapter.icon, [...chapter.keys]])).toEqual(web);
   });
 
@@ -65,20 +68,20 @@ describe("textele turului sunt cele din modelul aprobat", () => {
 });
 
 describe("lista se face din meniul real al utilizatorului", () => {
-  it("administratorul vede cele cinci părți, cu 25 de opțiuni", () => {
-    const parts = buildTour({ menu: adminMenu, habi: true });
+  it("administratorul vede cele cinci părți, cu 24 de opțiuni", () => {
+    const parts = buildTour({ menu: adminMenu });
     expect(parts.map((part) => [part.title, part.steps.length])).toEqual([["Pornire", 6], ["Vânzări", 6], ["Organizare", 2], ["Piață și marketing", 5], ["Cont", 6]]);
-    expect(tourStepCount(parts)).toBe(25);
-    expect(tourCopy.intro(25)).toBe("Îți arăt pe rând cele 25 de opțiuni. Te oprești când vrei, iar eu țin minte unde am rămas.");
-    expect(parts[0]?.steps.map((step) => step.key)).toEqual(["hom", "habi", "wha", "q", "add", "bell"]);
+    expect(tourStepCount(parts)).toBe(24);
+    expect(tourCopy.intro(24)).toBe("Îți arăt pe rând cele 24 de opțiuni. Te oprești când vrei, iar eu țin minte unde am rămas.");
+    expect(parts[0]?.steps.map((step) => step.key)).toEqual(["hom", "wha", "q", "add", "bell"]);
     expect(parts[4]?.steps.at(-1)).toMatchObject({ key: "set", title: "Setări agenție", text: "Datele agenției, logo-ul, portalurile și abonamentul." });
   });
 
   it("agentul nu vede „Agenți”, iar „Setări agenție” devine „Profilul meu”, cu textul lui", () => {
-    const parts = buildTour({ menu: agentMenu, habi: true });
+    const parts = buildTour({ menu: agentMenu });
     const keys = parts.flatMap((part) => part.steps.map((step) => step.key));
     expect(keys).not.toContain("usr");
-    expect(tourStepCount(parts)).toBe(24);
+    expect(tourStepCount(parts)).toBe(23);
     const cont = parts.find((part) => part.id === "cont");
     expect(cont?.steps.length).toBe(5);
     expect(cont?.steps.at(-1)).toMatchObject({ key: "set", title: "Profilul meu", text: "Datele tale, notificările și asistentul Habi." });
@@ -92,17 +95,17 @@ describe("lista se face din meniul real al utilizatorului", () => {
     const hidden = adminMenu.flatMap((group) => group.items).filter((item) => !shown.has(item.icon));
     // Datele inventate ale testului trebuie să ascundă măcar o intrare, altfel testul nu dovedește nimic.
     expect(hidden.length).toBeGreaterThan(0);
-    const parts = buildTour({ menu: off, habi: false });
+    const parts = buildTour({ menu: off });
     const keys = parts.flatMap((part) => part.steps.map((step) => step.key));
     for (const item of hidden) expect(keys).not.toContain(item.icon);
     expect(keys).not.toContain("habi");
-    expect(tourStepCount(parts)).toBe(25 - hidden.length - 1);
+    expect(tourStepCount(parts)).toBe(24 - hidden.length);
     expect(parts[0]?.steps.length).toBe(5);
   });
 
   it("o parte rămasă fără opțiuni dispare, iar iconița unei părți e a unei opțiuni pe care utilizatorul o are", () => {
     const menu = [{ items: [{ label: "Lead-uri", to: "/app/leads", icon: "lea" }] }];
-    const parts = buildTour({ menu, habi: false, top: [] });
+    const parts = buildTour({ menu, top: [] });
     expect(parts.map((part) => part.id)).toEqual(["vanzari"]);
     expect(parts[0]?.icon).toBe("lea");
     expect(tourCopy.intro(1)).toBe("Îți arăt o opțiune. Te oprești când vrei, iar eu țin minte unde am rămas.");
@@ -115,7 +118,7 @@ describe("lista se face din meniul real al utilizatorului", () => {
     const withNew = [...agencyNav, { title: "Nou", items: [{ label: "Facturi", to: "/app/facturi", icon: "fac" }] }];
     expect(menuEntriesWithoutTour(withNew)).toEqual(["Facturi"]);
     // Și la rulare: intrarea necunoscută nu strică turul, doar lipsește din el.
-    expect(tourStepCount(buildTour({ menu: withNew, habi: true }))).toBe(25);
+    expect(tourStepCount(buildTour({ menu: withNew }))).toBe(24);
   });
 });
 
@@ -209,12 +212,12 @@ describe("replica și robotul nu acoperă opțiunea și nu ies din ecran", () =>
     return out;
   }
 
-  const keys = buildTour({ menu: adminMenu, habi: true }).flatMap((part) => part.steps.map((step) => step.key as string));
+  const keys = buildTour({ menu: adminMenu }).flatMap((part) => part.steps.map((step) => step.key as string));
 
   it.each(SCREENS)("la %i × %i, pentru fiecare opțiune", (W, H) => {
     const say = { w: Math.min(352, W - 24), h: W < 760 ? 250 : 275 };
     const list = targets(W, H, keys);
-    expect(list.length).toBe(25);
+    expect(list.length).toBe(24);
     for (const { key, box, inMenu } of list) {
       const layout = placeTour({ W, H, target: box, inMenu, say });
       const sayBox = { ...layout.say, ...say };

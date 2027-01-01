@@ -1,4 +1,3 @@
-import { MyHabi, useHabiCopy } from "@/components/habi/habi-look-context";
 import { Fragment } from "react";
 import { Link, useRouterState, type LinkProps } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
@@ -11,10 +10,6 @@ import type { CurrentUser } from "@/hooks/use-session";
 import { nextTheme, THEME_OPTIONS } from "@/components/app/ThemeSwitch";
 import { useTheme } from "@/hooks/use-theme";
 import { activeNavigationId, navItemId } from "@/components/app/sidebar-navigation";
-import { openAssistant, useAssistantAvailable, useAssistantOpen } from "@/components/app/ai-bubble/assistant-store";
-
-/** Rândul „Habi” stă imediat sub această intrare a meniului agenției. */
-export const HABI_AFTER = "/app";
 
 /** O filă din capul paginii: paginile care erau submeniuri, cu adresele neschimbate. */
 export type NavTab = { label: string; to: LinkProps["to"]; exact?: boolean };
@@ -232,11 +227,6 @@ export function AppSidebar({
   const homeTo: LinkProps["to"] = variant === "platform" ? "/superadmin" : "/app";
   const activeId = activeNavigationId(pathname, hash, groups);
   const mini = collapsed || narrow;
-  // „Habi” nu e o pagină: deschide panoul de conversație. Apare doar cât bula raportează asistentul pornit pe agenție.
-  const habi = useAssistantAvailable() && variant === "agency";
-  const habiOpen = useAssistantOpen();
-  // Numele ales de utilizator pentru asistent; „Habi” când nu a ales unul.
-  const habiCopy = useHabiCopy();
 
   return (
     <div data-collapsed={mini ? "true" : "false"} className="hb-menu">
@@ -257,7 +247,7 @@ export function AppSidebar({
               const count = badges?.[id];
               const badge = typeof count === "number" && Number.isFinite(count) && count > 0 ? (count > 99 ? "99+" : String(count)) : null;
               const tabTargets = (item.tabs ?? []).map((tab) => `nav:${String(tab.to)}`).join(" ");
-              const row = (
+              return (
                 <CollapsedTip key={id} collapsed={mini} label={item.label}>
                   <Link
                     to={item.to}
@@ -279,30 +269,6 @@ export function AppSidebar({
                   </Link>
                 </CollapsedTip>
               );
-              return habi && id === HABI_AFTER ? (
-                <Fragment key={id}>
-                  {row}
-                  <CollapsedTip collapsed={mini} label={habiCopy.menu}>
-                    <button
-                      type="button"
-                      data-habi-row
-                      data-tour="nav:habi"
-                      data-tour-key="habi"
-                      aria-label={habiCopy.open}
-                      aria-haspopup="dialog"
-                      aria-expanded={habiOpen}
-                      onClick={() => {
-                        onNavigate?.();
-                        openAssistant();
-                      }}
-                      className="hb-n hb-h"
-                    >
-                      <span className="hb-ic-habi" aria-hidden><MyHabi full={false} still /></span>
-                      {mini ? null : <span>{habiCopy.menu}</span>}
-                    </button>
-                  </CollapsedTip>
-                </Fragment>
-              ) : row;
             })}
           </Fragment>
         ))}

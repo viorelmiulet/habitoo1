@@ -84,7 +84,7 @@ const person = (role: "agent" | "agency_admin", name = "Ana Exemplu") =>
 
 const clicks: string[] = [];
 /** Meniul și bara de sus, reduse la ce caută turul: câte un element pentru fiecare opțiune. */
-function Frame({ groups, habi = true, without = [] as string[] }: { groups: NavGroup[]; habi?: boolean; without?: string[] }) {
+function Frame({ groups, without = [] as string[] }: { groups: NavGroup[]; without?: string[] }) {
   const rows = groups.flatMap((group) => group.items);
   return (
     <div>
@@ -96,7 +96,6 @@ function Frame({ groups, habi = true, without = [] as string[] }: { groups: NavG
               <a key={item.icon} href={String(item.to)} data-tour-key={item.icon} onClick={() => clicks.push(item.icon)}>{item.label}</a>
             ),
           )}
-          {habi && !without.includes("habi") ? <button type="button" data-tour-key="habi" onClick={() => clicks.push("habi")}>Habi</button> : null}
         </nav>
       </div>
       <header>
@@ -110,7 +109,7 @@ function Frame({ groups, habi = true, without = [] as string[] }: { groups: NavG
 let host: HTMLDivElement;
 let root: Root | null = null;
 let client: QueryClient;
-type Options = { user?: CurrentUser; groups?: NavGroup[]; habi?: boolean; without?: string[] };
+type Options = { user?: CurrentUser; groups?: NavGroup[]; without?: string[] };
 async function mount(options: Options = {}) {
   const user = options.user ?? person("agency_admin");
   const groups = options.groups ?? menuFor(user.isAdmin);
@@ -121,7 +120,7 @@ async function mount(options: Options = {}) {
       root?.render(
         <QueryClientProvider client={client}>
           <HabiTourProvider user={user} groups={groups} openMenu={() => { mock.menu.opens += 1; }} closeMenu={() => { mock.menu.closes += 1; }}>
-            <Frame groups={groups} habi={options.habi ?? true} without={options.without ?? []} />
+            <Frame groups={groups} without={options.without ?? []} />
           </HabiTourProvider>
         </QueryClientProvider>,
       ),
@@ -206,8 +205,8 @@ describe("pornirea turului", () => {
     expect(say()?.getAttribute("role")).toBe("dialog");
     expect(say()?.getAttribute("aria-label")).toBe("Turul aplicației");
     expect(title()).toBe("Bună, Ana! Facem un tur?");
-    expect(text()).toBe("Îți arăt pe rând cele 25 de opțiuni. Te oprești când vrei, iar eu țin minte unde am rămas.");
-    expect(Array.from(document.querySelectorAll(".tr-cp")).map((el) => el.textContent)).toEqual(["Pornire6 opțiuni", "Vânzări6 opțiuni", "Organizare2 opțiuni", "Piață și marketing5 opțiuni", "Cont6 opțiuni"]);
+    expect(text()).toBe("Îți arăt pe rând cele 24 de opțiuni. Te oprești când vrei, iar eu țin minte unde am rămas.");
+    expect(Array.from(document.querySelectorAll(".tr-cp")).map((el) => el.textContent)).toEqual(["Pornire5 opțiuni", "Vânzări6 opțiuni", "Organizare2 opțiuni", "Piață și marketing5 opțiuni", "Cont6 opțiuni"]);
     expect(mock.claims).toBe(1);
     // În timpul turului robotul din colț nu se vede: el este ghidul.
     expect(habiTourActive()).toBe(true);
@@ -292,14 +291,14 @@ describe("pornirea turului", () => {
 });
 
 describe("lista fiecărui utilizator", () => {
-  it("agentul trece prin 24 de opțiuni, fără „Agenți”, cu „Profilul meu” la final", async () => {
+  it("agentul trece prin 23 de opțiuni, fără „Agenți”, cu „Profilul meu” la final", async () => {
     await autoStart({ user: person("agent", "Dan Exemplu") });
     expect(title()).toBe("Bună, Dan! Facem un tur?");
-    expect(text()).toContain("cele 24 de opțiuni");
+    expect(text()).toContain("cele 23 de opțiuni");
     expect(document.querySelector(".tr-cp[data-part='cont']")?.textContent).toBe("Cont5 opțiuni");
     await press("Începe turul");
     const seen = await walk();
-    expect(seen.length).toBe(24);
+    expect(seen.length).toBe(23);
     expect(seen).not.toContain("Agenți");
     expect(seen).not.toContain("Setări agenție");
     expect(seen.at(-1)).toBe("Profilul meu");
@@ -322,7 +321,7 @@ describe("lista fiecărui utilizator", () => {
     const count = groups.flatMap((group) => group.items).length + 3;
     expect(count).toBeLessThan(24);
     setAssistantAvailable(false);
-    await autoStart({ groups, habi: false });
+    await autoStart({ groups });
     expect(text()).toContain(count >= 20 ? `cele ${count} de opțiuni` : `cele ${count} opțiuni`);
     await press("Începe turul");
     const seen = await walk();
@@ -339,7 +338,7 @@ describe("întrerupere și reluare", () => {
     await autoStart();
     await press("Începe turul");
     expect(title()).toBe("Acasă");
-    for (let index = 0; index < 6; index += 1) await press("Înainte");
+    for (let index = 0; index < 5; index += 1) await press("Înainte");
     expect(say()?.getAttribute("data-tour-say")).toBe("break");
     expect(say()?.querySelector("small")?.textContent).toBe("1 din 5 părți");
     expect(title()).toBe("Pornire: gata");
@@ -419,11 +418,11 @@ describe("în timpul turului", () => {
     expect(document.activeElement?.textContent).toBe("Înainte");
 
     await key("ArrowRight");
-    expect(title()).toBe("Habi");
-    await key("ArrowRight");
     expect(title()).toBe("WhatsApp");
+    await key("ArrowRight");
+    expect(title()).toBe("Căutarea");
     await key("ArrowLeft");
-    expect(title()).toBe("Habi");
+    expect(title()).toBe("WhatsApp");
     expect(say()?.contains(document.activeElement)).toBe(true);
 
     // Tab nu iese din replică: de pe ultimul buton trece pe primul.
@@ -462,7 +461,7 @@ describe("în timpul turului", () => {
     expect(document.getElementById(box.getAttribute("aria-describedby") ?? "")?.textContent).toBe("De aici începi ziua: lead-urile fără răspuns, vizionările de azi și ce ai de semnat.");
     expect(document.querySelectorAll(".tr-layer [role='dialog']").length).toBe(1);
     expect(document.querySelectorAll(".tr-layer [aria-live]").length).toBe(0);
-    expect(box.querySelector(".tr-pg")?.getAttribute("aria-label")).toBe("1 din 6");
+    expect(box.querySelector(".tr-pg")?.getAttribute("aria-label")).toBe("1 din 5");
     expect(button("Oprește turul").textContent).toBe("×");
     // Robotul-ghid arată spre opțiune.
     expect(document.querySelector(".tr-gd .pk")).not.toBeNull();
@@ -471,15 +470,14 @@ describe("în timpul turului", () => {
   it("o opțiune care lipsește de pe ecran se sare, fără eroare", async () => {
     await autoStart({ without: ["wha"] });
     await press("Începe turul");
-    await press("Înainte");
-    expect(title()).toBe("Habi");
+    expect(title()).toBe("Acasă");
     await press("Înainte");
     await wait(2000);
     expect(title()).toBe("Căutarea");
     // Și înapoi peste ea.
     await press("Înapoi");
     await wait(2000);
-    expect(title()).toBe("Habi");
+    expect(title()).toBe("Acasă");
   });
 
   it("sub 768 px turul deschide meniul mobil pentru rândurile din meniu, îl închide pentru bara de sus și la final", async () => {
@@ -490,7 +488,6 @@ describe("în timpul turului", () => {
     await press("Începe turul");
     expect(mock.menu.opens).toBeGreaterThan(0);
     const closedBefore = mock.menu.closes;
-    await press("Înainte");
     await press("Înainte");
     await press("Înainte");
     expect(title()).toBe("Căutarea");
@@ -522,7 +519,7 @@ describe("„Am o întrebare” și „Arată pagina”", () => {
     expect(title()).toBe("Acasă");
     expect(say()?.querySelector(".tr-ans")?.textContent).toBe("Aici vezi tot ce ai de făcut azi.");
     await press("Înainte");
-    expect(title()).toBe("Habi");
+    expect(title()).toBe("WhatsApp");
     expect(say()?.querySelector(".tr-ans")).toBeNull();
     expect(hasButton("Am o întrebare")).toBe(true);
   });
@@ -553,7 +550,7 @@ describe("„Am o întrebare” și „Arată pagina”", () => {
     await wait(40);
     expect(say()?.querySelector(".tr-ans")?.textContent).toBe("Nu am putut răspunde acum. Încearcă din nou din conversația cu mine.");
     await press("Înainte");
-    expect(title()).toBe("Habi");
+    expect(title()).toBe("WhatsApp");
   });
 
   it("„Arată pagina” apare numai la opțiunile cu ghid, îl pornește pe cel existent, iar turul continuă după el", async () => {

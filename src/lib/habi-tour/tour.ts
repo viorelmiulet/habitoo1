@@ -7,7 +7,6 @@
 /** Titlurile opțiunilor (`N` din model), cuvânt cu cuvânt. */
 export const TOUR_NAMES = {
   hom: "Acasă",
-  habi: "Habi",
   wha: "WhatsApp",
   q: "Căutarea",
   add: "Butonul „Adaugă”",
@@ -37,7 +36,6 @@ export type TourKey = keyof typeof TOUR_NAMES;
 /** Replicile lui Habi (`T` din model), cuvânt cu cuvânt. */
 export const TOUR_TEXTS: Record<TourKey, string> = {
   hom: "De aici începi ziua: lead-urile fără răspuns, vizionările de azi și ce ai de semnat.",
-  habi: "Aici mă găsești. Întreabă-mă de anunțuri, clienți sau program. Când propun o schimbare, aștept aprobarea ta.",
   wha: "Conversațiile tale cu clienții, chiar și cu numerele care nu sunt încă în CRM.",
   q: "Scrii un nume, un telefon sau un cod de anunț și găsești în tot CRM-ul.",
   add: "Pornești un anunț, un client, un lead sau o vizionare, din orice pagină.",
@@ -67,13 +65,13 @@ export const TOUR_TEXTS: Record<TourKey, string> = {
 export const TOUR_PROFILE_LABEL = "Profilul meu";
 export const TOUR_PROFILE_TEXT = "Datele tale, notificările și asistentul Habi.";
 
-/** Opțiunile care nu sunt rânduri de meniu: rândul „Habi” și cele trei din bara de sus. */
+/** Opțiunile care nu sunt rânduri de meniu: cele trei din bara de sus. */
 export const TOUR_TOP_KEYS = ["q", "add", "bell"] as const;
 
 export type TourPartId = "pornire" | "vanzari" | "organizare" | "piata" | "cont";
-/** `CH.web` din model: titlul părții, iconița ei și opțiunile, în ordine. */
+/** `CH.web` din model: titlul părții, iconița ei și opțiunile, în ordine. HM1: fără „Habi”, care nu mai are rând în meniu. */
 export const TOUR_CHAPTERS: readonly { id: TourPartId; title: string; icon: TourKey; keys: readonly TourKey[] }[] = [
-  { id: "pornire", title: "Pornire", icon: "hom", keys: ["hom", "habi", "wha", "q", "add", "bell"] },
+  { id: "pornire", title: "Pornire", icon: "hom", keys: ["hom", "wha", "q", "add", "bell"] },
   { id: "vanzari", title: "Vânzări", icon: "pro", keys: ["pro", "ans", "lea", "cli", "mat", "clip"] },
   { id: "organizare", title: "Organizare", icon: "cal", keys: ["cal", "con"] },
   { id: "piata", title: "Piață și marketing", icon: "own", keys: ["col", "own", "acp", "stu", "pln"] },
@@ -84,7 +82,7 @@ export type TourStep = {
   key: TourKey;
   title: string;
   text: string;
-  /** Rând din meniu (și rândul „Habi”) sau element din bara de sus. */
+  /** Rând din meniu sau element din bara de sus. */
   place: "menu" | "top";
   /** Adresa paginii, pentru „Arată pagina”; lipsește la opțiunile care nu sunt pagini. */
   to?: string;
@@ -106,9 +104,9 @@ export function menuEntriesWithoutTour(menu: TourMenu): string[] {
 
 /**
  * Părțile turului pentru un utilizator: ordinea din model, dar numai cu ce are el în meniu.
- * `habi` spune dacă asistentul e pornit pe agenție; `top` care elemente există în bara de sus.
+ * `top` spune care elemente există în bara de sus.
  */
-export function buildTour(input: { menu: TourMenu; habi: boolean; top?: readonly TourKey[] }): TourPart[] {
+export function buildTour(input: { menu: TourMenu; top?: readonly TourKey[] }): TourPart[] {
   const rows = new Map<string, { label: string; to: string }>();
   for (const group of input.menu) for (const item of group.items) if (!rows.has(item.icon)) rows.set(item.icon, { label: item.label, to: String(item.to) });
   const top = new Set<string>(input.top ?? TOUR_TOP_KEYS);
@@ -116,10 +114,6 @@ export function buildTour(input: { menu: TourMenu; habi: boolean; top?: readonly
   for (const chapter of TOUR_CHAPTERS) {
     const steps: TourStep[] = [];
     for (const key of chapter.keys) {
-      if (key === "habi") {
-        if (input.habi) steps.push({ key, title: TOUR_NAMES[key], text: TOUR_TEXTS[key], place: "menu" });
-        continue;
-      }
       if ((TOUR_TOP_KEYS as readonly string[]).includes(key)) {
         if (top.has(key)) steps.push({ key, title: TOUR_NAMES[key], text: TOUR_TEXTS[key], place: "top" });
         continue;
