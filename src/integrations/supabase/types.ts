@@ -18167,6 +18167,10 @@ export type Database = {
       is_commission_admin: { Args: { _org: string }; Returns: boolean }
       is_org_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_superadmin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      lacheie_image_limit_recovery_due: {
+        Args: { _every_seconds?: number }
+        Returns: boolean
+      }
       lacheie_resend_arm: {
         Args: Record<PropertyKey, never>
         Returns: undefined

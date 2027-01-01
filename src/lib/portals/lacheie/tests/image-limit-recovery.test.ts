@@ -72,8 +72,13 @@ describe("La Cheie — reluarea blocajelor istorice", () => {
   });
   it("versiunea corectată deblochează prin RPC, fără apeluri directe către portal", async () => {
     const calls: unknown[] = [];
-    const result = await recoverLaCheieImageLimitJobs({ rpc: async (name,args) => { calls.push([name,args]); return {data:2,error:null}; } });
+    const admin = (due: boolean) => ({ rpc: async (name: string, args: unknown) => { calls.push([name,args]); return name === "lacheie_image_limit_recovery_due" ? {data:due,error:null} : {data:2,error:null}; } });
+    const result = await recoverLaCheieImageLimitJobs(admin(true));
     expect(result).toBe(2);
-    expect(calls).toEqual([["requeue_lacheie_image_limit_jobs",{_defer:false}]]);
+    expect(calls).toEqual([["lacheie_image_limit_recovery_due",{_every_seconds:300}],["requeue_lacheie_image_limit_jobs",{_defer:false}]]);
+    // PF1: cât nu au trecut cele 5 minute, reluarea nu este chemată deloc.
+    calls.length = 0;
+    expect(await recoverLaCheieImageLimitJobs(admin(false))).toBe(0);
+    expect(calls).toEqual([["lacheie_image_limit_recovery_due",{_every_seconds:300}]]);
   });
 });
