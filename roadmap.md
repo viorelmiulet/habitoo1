@@ -1118,3 +1118,10 @@ Ordinea aleasă (19 dec 2026): Clienți și potriviri → Calendar și activită
 - [x] HR2 (30 dec 2026): răspunsul lui Habi pe măsură ce este scris, pe site și pe telefon, cu „Oprește”, reluare după legătură căzută și timpii în SuperAdmin → Funcții AI.
 - [ ] HR2 neverificat: fereastra lui Habi de pe site într-un cont real, un telefon real, fluxul pe serverul publicat (dacă bucățile ajung nebufferate).
 - [x] Publicare cerută la 30 dec 2026 (commit ec36d564): operațiile telefonului comparate cu versiunea publicată e4fc2939 — 168 păstrate, 19 noi, nimic scos sau schimbat incompatibil.
+
+## CD1 — Colaborare fără duplicate
+- [x] Gruparea în baza de date (tabel separat, fără scrieri în anunțuri) și testele ei.
+- [ ] Lista, fișa ofertei, refuzul la pornire, pornirea în grup, textele, raportul. Nu se publică odată cu restul.
+
+## Publicare cerută la 21:53 UTC (1 ian)
+- [ ] Publică versiunea salvată înainte de CD1 (HM1, RZ5, HM2), după compararea operațiilor pentru telefon.

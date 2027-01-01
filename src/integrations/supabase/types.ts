@@ -2761,6 +2761,49 @@ export type Database = {
           },
         ]
       }
+      collaboration_offer_index: {
+        Row: {
+          base_key: string
+          family_id: string
+          group_key: string
+          hidden: boolean | null
+          is_original: boolean
+          listed_at: string
+          organization_id: string
+          price_key: string | null
+          property_id: string
+          refreshed_at: string
+          representative_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          base_key: string
+          family_id: string
+          group_key: string
+          hidden?: never
+          is_original: boolean
+          listed_at: string
+          organization_id: string
+          price_key?: string | null
+          property_id: string
+          refreshed_at?: string
+          representative_id: string
+        }
+        Update: {
+          base_key?: string
+          family_id?: string
+          group_key?: string
+          hidden?: never
+          is_original?: boolean
+          listed_at?: string
+          organization_id?: string
+          price_key?: string | null
+          property_id?: string
+          refreshed_at?: string
+          representative_id?: string
+        }
+        Relationships: []
+      }
       collaboration_proposals: {
         Row: {
           client_label: string
@@ -12948,8 +12991,10 @@ export type Database = {
           virtual_tour_url: string | null
           wall_finishes: string[]
           windows: string[]
+          collaboration_offer_key: Record<string, unknown> | null
+          collaboration_visible: boolean | null
         }
-        ComputedFields: never
+        ComputedFields: "collaboration_offer_key" | "collaboration_visible"
         Insert: {
           additional_spaces?: string[]
           address?: string | null
@@ -17775,6 +17820,14 @@ export type Database = {
         Args: { _a: string; _b: string }
         Returns: boolean
       }
+      collaboration_duplicate_of: {
+        Args: { _property: string }
+        Returns: string
+      }
+      collaboration_family_root: {
+        Args: { _id: string; _parent: string }
+        Returns: string
+      }
       collaboration_import_image_done: {
         Args: { _image_id: string }
         Returns: number
@@ -17794,6 +17847,32 @@ export type Database = {
       collaboration_import_images_flush: {
         Args: { _import_id: string }
         Returns: number
+      }
+      collaboration_offer_key: {
+        Args: {
+          p: Omit<
+            Database["public"]["Tables"]["properties"]["Row"],
+            Database["public"]["Tables"]["properties"]["ComputedFields"]
+          >
+        }
+        Returns: Record<string, unknown>
+      }
+      collaboration_offer_mark: {
+        Args: { _base: string; _org: string }
+        Returns: undefined
+      }
+      collaboration_offer_refresh: {
+        Args: { _base: string; _org: string }
+        Returns: undefined
+      }
+      collaboration_visible: {
+        Args: {
+          p: Omit<
+            Database["public"]["Tables"]["properties"]["Row"],
+            Database["public"]["Tables"]["properties"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
       }
       collaborator_offer_recipients: {
         Args: Record<PropertyKey, never>
