@@ -3459,6 +3459,13 @@
       "when": 1798813977376,
       "tag": "0493_in1_partner_webhook_delivery",
       "breakpoints": true
+    },
+    {
+      "idx": 494,
+      "version": "7",
+      "when": 1798816674732,
+      "tag": "0494_rz1_organization_bank_account",
+      "breakpoints": true
     }
   ]
 }

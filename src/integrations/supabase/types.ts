@@ -8841,6 +8841,42 @@ export type Database = {
           },
         ]
       }
+      organization_bank_accounts: {
+        Row: {
+          bank_name: string | null
+          created_at: string
+          iban: string | null
+          organization_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          bank_name?: string | null
+          created_at?: string
+          iban?: string | null
+          organization_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          bank_name?: string | null
+          created_at?: string
+          iban?: string | null
+          organization_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_bank_accounts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organizations: {
         Row: {
           acp_calibration_enabled: boolean
@@ -18080,6 +18116,7 @@ export type Database = {
         Args: { _stage: string }
         Returns: string
       }
+      iban_ro_valid: { Args: { _iban: string }; Returns: boolean }
       impersonation_expire_stale: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -19560,6 +19597,10 @@ export type Database = {
           _development_id: string
           _eligible_portals: string[]
         }
+        Returns: Json
+      }
+      set_organization_bank_account: {
+        Args: { _bank_name: string; _iban: string }
         Returns: Json
       }
       set_organization_subscription: {
