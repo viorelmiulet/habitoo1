@@ -5,10 +5,11 @@ import {supabase} from "@/integrations/supabase/client";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
 import {Label} from "@/components/ui/label";
+import {Textarea} from "@/components/ui/textarea";
 import {Checkbox} from "@/components/ui/checkbox";
 import {Select,SelectTrigger,SelectValue,SelectContent,SelectItem} from "@/components/ui/select";
 import {Dialog,DialogContent,DialogHeader,DialogTitle} from "@/components/ui/dialog";
-import {EMPTY_CONFIRMATION_SETTINGS} from "@/lib/portals/portal-confirmation";
+import {ACTIVATION_NOTES_MAX,ACTIVATION_STEPS_MAX,EMPTY_CONFIRMATION_SETTINGS} from "@/lib/portals/portal-confirmation";
 import type {z} from "zod";
 export type PartnerForm=z.infer<typeof partnerPortalSchema>;
 export function PartnerPortalDialog({initial,onClose,onSaved}:{initial:PartnerForm|null;onClose:()=>void;onSaved:()=>void}){
@@ -47,6 +48,9 @@ export function PartnerPortalDialog({initial,onClose,onSaved}:{initial:PartnerFo
         <Label htmlFor="partner-rule-bucharest">București</Label><Input id="partner-rule-bucharest" maxLength={400} value={config.rule_bucharest} onChange={e=>setConfig({rule_bucharest:e.target.value})}/>
         <Label htmlFor="partner-listing-limit">Limita de anunțuri (gol = fără limită)</Label><Input id="partner-listing-limit" type="number" min={1} max={100000} value={config.listing_limit??""} onChange={e=>setConfig({listing_limit:e.target.value===""?null:Number(e.target.value)})}/>
         <Label className="flex items-center gap-2"><Checkbox checked={config.sector_required} onCheckedChange={v=>setConfig({sector_required:v===true})}/>Sectorul este obligatoriu la anunțurile din București</Label>
+        <Label htmlFor="partner-activation-steps">Pași de activare (unul pe rând, maximum {ACTIVATION_STEPS_MAX}; gol = textul obișnuit)</Label><Textarea id="partner-activation-steps" rows={5} value={config.activation_steps.join("\n")} onChange={e=>setConfig({activation_steps:e.target.value.split("\n")})}/>
+        <Label htmlFor="partner-panel-step">Pasul arătat și în panoul agenției (numărul lui; gol = niciunul)</Label><Input id="partner-panel-step" type="number" min={1} max={ACTIVATION_STEPS_MAX} value={config.panel_step??""} onChange={e=>setConfig({panel_step:e.target.value===""?null:Number(e.target.value)})}/>
+        <Label htmlFor="partner-activation-notes">Bine de știut (unul pe rând, maximum {ACTIVATION_NOTES_MAX})</Label><Textarea id="partner-activation-notes" rows={3} value={config.activation_notes.join("\n")} onChange={e=>setConfig({activation_notes:e.target.value.split("\n")})}/>
       </fieldset>}
       {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
       <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={onClose}>Renunță</Button><Button type="submit" disabled={busy}>{busy?"Se salvează…":"Salvează"}</Button></div>

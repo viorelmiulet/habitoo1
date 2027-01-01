@@ -63,12 +63,13 @@ describe("PI2 — setările portalului", () => {
       ],
       listingLimit: 60,
       sectorRequired: true,
+      steps: [], notes: [], panelStep: null,
     });
-    expect(portalConfirmationSettingsSchema.parse(CONFIG)).toEqual(CONFIG);
+    expect(portalConfirmationSettingsSchema.parse(CONFIG)).toEqual({ ...CONFIG, activation_steps: [], activation_notes: [], panel_step: null });
   });
   it("setările greșite se citesc goale, iar linkul trebuie să fie HTTPS", () => {
-    expect(readConfirmationSettings(null)).toEqual({ account_url: "", rule_cost: "", rule_limit: "", rule_photos: "", rule_bucharest: "", listing_limit: null, sector_required: false });
-    expect(confirmationConfig({ account_url: "http://imox.ro", listing_limit: "60", sector_required: "da", rule_cost: 5 })).toEqual({ accountUrl: null, rules: [], listingLimit: null, sectorRequired: false });
+    expect(readConfirmationSettings(null)).toEqual({ account_url: "", rule_cost: "", rule_limit: "", rule_photos: "", rule_bucharest: "", listing_limit: null, sector_required: false, activation_steps: [], activation_notes: [], panel_step: null });
+    expect(confirmationConfig({ account_url: "http://imox.ro", listing_limit: "60", sector_required: "da", rule_cost: 5 })).toEqual({ accountUrl: null, rules: [], listingLimit: null, sectorRequired: false, steps: [], notes: [], panelStep: null });
     expect(portalConfirmationSettingsSchema.safeParse({ ...CONFIG, account_url: "http://imox.ro/cont" }).success).toBe(false);
     expect(portalConfirmationSettingsSchema.safeParse({ ...CONFIG, account_url: "" }).success).toBe(false);
     expect(portalConfirmationSettingsSchema.safeParse({ ...CONFIG, listing_limit: 0 }).success).toBe(false);

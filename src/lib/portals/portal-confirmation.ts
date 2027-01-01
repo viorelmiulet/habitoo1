@@ -10,6 +10,15 @@ export const PORTAL_ACTIVATION_MODES = ["approval", "portal_confirmation"] as co
 export type DynamicActivationMode = (typeof PORTAL_ACTIVATION_MODES)[number];
 
 const rule = z.string().trim().max(400);
+/** IM1: câți pași de activare și câte rânduri „Bine de știut” poate avea un portal. */
+export const ACTIVATION_STEPS_MAX = 6;
+export const ACTIVATION_NOTES_MAX = 4;
+export const ACTIVATION_STEPS_TOO_MANY = `Scrie cel mult ${ACTIVATION_STEPS_MAX} pași de activare, unul pe rând.`;
+export const ACTIVATION_NOTES_TOO_MANY = `Scrie cel mult ${ACTIVATION_NOTES_MAX} rânduri la „Bine de știut”, unul pe rând.`;
+export const PANEL_STEP_OUT_OF_RANGE = "Pasul arătat în panoul agenției trebuie să fie unul dintre pașii scriși.";
+/** Textul dintr-o casetă cu un rând pe linie: fără spații la capete și fără rânduri goale. */
+export const cleanLines = (lines: readonly string[]): string[] => lines.map((line) => line.trim()).filter(Boolean);
+const line = z.string().trim().min(1).max(400);
 /** Forma salvată în `dynamic_feed_portals.activation_config`. */
 export const portalConfirmationSettingsSchema = z.object({
   account_url: z.string().trim().url("Linkul de creare a contului nu este valid.").max(500)
@@ -17,10 +26,17 @@ export const portalConfirmationSettingsSchema = z.object({
   rule_cost: rule, rule_limit: rule, rule_photos: rule, rule_bucharest: rule,
   listing_limit: z.number().int().min(1).max(100_000).nullable(),
   sector_required: z.boolean(),
-});
+  /** IM1: pașii de pe pagina publică („Cum activezi”), în ordine; gol = textul generat. */
+  activation_steps: z.array(line).max(ACTIVATION_STEPS_MAX, ACTIVATION_STEPS_TOO_MANY).default([]),
+  /** IM1: rânduri adăugate la „Bine de știut”. */
+  activation_notes: z.array(line).max(ACTIVATION_NOTES_MAX, ACTIVATION_NOTES_TOO_MANY).default([]),
+  /** IM1: al câtelea pas apare și în panoul agenției (de la 1); `null` = niciunul. */
+  panel_step: z.number().int().min(1).max(ACTIVATION_STEPS_MAX).nullable().default(null),
+}).refine((v) => v.panel_step === null || v.panel_step <= v.activation_steps.length, PANEL_STEP_OUT_OF_RANGE);
 export type PortalConfirmationSettings = z.infer<typeof portalConfirmationSettingsSchema>;
 export const EMPTY_CONFIRMATION_SETTINGS: PortalConfirmationSettings = {
   account_url: "", rule_cost: "", rule_limit: "", rule_photos: "", rule_bucharest: "", listing_limit: null, sector_required: false,
+  activation_steps: [], activation_notes: [], panel_step: null,
 };
 
 /** Valorile salvate sunt JSON liber: orice câmp greșit se citește ca gol. */
@@ -28,7 +44,13 @@ export function readConfirmationSettings(raw: unknown): PortalConfirmationSettin
   const v = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const text = (key: string) => (typeof v[key] === "string" ? (v[key] as string).trim().slice(0, 500) : "");
   const limit = v["listing_limit"];
+  const lines = (key: string, max: number) =>
+    (Array.isArray(v[key]) ? cleanLines((v[key] as unknown[]).filter((item): item is string => typeof item === "string")) : []).map((item) => item.slice(0, 400)).slice(0, max);
+  const steps = lines("activation_steps", ACTIVATION_STEPS_MAX);
+  const panelStep = v["panel_step"];
   return {
+    activation_steps: steps, activation_notes: lines("activation_notes", ACTIVATION_NOTES_MAX),
+    panel_step: typeof panelStep === "number" && Number.isInteger(panelStep) && panelStep >= 1 && panelStep <= steps.length ? panelStep : null,
     account_url: text("account_url"), rule_cost: text("rule_cost"), rule_limit: text("rule_limit"), rule_photos: text("rule_photos"), rule_bucharest: text("rule_bucharest"),
     listing_limit: typeof limit === "number" && Number.isInteger(limit) && limit >= 1 ? limit : null,
     sector_required: v["sector_required"] === true,
@@ -41,6 +63,12 @@ export type PortalConfirmationConfig = {
   rules: { label: string; text: string }[];
   listingLimit: number | null;
   sectorRequired: boolean;
+  /** IM1: pașii de activare ai paginii publice; gol = textul generat. */
+  steps: string[];
+  /** IM1: rânduri în plus la „Bine de știut”. */
+  notes: string[];
+  /** IM1: pasul arătat și în panoul agenției. */
+  panelStep: string | null;
 };
 export function confirmationConfig(raw: unknown): PortalConfirmationConfig {
   const s = readConfirmationSettings(raw);
@@ -50,6 +78,9 @@ export function confirmationConfig(raw: unknown): PortalConfirmationConfig {
       .filter(([, text]) => text).map(([label, text]) => ({ label, text })),
     listingLimit: s.listing_limit,
     sectorRequired: s.sector_required,
+    steps: s.activation_steps,
+    notes: s.activation_notes,
+    panelStep: s.panel_step ? s.activation_steps[s.panel_step - 1] ?? null : null,
   };
 }
 
@@ -115,6 +146,8 @@ export type PortalConfirmationPanelData = {
   requestedAt: string | null;
   rejectionReason: string | null;
   listingLimit: number | null;
+  /** IM1: pasul făcut în contul portalului, din setările lui; `null` când portalul nu are unul. */
+  portalStep: string | null;
 };
 
 export type PortalConfirmationStats = {

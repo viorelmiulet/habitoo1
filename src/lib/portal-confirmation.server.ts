@@ -168,6 +168,7 @@ export async function loadPortalConfirmationPanel(organizationId: string, portal
     requestedAt: state === "pending" && latest ? confirmationMoment(latest.requested_at) : null,
     rejectionReason: state === "rejected" ? (latest?.rejection_reason?.trim() || null) : null,
     listingLimit: portal.config.listingLimit,
+    portalStep: portal.config.panelStep,
   };
 }
 

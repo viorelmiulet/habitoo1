@@ -59,6 +59,11 @@ function CompanyDataLink({ children, className }: { children: React.ReactNode; c
   return <Link to="/app/settings" search={{ tab: "agency" }} className={className}>{children}</Link>;
 }
 
+/** IM1: pasul făcut în contul portalului, luat din setările lui; lipsește la portalurile fără un asemenea pas. */
+function PortalStep({ text }: { text: string | null }) {
+  return text ? <p className="mt-2 text-sm leading-relaxed text-foreground" data-confirmation-portal-step>{text}</p> : null;
+}
+
 function RequestForm({ data, busy, onRequest, initialConsent }: { data: PortalConfirmationPanelData; busy: boolean; onRequest: () => void; initialConsent: boolean }) {
   const [consent, setConsent] = useState(initialConsent);
   const consentId = `portal-consent-${data.portalId}`;
@@ -67,6 +72,7 @@ function RequestForm({ data, busy, onRequest, initialConsent }: { data: PortalCo
       <div className={BOX}>
         <h3 className={BOX_TITLE}>Ai nevoie de un cont verificat pe {data.name}</h3>
         <p className={BOX_TEXT}>Îți faci contul acolo, accepți Termenii lor și ceri verificarea firmei. Folosește același CUI ca în Habitoo.</p>
+        <PortalStep text={data.portalStep} />
         <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           {data.accountUrl ? <ExternalButton href={data.accountUrl}>Creează cont pe {data.name}</ExternalButton> : null}
           <p className="text-sm text-muted-foreground" data-confirmation-cui>
@@ -135,6 +141,7 @@ function ActiveBody({ data, stats, busy, onDeactivate, onRetryStats, initialOpen
       <div className={BOX}>
         <h3 className={BOX_TITLE}>Poți publica pe {data.name}</h3>
         <p className={BOX_TEXT}>Alege anunțurile din fișa fiecărei proprietăți sau mai multe odată, din listă. Nimic nu pleacă singur.</p>
+        <PortalStep text={data.portalStep} />
         <Button asChild className="mt-4 h-11">
           <Link to="/app/properties">Alege anunțurile</Link>
         </Button>
@@ -217,6 +224,7 @@ export function PortalConfirmationView({ data, stats, busy = false, onRequest, o
           <div className={BOX}>
             <h3 className={BOX_TITLE}>Așteptăm confirmarea {data.name}</h3>
             <p className={BOX_TEXT}>Verifică firma după CUI și ne confirmă contul. Te anunțăm în Habitoo când portalul este activ. Până atunci nu se trimite niciun anunț.</p>
+            <PortalStep text={data.portalStep} />
           </div>
           <ol className="space-y-5">
             <Step done title="Cererea trimisă" detail={data.requestedAt ?? ""} />

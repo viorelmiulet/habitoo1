@@ -12,9 +12,10 @@ export function activationSteps(text: string): string[] {
  * portalului primește bifa „Publicat”. Serverul trimite starea finală; rulează o dată, doar din
  * CSS, stă pe loc în afara ecranului și la hover/focus și poate fi repornită.
  */
-export function PortalActivationDemo({ name, text, logo }: { name: string; text: string; logo: ReactNode }) {
+export function PortalActivationDemo({ name, text, steps: ownSteps, logo }: { name: string; text: string; steps?: readonly string[] | undefined; logo: ReactNode }) {
   const tour = useDemoTour(1);
-  const steps = activationSteps(text);
+  // Pașii scriși în setările portalului rămân întregi; altfel textul paginii, pe propoziții.
+  const steps = ownSteps?.length ? ownSteps : activationSteps(text);
   const published = steps.length * 3 + 3;
 
   return (
@@ -33,7 +34,7 @@ export function PortalActivationDemo({ name, text, logo }: { name: string; text:
         <Seq i={steps.length * 3 + 1} className="ds-card flex items-center gap-3 p-4" >
           <span className="shrink-0">{logo}</span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-navy">{name}</p>
+            <p className="text-sm font-semibold break-words text-navy">{name}</p>
             <p className="truncate text-xs ds-text-3">Apartament 2 camere, zonă centrală</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">

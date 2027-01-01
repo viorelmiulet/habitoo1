@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { PortalLogoStack } from "@/components/app/PortalLogo";
 import { PageCover } from "@/components/marketing/Cover";
 import { EndBand, Lines, MoreLinks, PageHero, Prose, PublicPage, Questions, Split, Steps } from "@/components/marketing/PageParts";
@@ -16,6 +17,13 @@ export function portalCover(page: IntegrationPage): PageCoverData {
     first: { title: page.name, note: group.title, rows: [group.first] },
     second: { rows: [group.second] },
   };
+}
+
+/** Sigla din exemplul „Cum activezi”: înaltă de 32 px, lată cât îi cere forma, cel mult 88 px (56 px pe telefon). */
+export const ACTIVATION_LOGO_IMAGE = "block h-8 w-auto max-w-[3.5rem] object-contain sm:max-w-[5.5rem]";
+/** Caseta crește cu sigla: niciodată mai îngustă decât sigla ei și niciodată strânsă de textul de lângă. */
+export function ActivationLogoPlate({ children }: { children: ReactNode }) {
+  return <span data-activation-logo className="ds-plate inline-flex h-10 min-w-10 shrink-0 items-center justify-center px-1.5 py-1">{children}</span>;
 }
 
 /** Pagina unui portal, după vederea `int` din `docs/model-site.html`. Tot ce ține de portal rămâne pe pagină. */
@@ -48,7 +56,7 @@ export function IntegrationPageView({ page, logoUrl, related }: { page: Integrat
       <Steps glyph={cover.glyph} items={page.dailyWork.map((text, index) => ({ title: titles[index] ?? `Pasul ${index + 1}`, text }))} />
       <Lines title="Ce poți face" items={page.canDo} />
       <Split title="Cum activezi">
-        <PortalActivationDemo name={page.name} text={page.activationText} logo={<span className="ds-plate inline-flex size-10 items-center justify-center p-1">{logo(32)}</span>} />
+        <PortalActivationDemo name={page.name} text={page.activationText} steps={page.activationSteps} logo={<ActivationLogoPlate>{logoUrl ? <img src={logoUrl} alt="" width={96} height={32} className={ACTIVATION_LOGO_IMAGE} /> : logo(32)}</ActivationLogoPlate>} />
       </Split>
       <Lines title="Bine de știut" items={page.notes} />
       {rest.length || page.website ? (

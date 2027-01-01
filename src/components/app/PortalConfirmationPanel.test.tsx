@@ -36,7 +36,7 @@ const config = confirmationConfig({
 const panel = (state: PortalConfirmationState, over: Partial<PortalConfirmationPanelData> = {}): PortalConfirmationPanelData => ({
   portalId: "imox", name: "imox.ro", state, accountUrl: config.accountUrl, rules: config.rules, consentText: confirmationConsentText("imox.ro"),
   cui: "RO00000000", requestedAt: state === "pending" ? "1 ianuarie 2027, 15:20" : null,
-  rejectionReason: state === "rejected" ? "CUI-ul din contul imox.ro nu este același cu cel din Habitoo." : null, listingLimit: 60, ...over,
+  rejectionReason: state === "rejected" ? "CUI-ul din contul imox.ro nu este același cu cel din Habitoo." : null, listingLimit: 60, portalStep: null, ...over,
 });
 
 let root: Root | null = null;
@@ -153,6 +153,32 @@ describe("PI2 — panoul agenției", () => {
     const el = show({ data: panel("pending", { name: "Alt Portal", consentText: confirmationConsentText("Alt Portal") }) });
     expect(text(el)).toContain("Așteptăm confirmarea Alt Portal");
     expect(text(el)).toContain("Alt Portal verifică firma");
+    expect(text(el)).not.toContain("imox");
+  });
+
+  // IM1 — pasul făcut în contul portalului vine din setările lui.
+  const STEP = "După verificare, alege „Habitoo” în contul imox.ro, la „Import anunțuri”.";
+  const withStep = confirmationConfig({ account_url: "https://imox.ro/cont", activation_steps: ["Agenția își face cont pe imox.ro și cere verificarea firmei.", STEP, "Administratorul activează imox.ro din Setări → Portaluri."], panel_step: 2 });
+  it.each(["inactive", "pending", "active"] as const)("IM1: pe starea %s apare pasul din setări, o singură dată", (state) => {
+    expect(withStep.panelStep).toBe(STEP);
+    const el = show({ data: panel(state, { portalStep: withStep.panelStep }), stats: { published: 0, limit: 60, missingSector: { count: 0, items: [] } } });
+    const steps = [...el.querySelectorAll("[data-confirmation-portal-step]")];
+    expect(steps.map(text)).toEqual([STEP]);
+  });
+  it("IM1: fără pas în setări panoul rămâne cel de până acum, iar „Refuzat” nu îl arată", () => {
+    for (const state of ["inactive", "pending", "active"] as const) {
+      const el = show({ data: panel(state) });
+      expect(el.querySelector("[data-confirmation-portal-step]")).toBeNull();
+      expect(text(el)).not.toContain("Import anunțuri");
+      act(() => root?.unmount()); host?.remove();
+    }
+    const refused = show({ data: panel("rejected", { portalStep: STEP }) });
+    expect(refused.querySelector("[data-confirmation-portal-step]")).toBeNull();
+  });
+  it("IM1: pasul este al portalului din setări, nu un text scris în cod", () => {
+    const other = "După verificare, alege „Habitoo” în contul Alt Portal.";
+    const el = show({ data: panel("active", { name: "Alt Portal", portalStep: other }) });
+    expect(text(el.querySelector("[data-confirmation-portal-step]")!)).toBe(other);
     expect(text(el)).not.toContain("imox");
   });
 });

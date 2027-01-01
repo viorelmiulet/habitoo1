@@ -608,6 +608,8 @@ export type IntegrationPage = Content & {
   dailyWork: string[];
   whyHabitoo: string;
   activationText: string;
+  /** IM1: pașii scriși în setările portalului, în ordine; lipsă = propozițiile din `activationText`. */
+  activationSteps?: string[];
   related: { slug: string; name: string }[];
   title: string;
 };
@@ -806,9 +808,11 @@ export function buildDynamicIntegrationPage(def: PortalDefinition): IntegrationP
     : [`Alegi din Habitoo ce oferte apar pe ${name}; portalul le preia singur.`, "Modificările din Habitoo ajung pe portal automat, la următoarea preluare.", "Dacă debifezi oferta, aceasta iese de pe portal la următoarea preluare."];
   const dailyWork = ["Introduci proprietatea o singură dată în Habitoo: datele, pozele, descrierea și agentul responsabil.",
     api ? `După activare, ${name} preia anunțurile și actualizările lor, iar starea publicării apare în Habitoo.` : `În fila Publicare a proprietății bifezi ${name}, iar portalul preia oferta și modificările ei.`];
-  const activation = `Administratorul agenției activează ${name} din Setări → Portaluri.`;
+  // IM1: pașii și notele din setările portalului; fără ele, textele generate rămân cele de până acum.
+  const steps = def.confirmation?.steps ?? [];
+  const activation = steps.length ? steps.join(" ") : `Administratorul agenției activează ${name} din Setări → Portaluri.`;
   const faq = [
-    { q: `Cum activez ${name}?`, a: `${activation} După activare, ${api ? "portalul preia anunțurile agenției" : "alegi ofertele prin bifarea portalului în fișa proprietății"}.` },
+    { q: `Cum activez ${name}?`, a: steps.length ? activation : `${activation} După activare, ${api ? "portalul preia anunțurile agenției" : "alegi ofertele prin bifarea portalului în fișa proprietății"}.` },
     { q: `Cum ajung modificările pe ${name}?`, a: api ? "Actualizările anunțurilor ajung automat pe portal, fără să le trimiți separat." : "Modificările din Habitoo ajung pe portal automat, la următoarea preluare." },
     api ? { q: "Cum aflu dacă anunțul a fost publicat?", a: `${name} raportează înapoi starea: publicat, cu linkul anunțului, sau respins, cu motivul. Le vezi în Habitoo.` }
         : { q: `Cum scot un anunț de pe ${name}?`, a: "Debifezi portalul pentru oferta respectivă în Habitoo, iar oferta iese de pe portal la următoarea preluare." },
@@ -818,10 +822,10 @@ export function buildDynamicIntegrationPage(def: PortalDefinition): IntegrationP
     ? `Integrare Habitoo CRM cu ${name}: portalul preia anunțurile agențiilor care îl activează, primește actualizările și raportează starea publicării.`
     : `Integrare Habitoo CRM cu ${name}: portalul preia automat ofertele selectate de agenție, cu modificările lor.`).slice(0, 300);
   return {
-    slug: def.id, name, description, intro, notes: [api ? "Agenția decide activarea; fără activare, portalul nu preia anunțuri." : "Portalul preia doar ofertele selectate pentru el, nu toate proprietățile agenției."],
+    slug: def.id, name, description, intro, notes: [api ? "Agenția decide activarea; fără activare, portalul nu preia anunțuri." : "Portalul preia doar ofertele selectate pentru el, nu toate proprietățile agenției.", ...(def.confirmation?.notes ?? [])],
     faq, website, portalId: def.id,
     definition: { ...def, logo_url: undefined, receives_leads: false, capabilities: ["feed_pull", "update_listing", "withdraw_listing"], withdraws_via_feed: true },
-    canDo, dailyWork, whyHabitoo: whyHabitoo(name), activationText: activation,
+    canDo, dailyWork, whyHabitoo: whyHabitoo(name), activationText: activation, ...(steps.length ? { activationSteps: steps } : {}),
     related: BASE.slice(0, 3).map((r) => ({ slug: r.c.slug, name: r.c.name })),
     title: `Integrare ${name} cu CRM imobiliar | Habitoo`,
   };
