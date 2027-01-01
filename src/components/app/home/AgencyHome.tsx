@@ -6,9 +6,10 @@ import { useServerFn } from "@tanstack/react-start";
 import type { NavGroup } from "@/components/app/AppSidebar";
 import { openAssistant, useAssistantAvailable } from "@/components/app/ai-bubble/assistant-store";
 import { useAgencyLeadsView } from "@/hooks/use-agency-leads-view";
-import { AGENCY_CHART_TITLE, CHART_DAYS, chartBars, dayBounds, habiHint, homeSubLine, nextViewing, quickItems, waitingItems, type HomeFrameData, type QuickItem, type WaitingKey } from "@/lib/home-frame";
+import { CHART_DAYS, dayBounds, habiHint, homeSubLine, nextViewing, quickItems, waitingItems, type HomeFrameData, type QuickItem, type WaitingKey } from "@/lib/home-frame";
 import { getHomeFrame } from "@/lib/home-frame.functions";
-import { DayProgram, Figures, HabiHint, HomeLayout, IconList, NextViewing, QuickGrid, WeekChart, type FigureView, type ListRow, type PartState, type Target } from "./HomeBoard";
+import { DailyNoteCard } from "@/components/app/dashboard/DailyNoteCard";
+import { DayProgram, Figures, HabiHint, HomeLayout, IconList, NextViewing, QuickGrid, type FigureView, type ListRow, type PartState, type Target } from "./HomeBoard";
 
 const NOTIFICATION_SETTINGS: QuickItem = { key: "/app/notifications", label: "Setări notificări", glyph: "bel", to: "/app/notifications" };
 const WAITING_TARGET: Record<WaitingKey, Target> = {
@@ -35,7 +36,6 @@ export function AgencyHomeView({
   failed,
   onRetry,
   now,
-  days,
   habi,
   onHabi,
   live,
@@ -89,12 +89,8 @@ export function AgencyHomeView({
             onRetry={onRetry}
           />
           <DayProgram items={data?.agenda} state={partState(loading, failed, data?.agenda)} onRetry={onRetry} open={CALENDAR} add={SCHEDULE} />
-          <WeekChart
-            title={AGENCY_CHART_TITLE}
-            bars={data?.leadsPerDay ? chartBars(data.leadsPerDay, days.slice(0, CHART_DAYS)) : undefined}
-            state={partState(loading, failed, data?.leadsPerDay)}
-            onRetry={onRetry}
-          />
+          {/* AC1: „Notița zilei” stă în locul fostului grafic cu lead-uri, la administrator și la agent. */}
+          <DailyNoteCard frame />
         </>
       }
     />

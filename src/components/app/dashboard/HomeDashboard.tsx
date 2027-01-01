@@ -29,7 +29,6 @@ import { formatMoney, relativeDays } from "@/lib/format";
 import { leadStageLabels, propertyStatusLabels, propertyStatusTone } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { CountUp, DrawLine, Stagger, rowIn } from "@/components/motion";
-import { DailyNoteCard } from "./DailyNoteCard";
 import { ExtensionPromoCard } from "./ExtensionPromoCard";
 import { WhatsappConnectPrompt } from "./WhatsappConnectPrompt";
 import { MobileAppPromoCard } from "./MobileAppPromoCard";
@@ -258,10 +257,8 @@ export function HomeDashboard({ organizationId }: { organizationId?: string | nu
             </Stagger>
           </section>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <HabitooNewsCard className={cn(CARD, "min-w-0")} />
-            <DailyNoteCard className={cn(CARD, "min-w-0")} />
-          </div>
+          {/* AC1: „Notița zilei” a urcat în locul graficului; până la AC3 noutățile țin tot rândul. */}
+          <HabitooNewsCard className={cn(CARD, "min-w-0")} />
           {/* 5. Ultimele proprietăți și cereri */}
           <div className="grid gap-4 lg:grid-cols-2">
             <section className={cn(CARD, "min-w-0")}>

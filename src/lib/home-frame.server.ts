@@ -37,13 +37,9 @@ export async function readHomeFrame(supabase: Db, input: HomeFrameInput): Promis
   const weekEnd = new Date(Date.parse(dayStart) + 8 * 86_400_000).toISOString();
   const ownLeads = input.ownLeads || input.mine;
 
-  const leads = () => {
-    const query = supabase.from("leads").select("id", { count: "exact", head: true }).eq("organization_id", org).is("deleted_at", null);
-    return ownLeads ? query.or(own) : query;
-  };
   const activities = <T extends { or: (filter: string) => T }>(query: T): T => (input.mine ? query.or(own) : query);
 
-  const [newLeads, viewingsToday, contracts, matches, noDescription, viewings, agenda, leadsPerDay] = await Promise.all([
+  const [newLeads, viewingsToday, contracts, matches, noDescription, viewings, agenda] = await Promise.all([
     part(async () => {
       const base = supabase.from("leads").select("created_at", { count: "exact" }).eq("organization_id", org).is("deleted_at", null).eq("stage", "new");
       const { data: rows, count, error } = await (ownLeads ? base.or(own) : base).order("created_at", { ascending: true }).order("id", { ascending: true }).limit(1);
@@ -101,11 +97,6 @@ export async function readHomeFrame(supabase: Db, input: HomeFrameInput): Promis
       if (error) throw error;
       return (rows ?? []).map((row) => ({ id: row.id, at: new Date(row.starts_at).toISOString(), title: row.title, note: row.description?.trim() || null }));
     }),
-    part(async () => {
-      const counts = await Promise.all(days.slice(0, CHART_DAYS).map((from, i) => countOrNothing(() => leads().gte("created_at", from).lt("created_at", days[i + 1]!))));
-      if (counts.some((count) => count === undefined)) throw new Error("chart");
-      return counts as number[];
-    }),
   ]);
 
   const out: HomeFrameData = {};
@@ -119,7 +110,6 @@ export async function readHomeFrame(supabase: Db, input: HomeFrameInput): Promis
   if (noDescription !== undefined) out.noDescription = noDescription;
   if (viewings) out.viewings = viewings;
   if (agenda) out.agenda = agenda;
-  if (leadsPerDay) out.leadsPerDay = leadsPerDay;
   return out;
 }
 

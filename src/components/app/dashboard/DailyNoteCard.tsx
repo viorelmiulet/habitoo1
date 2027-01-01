@@ -1,5 +1,9 @@
-/** „Notița zilei”: notiță personală (RLS: doar proprietarul), salvare automată. */
-import { useEffect, useRef, useState } from "react";
+/**
+ * „Notița zilei”: notiță personală (RLS: doar proprietarul), salvare automată.
+ * Cu `frame` stă în coloana din dreapta a paginii Acasă, în locul fostului grafic cu lead-uri (AC1): aceeași
+ * înălțime fixă (`.hb-nt`, cât `.hb-ch`), iar textul lung se derulează în interior.
+ */
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { NotebookPen } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -14,6 +18,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 
 const MAX = 2000;
 const NOTE_PROMPTS = [
@@ -35,7 +40,7 @@ export function notePromptFor(date: Date) {
 }
 type Status = "idle" | "saving" | "saved" | "error";
 
-export function DailyNoteCard({ className }: { className?: string }) {
+export function DailyNoteCard({ className, frame = false }: { className?: string; frame?: boolean }) {
   const [userId, setUserId] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [loaded, setLoaded] = useState(false);
@@ -92,19 +97,31 @@ export function DailyNoteCard({ className }: { className?: string }) {
   const empty = text.trim() === "";
   const showEditor = editing || !empty;
 
+  const statusLine = (
+    <span className="shrink-0 text-xs text-muted-foreground" aria-live="polite">
+      {status === "saving" ? "Se salvează…" : status === "saved" ? "Salvat" : status === "error" ? "Nu s-a salvat" : ""}
+    </span>
+  );
+
   return (
-    <section className={className}>
-      <div className="mb-4 flex min-w-0 items-center justify-between gap-3">
-        <h2 className="flex min-w-0 items-center gap-2 text-base font-semibold">
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-gold-tint text-gold-dark">
-            <NotebookPen className="size-4" aria-hidden />
-          </span>
-          <span className="truncate">Notița zilei</span>
-        </h2>
-        <span className="text-xs text-muted-foreground" aria-live="polite">
-          {status === "saving" ? "Se salvează…" : status === "saved" ? "Salvat" : status === "error" ? "Nu s-a salvat" : ""}
-        </span>
-      </div>
+    <section className={frame ? cn("hb-card hb-box", className) : className} {...(frame ? { style: { "--i": 7 } as CSSProperties, "data-testid": "home-note" } : {})}>
+      {frame ? (
+        <div className="flex min-w-0 items-baseline justify-between gap-3">
+          <h2 className="hb-h2 min-w-0 truncate">Notița zilei</h2>
+          {statusLine}
+        </div>
+      ) : (
+        <div className="mb-4 flex min-w-0 items-center justify-between gap-3">
+          <h2 className="flex min-w-0 items-center gap-2 text-base font-semibold">
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-gold-tint text-gold-dark">
+              <NotebookPen className="size-4" aria-hidden />
+            </span>
+            <span className="truncate">Notița zilei</span>
+          </h2>
+          {statusLine}
+        </div>
+      )}
+      <div className={frame ? "hb-nt" : undefined} data-note-body>
       {!loaded ? null : showEditor ? (
         <>
           <Textarea
@@ -119,9 +136,9 @@ export function DailyNoteCard({ className }: { className?: string }) {
             autoFocus={editing && empty}
             placeholder={notePromptFor(new Date())}
             aria-label="Notița zilei"
-            className="resize-none"
+            className={frame ? "min-h-0 flex-1 resize-none overflow-y-auto" : "resize-none"}
           />
-          <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
+          <div className="mt-2 flex shrink-0 items-center justify-between text-xs text-muted-foreground">
             <span>
               {text.length} / {MAX}
             </span>
@@ -145,7 +162,7 @@ export function DailyNoteCard({ className }: { className?: string }) {
           </div>
         </>
       ) : (
-        <div className="flex flex-col items-center py-4 text-center">
+        <div className={cn("flex flex-col items-center text-center", frame ? "my-auto max-h-full overflow-y-auto" : "py-4")}>
           <span className="grid size-11 place-items-center rounded-full bg-muted text-muted-foreground">
             <NotebookPen className="size-5" aria-hidden />
           </span>
@@ -156,6 +173,7 @@ export function DailyNoteCard({ className }: { className?: string }) {
           </button>
         </div>
       )}
+      </div>
     </section>
   );
 }

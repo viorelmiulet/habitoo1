@@ -57,7 +57,10 @@ describe("WB2 — citirile agenției pe roluri", () => {
   it("administratorul vede toată agenția: nicio citire nu e restrânsă la un agent", async () => {
     const { db, calls } = fakeDb(agencyAnswer);
     const out = await readHomeFrame(db, { userId: "admin-1", org: "o1", days: DAYS, ownLeads: false, mine: false });
-    expect(out).toMatchObject({ leads: 4, viewingsToday: 2, contracts: 1, matches: 7, noDescription: 2, leadsPerDay: [3, 3, 3, 3, 3, 3, 3] });
+    expect(out).toMatchObject({ leads: 4, viewingsToday: 2, contracts: 1, matches: 7, noDescription: 2 });
+    // AC1: graficul cu lead-uri a dispărut de pe Acasă, împreună cu citirea lui.
+    expect("leadsPerDay" in out).toBe(false);
+    expect(calls.filter((call) => call.table === "leads" && has(call, "eq", "organization_id", "o1"))).toHaveLength(1);
     expect(calls.some((call) => call.steps.some((step) => step[0] === "or" && String(step[1]).includes("assigned_to")))).toBe(false);
     expect(calls.some((call) => has(call, "eq", "assigned_to", "admin-1"))).toBe(false);
     expect(out.viewings?.[0]).toMatchObject({ propertyTitle: "Apartament inventat", zone: "Zona Test", address: "Strada Exemplu 1, Orașul Test", person: "Client Fictiv", phone: "0700 000 000" });
@@ -95,7 +98,7 @@ describe("WB2 — citirile agenției pe roluri", () => {
   it("fără date: zero adevărat peste tot și liste goale", async () => {
     const { db } = fakeDb((call) => (isHead(call) || has(call, "eq", "stage", "new") ? { data: [], count: 0 } : { data: [] }));
     const out = await readHomeFrame(db, { userId: "admin-1", org: "o1", days: DAYS, ownLeads: false, mine: false });
-    expect(out).toEqual({ leads: 0, oldestNewLeadAt: null, viewingsToday: 0, contracts: 0, matches: 0, noDescription: 0, viewings: [], agenda: [], leadsPerDay: [0, 0, 0, 0, 0, 0, 0] });
+    expect(out).toEqual({ leads: 0, oldestNewLeadAt: null, viewingsToday: 0, contracts: 0, matches: 0, noDescription: 0, viewings: [], agenda: [] });
   });
 });
 

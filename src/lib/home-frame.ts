@@ -88,8 +88,6 @@ export type HomeFrameData = {
   viewings?: HomeViewing[];
   /** Activitățile de azi, în ordine. */
   agenda?: HomeAgendaItem[];
-  /** Lead-uri primite pe zi, pentru marginile cerute. */
-  leadsPerDay?: number[];
 };
 
 /** Următoarea vizionare nefăcută, de azi sau de mai târziu (regula ecranului „Astăzi” de pe telefon). */
@@ -251,4 +249,3 @@ export function lastSignInsPerDay(lastByAgency: Iterable<string | null | undefin
 
 export const PLATFORM_CHART_TITLE = "Ultima intrare în cont, pe zile";
 export const PLATFORM_CHART_NOTE = "Agenții, după ziua ultimei intrări a unui utilizator al lor.";
-export const AGENCY_CHART_TITLE = "Lead-uri în ultimele 7 zile";

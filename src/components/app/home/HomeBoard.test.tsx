@@ -23,6 +23,13 @@ vi.mock("@tanstack/react-router", async () => {
 vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({ data: undefined, isPending: true, isError: false, refetch: vi.fn() }) }));
 vi.mock("@tanstack/react-start", async (importOriginal) => ({ ...(await importOriginal<typeof import("@tanstack/react-start")>()), useServerFn: () => vi.fn() }));
 vi.mock("@/lib/home-frame.functions", () => ({ getHomeFrame: {}, getPlatformHome: {} }));
+// „Notița zilei” citește notița utilizatorului; aici primește una inventată, fără rețea.
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: {
+    auth: { getUser: async () => ({ data: { user: { id: "u-inventat" } } }) },
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { content: "Notiță inventată" } }) }) }), upsert: async () => ({ error: null }) }),
+  },
+}));
 vi.mock("@/hooks/use-agency-leads-view", () => ({ useAgencyLeadsView: () => ({ canToggle: false, showAgency: false, setShowAgency: vi.fn(), ownUserId: null }) }));
 
 import { agencyNavFor, superadminNav } from "@/components/app/AppSidebar";
@@ -38,9 +45,8 @@ const FULL: HomeFrameData = {
   leads: 4, oldestNewLeadAt: at(13, 40), viewingsToday: 2, contracts: 1, matches: 7, noDescription: 2,
   viewings: [{ id: "v1", at: at(16, 30), title: "Vizionare inventată", done: false, propertyId: "p1", propertyTitle: "apartament inventat", zone: "Zona Test", address: "Strada Exemplu 1", person: "Client Fictiv", phone: "0700 000 000" }],
   agenda: [{ id: "a1", at: at(16, 30), title: "Vizionare, Zona Test", note: "cu Client Fictiv" }],
-  leadsPerDay: [5, 8, 6, 11, 9, 4, 3],
-};
-const EMPTY: HomeFrameData = { leads: 0, oldestNewLeadAt: null, viewingsToday: 0, contracts: 0, matches: 0, noDescription: 0, viewings: [], agenda: [], leadsPerDay: [0, 0, 0, 0, 0, 0, 0] };
+  };
+const EMPTY: HomeFrameData = { leads: 0, oldestNewLeadAt: null, viewingsToday: 0, contracts: 0, matches: 0, noDescription: 0, viewings: [], agenda: [] };
 
 let root: ReturnType<typeof createRoot> | null = null;
 function render(node: React.ReactNode) {
@@ -107,15 +113,30 @@ describe("WB2 — Acasă, agenție", () => {
     for (const tile of document.querySelectorAll("[data-quick]")) expect(tile.querySelectorAll(".hb-ic svg")).toHaveLength(1);
   });
 
-  it("„Te așteaptă”, programul și graficul arată datele primite; graficul are valorile scrise și descriere", () => {
+  it("„Te așteaptă” și programul arată datele primite", () => {
     agency();
     expect([...document.querySelectorAll('[data-testid="home-waiting"] [data-row]')].map((row) => [row.getAttribute("data-row"), row.getAttribute("href")])).toEqual([["leads", "/app/leads?stage=new"], ["contracts", "/app/contracts"], ["matches", "/app/potriviri-noi"], ["descriptions", "/app/properties"]]);
     expect(text("home-program")).toContain("16:30");
     expect(text("home-program")).toContain("Vizionare, Zona Test");
-    const chart = document.querySelector('[data-testid="home-chart"] [role="img"]')!;
-    expect(chart.getAttribute("aria-label")).toMatch(/^Lead-uri în ultimele 7 zile: .* 3\.$/);
-    expect([...chart.querySelectorAll("b")].map((b) => b.textContent)).toEqual(["5", "8", "6", "11", "9", "4", "3"]);
-    expect(chart.querySelectorAll("i")).toHaveLength(7);
+  });
+
+  it("AC1: „Notița zilei” stă în locul graficului cu lead-uri, la administrator și la agent; graficul nu mai apare", async () => {
+    for (const groups of [agencyNavFor(true), agencyNavFor(false)]) {
+      agency({ groups });
+      await act(async () => { await new Promise((done) => setTimeout(done, 0)); });
+      // Coloana din dreapta: „Te așteaptă”, „Programul de azi”, apoi notița, pe locul fostului grafic.
+      const right = document.querySelectorAll(".hb-cols > .hb-col")[1]!;
+      expect([...right.children].map((child) => child.getAttribute("data-testid"))).toEqual(["home-waiting", "home-program", "home-note"]);
+      const note = right.querySelector<HTMLElement>('[data-testid="home-note"]')!;
+      expect(note.className).toBe("hb-card hb-box");
+      expect(note.style.getPropertyValue("--i")).toBe("7");
+      expect(note.querySelector("h2.hb-h2")?.textContent).toBe("Notița zilei");
+      expect(note.querySelector("textarea")?.value).toBe("Notiță inventată");
+      expect(document.querySelector('[data-testid="home-chart"]')).toBeNull();
+      expect(document.querySelector(".hb-ch")).toBeNull();
+      expect(document.body.textContent).not.toContain("Lead-uri în ultimele 7 zile");
+      expect(document.querySelectorAll('[data-testid="home-note"]')).toHaveLength(1);
+    }
   });
 
   it("fără date: zero adevărat, card care oferă programarea unei vizionări și liste goale, fără „Reîncearcă”", () => {
@@ -131,24 +152,22 @@ describe("WB2 — Acasă, agenție", () => {
   });
 
   it("eroare la un card: „–” și „Reîncearcă” doar acolo, restul rămâne, nicio cifră falsă de zero", () => {
-    const { contracts: _contracts, leadsPerDay: _chart, ...rest } = FULL;
+    const { contracts: _contracts, ...rest } = FULL;
     agency({ data: rest });
     expect(figures()).toEqual({ leads: "4", viewings: "2", contracts: "–", matches: "7" });
     expect(card("contracts").tagName).toBe("DIV");
     expect(card("leads").tagName).toBe("A");
     const buttons = [...document.querySelectorAll<HTMLButtonElement>("button.hb-retry")];
-    expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual(["Reîncearcă: de semnat", "Reîncearcă: Lead-uri în ultimele 7 zile"]);
+    expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual(["Reîncearcă: de semnat"]);
     act(() => buttons[0]?.click());
     expect(retry).toHaveBeenCalledTimes(1);
-    expect(text("home-chart")).toContain("Graficul nu a putut fi încărcat.");
-    expect(document.querySelector('[data-testid="home-chart"] [role="img"]')).toBeNull();
     expect(text("home-program")).toContain("Vizionare, Zona Test");
   });
 
   it("cererea întreagă eșuată: toate cifrele „–”, fără zero, iar „Toate funcțiile” rămâne", () => {
     agency({ data: undefined, failed: true });
     expect(figures()).toEqual({ leads: "–", viewings: "–", contracts: "–", matches: "–" });
-    expect(document.querySelectorAll("button.hb-retry").length).toBeGreaterThanOrEqual(7);
+    expect(document.querySelectorAll("button.hb-retry").length).toBeGreaterThanOrEqual(6);
     expect(quick().length).toBeGreaterThan(10);
     agency({ data: undefined, loading: true });
     expect(figures()).toEqual({ leads: "–", viewings: "–", contracts: "–", matches: "–" });
@@ -191,6 +210,8 @@ describe("WB2 — mișcare", () => {
     agency();
     expect(["leads", "viewings", "contracts", "matches"].map((key) => card(key).style.getPropertyValue("--i"))).toEqual(["0", "1", "2", "3"]);
     expect([...document.querySelectorAll<HTMLElement>("[data-quick]")].slice(0, 3).map((tile) => tile.style.getPropertyValue("--i"))).toEqual(["0", "1", "2"]);
+    // Graficul a rămas numai pe Acasă platformă.
+    render(<PlatformHomeView groups={superadminNav} data={{ lastSignIns: [1, 2, 0, 3, 2, 0, 1] }} loading={false} failed={false} onRetry={retry} now={NOW} days={DAYS} />);
     expect([...document.querySelectorAll<HTMLElement>(".hb-ch i")].map((bar) => bar.style.getPropertyValue("--i"))).toEqual(["0", "1", "2", "3", "4", "5", "6"]);
     expect(css).toContain("animation: hb-in .5s cubic-bezier(.2, 1.1, .4, 1) both; animation-delay: calc(var(--i, 0) * 55ms);");
     expect(css).toContain("animation: hb-pin .5s cubic-bezier(.2, 1.5, .4, 1) both; animation-delay: calc(var(--i, 0) * 32ms + .15s);");
