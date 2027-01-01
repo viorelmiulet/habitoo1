@@ -100,7 +100,9 @@ export function supabaseSyncDeps(db: Admin): SupabaseSyncDeps {
       const { selectedPropertyIdsForPortal } = await import("@/lib/site-feed/selection.server");
       const { readCompleteRows } = await import("@/lib/site-feed/complete-read.server");
       const { FEED_PUBLIC_STATUSES, isPropertyFeedEligible } = await import("@/lib/site-feed/mapper");
+      const t0 = Date.now();
       const ids = await selectedPropertyIdsForPortal(org, portal);
+      const t1 = Date.now();
       const known = orgRows.get(org) ?? new Map<string, PropertyRow | null>(); orgRows.set(org, known);
       const photos = orgImages.get(org) ?? new Map<string, PropertyImageRow[]>(); orgImages.set(org, photos);
       const missing = [...new Set(ids.filter(id => !known.has(id)))];
@@ -125,7 +127,10 @@ export function supabaseSyncDeps(db: Admin): SupabaseSyncDeps {
         const group = ids.slice(i, i + 300).flatMap(id => { const row = known.get(id); return row ? [row] : []; });
         rows.push(...group.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
       }
+      const t2 = Date.now();
       const eligible = await hydratePropertyPortalTexts(db, org, portal, rows.filter(isPropertyFeedEligible));
+      // Large agencies only: sizes and durations of the three read stages (selection, rows and photos, portal texts).
+      if (ids.length >= 500) console.log("partner_api_sync_read", portal, ids.length, missing.length, t1 - t0, t2 - t1, Date.now() - t2);
       unitCache.set(`${portal}:${org}`, eligible);
       extrasCache.set(`${portal}:${org}`, Object.fromEntries(eligible.map(row => [row.id, mapListingExtras(row)])));
       return eligible.map(row => mapPartnerListing(row, photos.get(row.id) ?? []));
@@ -265,9 +270,15 @@ export async function runPartnerSync(mode: "queue" | "full", options: PartnerSyn
         for (const portal of portals) {
           if (done.has(portal)) continue;
           if (elapsed() >= budget) { cut = true; break; }
-          await renew();
+          // One call keeps the reservation and notes that this agency is in work: if the run is stopped abruptly
+          // here, the note stays and the agency goes last for ten minutes instead of blocking the others again.
+          const begun = await rpc("partner_api_sync_queue_begin", { _org: org, _holder: holder, _seconds: SYNC_LEASE_SECONDS });
+          if (begun.error || begun.data !== true) throw new LeaseLost();
+          const pairStarted = now();
           try {
             await syncPortalOrganization(portal, org, deps); pairs++;
+            // Slow pairs only, with the portal and the duration: no agency or listing data.
+            if (now() - pairStarted >= 1000) console.log("partner_api_sync_pair", portal, now() - pairStarted);
             const mark = await rpc("partner_api_sync_queue_mark", { _org: org, _portal: portal });
             if (mark.error) throw mark.error;
           } catch (error) {

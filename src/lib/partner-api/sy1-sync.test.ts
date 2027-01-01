@@ -15,7 +15,7 @@ const { runPartnerSync, supabaseSyncDeps, syncPortalOrganization, SYNC_BUDGET_MS
 
 const PORTALS = ["p1", "p2"];
 const MIGRATIONS = "drizzle/migrations";
-const migration = readFileSync(`${MIGRATIONS}/${readdirSync(MIGRATIONS).find(name => name.endsWith("_sy1_partner_sync_queue.sql"))!}`, "utf8");
+const migration = readdirSync(MIGRATIONS).filter(name => /_sy1_partner_sync_queue(_order)?\.sql$/.test(name)).sort().map(name => readFileSync(`${MIGRATIONS}/${name}`, "utf8")).join("\n");
 let pg: PGlite;
 type Event = { portal: string; type: string; id: string };
 type Row = Record<string, unknown>;
@@ -29,7 +29,7 @@ beforeAll(async () => {
     CREATE TABLE organizations(id uuid PRIMARY KEY, archived_at timestamptz);
     CREATE TABLE properties(id uuid PRIMARY KEY, organization_id uuid, title text);
     CREATE TABLE property_images(id uuid PRIMARY KEY, organization_id uuid);
-    CREATE TABLE portal_publications(id uuid PRIMARY KEY, organization_id uuid);
+    CREATE TABLE portal_publications(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), organization_id uuid, portal_key text, enabled boolean);
     CREATE TABLE portal_connections(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), organization_id uuid, portal text, activated boolean);
     CREATE TABLE profiles(id uuid PRIMARY KEY, organization_id uuid);
     CREATE TABLE user_roles(user_id uuid, role text);
@@ -39,7 +39,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await pg.exec(`DELETE FROM partner_api_sync_queue; DELETE FROM partner_api_sync_progress; DELETE FROM notifications; DELETE FROM user_roles;
-    DELETE FROM portal_connections; DELETE FROM organizations; DELETE FROM dynamic_feed_portals; DELETE FROM partner_api_agency_state; DELETE FROM properties;
+    DELETE FROM portal_connections; DELETE FROM portal_publications; DELETE FROM organizations; DELETE FROM dynamic_feed_portals; DELETE FROM partner_api_agency_state; DELETE FROM properties;
     UPDATE partner_api_sync_lease SET holder = NULL, expires_at = '-infinity';
     INSERT INTO dynamic_feed_portals VALUES ('p1', true, 'api'), ('p2', true, 'both'), ('vechi', false, 'api');`);
 });
@@ -54,7 +54,11 @@ async function world(agencies: { org: string; listings: number; photos?: number;
   });
   for (const a of agencies) {
     await pg.query("INSERT INTO organizations VALUES ($1, NULL)", [a.org]);
-    for (const portal of PORTALS) await pg.query("INSERT INTO portal_connections (organization_id, portal, activated) VALUES ($1, $2, true)", [a.org, portal]);
+    for (const portal of PORTALS) {
+      await pg.query("INSERT INTO portal_connections (organization_id, portal, activated) VALUES ($1, $2, true)", [a.org, portal]);
+      // Mărimea din coadă vine din bifele pentru portalurile conectate prin API.
+      await pg.query("INSERT INTO portal_publications (organization_id, portal_key, enabled) SELECT $1, $2, true FROM generate_series(1, $3::int)", [a.org, portal, a.listings]);
+    }
   }
   await pg.exec("DELETE FROM partner_api_sync_queue");
   const call = (name: string, cast: string) => async (args: Row) => scalar<unknown>(`SELECT public.${name}(${cast}) AS v`, Object.values(args).map(v => Array.isArray(v) ? list(v as string[]) : v));
@@ -66,6 +70,7 @@ async function world(agencies: { org: string; listings: number; photos?: number;
       partner_api_sync_lease_release: call("partner_api_sync_lease_release", "$1::uuid"),
       partner_api_sync_stale_alert: call("partner_api_sync_stale_alert", "$1::int"),
       partner_api_sync_queue_due: call("partner_api_sync_queue_due", "$1::int, $2::uuid[]"),
+      partner_api_sync_queue_begin: call("partner_api_sync_queue_begin", "$1::uuid, $2::uuid, $3::int"),
       partner_api_sync_queue_mark: call("partner_api_sync_queue_mark", "$1::uuid, $2::text"),
       partner_api_sync_queue_fail: call("partner_api_sync_queue_fail", "$1::uuid"),
       partner_api_sync_queue_finish: call("partner_api_sync_queue_finish", "$1::uuid, $2::text[], $3::boolean"),
@@ -160,7 +165,8 @@ describe("SY1 — nicio cerere pierdută", () => {
     const two = w.spied();
     expect(await runPartnerSync("queue", { deps: two.deps })).toMatchObject({ pairs: 3, failed: 0, finished: 2, left: 0, stopped: null });
     // Portalul deja procesat al agenției întrerupte nu se mai reia; celelalte două agenții nu s-au pierdut.
-    expect(two.pairs).toEqual([`p2:${short(2)}`, `p1:${short(3)}`, `p2:${short(3)}`]);
+    // Agenția în lucru la oprire trece la coadă, ca să nu le blocheze din nou pe celelalte.
+    expect(two.pairs).toEqual([`p1:${short(3)}`, `p2:${short(3)}`, `p2:${short(2)}`]);
     expect(await w.queue()).toEqual([]);
     const upserts = w.events.filter(e => e.type === "listing.upserted");
     expect(upserts).toHaveLength(2 * (3 + 4 + 5));
@@ -203,7 +209,7 @@ describe("SY1 — o agenție nu le blochează pe celelalte", () => {
       { fail: (table, filters) => broken && table === "properties" && filters["organization_id"] === ORG(1) && String(filters["publish_status"]) === "published" });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(await runPartnerSync("queue")).toMatchObject({ pairs: 4, failed: 2, finished: 2, stopped: null });
-    expect((await w.queue()).map(r => [r.organization_id, r.done, r.attempts])).toEqual([[ORG(1), [], 1]]);
+    expect((await w.queue()).map(r => [r.organization_id, r.done, r.attempts > 0])).toEqual([[ORG(1), [], true]]);
     expect(w.events.filter(e => e.type === "listing.upserted")).toHaveLength(2 * (3 + 4));
     // Jurnalul primește doar portalul și codul erorii.
     expect(warn.mock.calls.filter(c => c[0] === "partner_api_sync_pair_failed").every(c => c.length === 3 && !String(c[2]).includes(ORG(1)))).toBe(true);
@@ -224,8 +230,10 @@ describe("SY1 — o agenție nu le blochează pe celelalte", () => {
 
   it("agențiile mici trec primele, iar retragerea unui anunț ajunge ca listing.withdrawn cât agenția mare este în lucru", async () => {
     const w = await world([{ org: ORG(1), listings: 400, photos: 3, seed: 1 }, { org: ORG(2), listings: 3, seed: 2 }]);
-    expect(await runPartnerSync("queue")).toMatchObject({ finished: 2 });
-    await pg.query("UPDATE partner_api_sync_progress SET listings = CASE WHEN organization_id = $1 THEN 400 ELSE 3 END", [ORG(1)]);
+    // Chiar de la prima rulare, fără nicio sincronizare anterioară, agenția mică trece înaintea celei mari.
+    const first = w.spied();
+    expect(await runPartnerSync("queue", { deps: first.deps })).toMatchObject({ finished: 2 });
+    expect(first.pairs).toEqual([`p1:${short(2)}`, `p2:${short(2)}`, `p1:${short(1)}`, `p2:${short(1)}`]);
     const before = w.events.length;
     // Ambele agenții primesc o cerere; agentul debifează un anunț al agenției mici.
     await pg.query("SELECT partner_api_enqueue_sync($1::uuid[])", [list([ORG(1), ORG(2)])]);
@@ -376,7 +384,7 @@ describe("SY1 — coada, avertismentul și drepturile din migrare", () => {
 
   it("funcțiile și tabelul de progres sunt numai pentru server", async () => {
     for (const fn of ["partner_api_sync_queue_due(integer, uuid[])", "partner_api_sync_queue_peek(integer)", "partner_api_sync_queue_mark(uuid, text)", "partner_api_sync_queue_fail(uuid)",
-      "partner_api_sync_queue_finish(uuid, text[], boolean)", "partner_api_sync_lease_renew(uuid, integer)", "partner_api_sync_stale_alert(integer)", "partner_api_enqueue_sync(uuid[])"]) {
+      "partner_api_sync_queue_finish(uuid, text[], boolean)", "partner_api_sync_queue_begin(uuid, uuid, integer)", "partner_api_sync_lease_renew(uuid, integer)", "partner_api_sync_stale_alert(integer)", "partner_api_enqueue_sync(uuid[])"]) {
       for (const role of ["anon", "authenticated"]) expect(await scalar<boolean>(`SELECT has_function_privilege('${role}', 'public.${fn}', 'EXECUTE') AS v`)).toBe(false);
       expect(await scalar<boolean>(`SELECT has_function_privilege('service_role', 'public.${fn}', 'EXECUTE') AS v`)).toBe(true);
     }

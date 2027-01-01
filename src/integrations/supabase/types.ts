@@ -18540,6 +18540,10 @@ export type Database = {
         Args: { _holder: string; _seconds: number }
         Returns: boolean
       }
+      partner_api_sync_queue_begin: {
+        Args: { _holder: string; _org: string; _seconds: number }
+        Returns: boolean
+      }
       partner_api_sync_queue_due: {
         Args: { _every_seconds: number; _skip?: string[] }
         Returns: number

@@ -3431,6 +3431,13 @@
       "when": 1798808681499,
       "tag": "0489_sy1_partner_sync_queue",
       "breakpoints": true
+    },
+    {
+      "idx": 490,
+      "version": "7",
+      "when": 1798809765407,
+      "tag": "0490_sy1_partner_sync_queue_order",
+      "breakpoints": true
     }
   ]
 }
