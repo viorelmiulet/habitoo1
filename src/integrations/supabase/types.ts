@@ -5405,6 +5405,79 @@ export type Database = {
           },
         ]
       }
+      google_business_posts: {
+        Row: {
+          account_id: string
+          checked_at: string | null
+          created_at: string
+          cta: string
+          google_post_name: string | null
+          id: string
+          image_id: string | null
+          location_id: string
+          organization_id: string
+          posted_by: string | null
+          property_id: string
+          published_at: string | null
+          search_url: string | null
+          status: string
+          summary: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          checked_at?: string | null
+          created_at?: string
+          cta: string
+          google_post_name?: string | null
+          id?: string
+          image_id?: string | null
+          location_id: string
+          organization_id: string
+          posted_by?: string | null
+          property_id: string
+          published_at?: string | null
+          search_url?: string | null
+          status?: string
+          summary: string
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          checked_at?: string | null
+          created_at?: string
+          cta?: string
+          google_post_name?: string | null
+          id?: string
+          image_id?: string | null
+          location_id?: string
+          organization_id?: string
+          posted_by?: string | null
+          property_id?: string
+          published_at?: string | null
+          search_url?: string | null
+          status?: string
+          summary?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "google_business_posts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "google_business_posts_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: true
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       habitoo_news: {
         Row: {
           body: string

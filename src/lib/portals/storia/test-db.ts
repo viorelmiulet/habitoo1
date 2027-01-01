@@ -4,7 +4,7 @@ export type Row = Record<string, unknown>;
 
 /** Indexurile unice parțiale ale bazei reale: `ON CONFLICT` pe coloanele lor este refuzat (42P10). */
 /** Chei unice obișnuite. */
-const UNIQUE: Record<string, string[]> = { platform_settings: ["key"] };
+const UNIQUE: Record<string, string[]> = { platform_settings: ["key"], google_business_posts: ["property_id"] };
 const PARTIAL_UNIQUE: Record<string, string[]> = {
   portal_unmatched_messages: ["portal", "external_message_id"],
   portal_messages: ["portal", "organization_id", "external_message_id"],
@@ -28,7 +28,7 @@ export function fakeDb(seed: Record<string, Row[]>, broken: Record<string, Row> 
   };
   const from = (table: string) => {
     const filters: ((r: Row) => boolean)[] = [];
-    let op: "select" | "insert" | "update" | "upsert" = "select";
+    let op: "select" | "insert" | "update" | "upsert" | "delete" = "select";
     let payload: Row | null = null;
     let conflict: string | null = null;
     let lim = Infinity;
@@ -63,6 +63,10 @@ export function fakeDb(seed: Record<string, Row[]>, broken: Record<string, Row> 
         hit.forEach((r) => Object.assign(r, payload));
         return { data: hit, error: null };
       }
+      if (op === "delete") {
+        tables[table] = rows(table).filter((r) => !hit.includes(r));
+        return { data: hit, error: null };
+      }
       const sorted = orders.length
         ? [...hit].sort((x, y) => {
             for (const o of orders) {
@@ -79,6 +83,7 @@ export function fakeDb(seed: Record<string, Row[]>, broken: Record<string, Row> 
       insert: (r: Row) => ((op = "insert"), (payload = r), api),
       upsert: (r: Row, o?: { onConflict?: string }) => ((op = "upsert"), (payload = r), (conflict = o?.onConflict ?? null), api),
       update: (r: Row) => ((op = "update"), (payload = r), api),
+      delete: () => ((op = "delete"), api),
       eq: (k: string, v: unknown) => (filters.push((r) => get(r, k) === v), api),
       lt: (k: string, v: unknown) => (filters.push((r) => cmp(get(r, k), v) < 0), api),
       like: (k: string, p: string) => (filters.push((r) => like(r[k], p)), api),

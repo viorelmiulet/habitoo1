@@ -20,6 +20,8 @@ import { getPropertyPromotion } from "@/lib/property-promotion.functions";
 import { getMetaPostingContext } from "@/lib/meta/post.functions";
 import { MetaPostDialog } from "@/components/app/MetaPostDialog";
 import { InstagramPostDialog } from "@/components/app/InstagramPostDialog";
+import { GooglePostCard } from "@/components/app/GooglePostCard";
+import { buildGooglePostText } from "@/lib/google-business/google-post";
 import { IG_NO_ACCOUNT_MESSAGE } from "@/lib/meta/instagram-core";
 import { formatDateTime } from "@/lib/format";
 import { generateMarketing } from "@/lib/ai/agents/marketing/marketing.functions";
@@ -290,6 +292,14 @@ export function PropertyPromotionTab({
               {c.footer}
             </div>
           ))}
+          {/* GB2: cardul „Google” apare doar cu funcția pornită din SuperAdmin; altfel nu redă nimic. */}
+          <GooglePostCard
+            propertyId={propertyId}
+            agencyName={d.agencyName}
+            photos={d.photos.filter((p) => urls[p.id]).map((p) => ({ id: p.id, url: urls[p.id] as string, alt: p.alt }))}
+            defaultText={buildGooglePostText(d.post)}
+            aiEnabled={showAiRewrite(isEnabled)}
+          />
         </div>
       </section>
 
