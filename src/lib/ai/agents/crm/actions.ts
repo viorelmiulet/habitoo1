@@ -55,6 +55,8 @@ export type CrmActionProposal = {
   risk?: "draft" | "write";
   /** Efecte secundare și avertismente afișate utilizatorului. */
   warnings?: string[];
+  /** HP4: liste care se deschid pe card (referințele unui lot), nu rânduri ale lui. */
+  details?: { label: string; items: string[] }[];
 };
 
 const LEAD_STAGES = [

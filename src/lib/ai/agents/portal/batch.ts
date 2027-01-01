@@ -6,31 +6,25 @@
  * Un lot nu se oprește la un anunț cu o problemă: anunțul se sare, cu motiv. Cererile cu cel mult 10 anunțuri numite
  * rămân pe drumul din `actions.ts`, unde o piedică oprește tot.
  */
-import { z } from "zod";
-
 import { argumentsFingerprint } from "../../security/approval";
-import { PORTAL_ACTION_LABELS, PORTAL_PROPOSAL_TTL_MS, type PortalName } from "./actions";
+import {
+  PORTAL_ACTION_LABELS,
+  PORTAL_BATCH_MAX_PAIRS,
+  PORTAL_PROPOSAL_TTL_MS,
+  PORTAL_SELECTION_STATES,
+  portalSelectionSchema,
+  type PortalName,
+  type PortalSelection,
+  type PortalSelectionState,
+} from "./actions";
 import { SCHEDULE_PUBLISHABLE_STATUSES } from "@/lib/portals/publish-schedule";
 import type { PortalSlotState } from "@/lib/portals/slots";
 
-/** Câte perechi anunț–portal acoperă cel mult o propunere: limita unui lot (`PORTAL_BULK_MAX_ITEMS`). */
-export const PORTAL_BATCH_MAX_PAIRS = 500;
+export { PORTAL_BATCH_MAX_PAIRS, PORTAL_SELECTION_STATES, portalSelectionSchema };
+export type { PortalSelection, PortalSelectionState };
 
 export type PortalBatchTool = "portal_publish" | "portal_withdraw";
 export const isPortalBatchTool = (tool: string): tool is PortalBatchTool => tool === "portal_publish" || tool === "portal_withdraw";
-
-export const PORTAL_SELECTION_STATES = ["published", "unpublished", "error", "in_progress"] as const;
-export type PortalSelectionState = (typeof PORTAL_SELECTION_STATES)[number];
-
-/** Selecția pe care o rezolvă serverul, cu aceleași filtre ca `count_portal_listings`. */
-export const portalSelectionSchema = z.object({
-  portal: z.string().min(2).max(60).nullish(),
-  state: z.enum(PORTAL_SELECTION_STATES).nullish(),
-  mine: z.boolean().nullish(),
-  agentId: z.string().uuid().nullish(),
-  includeDevelopmentUnits: z.boolean().nullish(),
-});
-export type PortalSelection = z.infer<typeof portalSelectionSchema>;
 
 /** „61 de anunțuri”, „5 anunțuri”, „1 anunț”: „de” când ultimele două cifre sunt 00 sau 20–99. */
 export function listingCount(count: number): string {
@@ -189,14 +183,14 @@ export function planPortalBatch(
 /** Amprenta unui anunț din lot: conținutul lui, ca la propunerile mici. */
 export const batchPropertyKey = (fields: readonly unknown[]): string => argumentsFingerprint(JSON.stringify(fields)).slice(0, 16);
 
-export type BatchTarget = { propertyId: string; portalIds: string[]; key?: string | undefined };
+export type BatchTarget = { propertyId: string; portalIds: string[]; key?: string | undefined; reference?: string | undefined };
 
 /** Perechile unui plan, grupate pe anunț, cu amprenta fiecăruia: forma păstrată în propunere. */
 export function batchTargets(plan: BatchPlan, properties: readonly BatchProperty[]): BatchTarget[] {
-  const keys = new Map(properties.map((property) => [property.id, property.key]));
+  const byId = new Map(properties.map((property) => [property.id, property]));
   const byProperty = new Map<string, string[]>();
   for (const pair of plan.send) byProperty.set(pair.propertyId, [...(byProperty.get(pair.propertyId) ?? []), pair.portalId]);
-  return [...byProperty.entries()].map(([propertyId, portalIds]) => ({ propertyId, portalIds, key: keys.get(propertyId) ?? "" }));
+  return [...byProperty.entries()].map(([propertyId, portalIds]) => ({ propertyId, portalIds, key: byId.get(propertyId)?.key ?? "", reference: byId.get(propertyId)?.reference ?? "Anunț" }));
 }
 
 /**

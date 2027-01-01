@@ -15,7 +15,7 @@ export function isPortalActionTool(name: string): name is PortalActionTool {
   return (PORTAL_ACTION_TOOLS as readonly string[]).includes(name);
 }
 
-/** Câte anunțuri acoperă cel mult o propunere. Pentru mai multe există acțiunile în masă din lista de proprietăți. */
+/** Câte anunțuri numite acoperă o propunere obișnuită. Peste atât, publicarea și retragerea devin un lot (HP4, `batch.ts`). */
 export const PORTAL_ACTION_MAX_PROPERTIES = 10;
 /** După atât timp fără decizie, propunerea nu se mai poate aproba. */
 export const PORTAL_PROPOSAL_TTL_MS = 30 * 60_000;
@@ -31,7 +31,7 @@ export const PORTAL_ACTION_LABELS: Record<PortalActionTool, string> = {
 export const PORTAL_MOVE_LABEL = "Mutarea programării";
 
 export const PORTAL_TOO_MANY =
-  `O propunere acoperă cel mult ${PORTAL_ACTION_MAX_PROPERTIES} anunțuri. Pentru mai multe, folosește acțiunile în masă: în lista Proprietăți bifezi anunțurile și alegi „Portaluri”.`;
+  `O programare sau anularea ei acoperă cel mult ${PORTAL_ACTION_MAX_PROPERTIES} anunțuri într-o propunere. Cere-mi-le pe rând, câte ${PORTAL_ACTION_MAX_PROPERTIES}.`;
 export const PORTAL_PROPOSAL_EXPIRED = "Propunerea a expirat după 30 de minute, așa că nu am făcut nimic. Cere-mi din nou.";
 export const PORTAL_PROPOSAL_STALE = "Anunțul s-a schimbat de când am pregătit propunerea, așa că nu am făcut nimic. Cere-mi din nou.";
 export const PORTAL_NO_CLIENT = "Acțiunea nu poate fi executată de aici. Deschide anunțul și folosește fila Publicare.";
@@ -52,9 +52,44 @@ const scheduleFields = {
   scheduledAt: z.string().max(40).optional(),
 };
 
+/** HP4: câte perechi anunț–portal acoperă cel mult o propunere de lot (limita unui lot de publicare). */
+export const PORTAL_BATCH_MAX_PAIRS = 500;
+
+export const PORTAL_SELECTION_STATES = ["published", "unpublished", "error", "in_progress"] as const;
+export type PortalSelectionState = (typeof PORTAL_SELECTION_STATES)[number];
+
+/** HP4: selecția pe care o rezolvă serverul, cu aceleași filtre ca `count_portal_listings`. */
+export const portalSelectionSchema = z.object({
+  portal: z.string().min(2).max(60).nullish(),
+  state: z.enum(PORTAL_SELECTION_STATES).nullish(),
+  mine: z.boolean().nullish(),
+  agentId: z.string().uuid().nullish(),
+  includeDevelopmentUnits: z.boolean().nullish(),
+});
+export type PortalSelection = z.infer<typeof portalSelectionSchema>;
+
+/** Publicarea și retragerea primesc anunțuri numite sau o selecție; peste 10 anunțuri numite, cererea devine un lot. */
+const batchable = z
+  .object({
+    propertyIds: z.array(uuid).max(PORTAL_BATCH_MAX_PAIRS).nullish(),
+    selection: portalSelectionSchema.nullish(),
+    portals: shared.portals,
+    proposedAt: shared.proposedAt,
+    stateKey: shared.stateKey,
+    targets: shared.targets,
+    // Scrise numai de server pentru un lot: ce a fost aprobat, cu amprenta fiecărui anunț.
+    batch: z.boolean().optional(),
+    selectionText: z.string().max(300).optional(),
+    batchTargets: z
+      .array(z.object({ propertyId: uuid, portalIds: z.array(z.string().min(1).max(60)).min(1).max(60), key: z.string().max(40).optional(), reference: z.string().max(80).optional() }))
+      .max(PORTAL_BATCH_MAX_PAIRS)
+      .optional(),
+  })
+  .refine((data) => (data.propertyIds?.length ?? 0) > 0 || data.selection != null || data.batch === true);
+
 export const PORTAL_ACTION_SCHEMAS: Record<PortalActionTool, z.ZodTypeAny> = {
-  portal_publish: z.object(shared),
-  portal_withdraw: z.object(shared),
+  portal_publish: batchable,
+  portal_withdraw: batchable,
   portal_schedule: z.object({ ...shared, ...scheduleFields }),
   portal_schedule_cancel: z.object(shared),
 };

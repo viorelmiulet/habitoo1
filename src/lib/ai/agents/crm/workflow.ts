@@ -53,6 +53,8 @@ export type CrmWorkflowState = {
     duplicate: boolean;
     /** Motivul tehnic al eșecului: „blocat” (denied/invalid_input) vs „eșuat”. */
     code?: string | null;
+    /** HP4: lotul de publicare pornit de o propunere aprobată (`portal_bulk_jobs.id`). */
+    batchJobId?: string;
   } | null;
   notes: string[];
   /** Eșec explicit: cererea de modificare nu a putut fi transformată în propunere. */

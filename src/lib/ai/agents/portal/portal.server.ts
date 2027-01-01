@@ -155,7 +155,8 @@ async function prepare(db: unknown, actor: AiActor, tool: string, args: unknown,
   const parsed = PORTAL_ACTION_SCHEMAS[tool].safeParse(args ?? {});
   if (!parsed.success) return { ok: false, message: "Datele acțiunii propuse sunt incomplete sau invalide: precizează anunțul, portalul și, la programare, data și ora.", code: "invalid_input" };
   const data = parsed.data as Row;
-  const propertyIds = [...new Set(data["propertyIds"] as string[])];
+  const propertyIds = [...new Set((data["propertyIds"] as string[] | null | undefined) ?? [])];
+  if (propertyIds.length === 0) return { ok: false, message: "Precizează anunțul.", code: "invalid_input" };
   if (propertyIds.length > PORTAL_ACTION_MAX_PROPERTIES) return { ok: false, message: PORTAL_TOO_MANY, code: "invalid_input" };
 
   const loaded = await loadPortalSnapshots(db, actor, propertyIds);
@@ -189,6 +190,14 @@ export async function proposePortalAction(
   args: unknown,
   now: number = Date.now(),
 ): Promise<{ ok: true; proposal: CrmActionProposal } | { ok: false; message: string; code: "denied" | "invalid_input" | "not_found" | "failed" }> {
+  // HP4: o selecție sau peste 10 anunțuri numite devin un lot, cu un singur card.
+  const { isPortalBatchRequest, proposePortalBatch } = await import("./batch.server");
+  if (isPortalBatchRequest(tool, args)) {
+    if (!db) return { ok: false, message: PORTAL_NO_CLIENT, code: "denied" };
+    const parsed = PORTAL_ACTION_SCHEMAS[tool].safeParse(args ?? {});
+    if (!parsed.success) return { ok: false, message: "Datele acțiunii propuse sunt incomplete sau invalide: precizează anunțurile sau selecția și portalul.", code: "invalid_input" };
+    return proposePortalBatch(db, actor, tool, parsed.data as Row, now);
+  }
   const prepared = await prepare(db, actor, tool, args, now);
   if (!prepared.ok) return prepared;
   const card = portalProposalCard(prepared.tool, prepared.plan, prepared.snapshots, { scheduledAt: prepared.scheduledAt, now });
@@ -236,6 +245,12 @@ export async function runPortalActionTool(
 ): Promise<AiToolExecution> {
   if (!options.approvalGranted) return { ok: false, error: "Această acțiune are nevoie de aprobarea ta explicită înainte de execuție.", code: "denied" };
   const now = options.now ?? Date.now();
+  // HP4: un lot aprobat pleacă prin mecanismul de loturi, nu anunț cu anunț.
+  if (args["batch"] === true) {
+    const { isPortalBatchRequest, runPortalBatch } = await import("./batch.server");
+    if (!isPortalBatchRequest(tool, args)) return { ok: false, error: PORTAL_PROPOSAL_STALE, code: "denied" };
+    return runPortalBatch(actor, tool, args, capability, options);
+  }
   const prepared = await prepare(options.db, actor, tool, args, now);
   if (!prepared.ok) return { ok: false, error: prepared.message, code: prepared.code === "invalid_input" ? "denied" : prepared.code };
   const stale = portalApprovalProblem(args, prepared.plan.stateKey, now) ?? (sameTargets(prepared.plan.targets, args["targets"]) ? null : PORTAL_PROPOSAL_STALE);

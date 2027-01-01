@@ -140,8 +140,25 @@ function objectSchema(
 }
 
 const PORTAL_PARAMS = {
-  propertyIds: { type: "array", items: { type: "string" }, description: "ID-urile anunțurilor (cel mult 10): anunțul deschis sau cele găsite prin instrumente" },
+  propertyIds: { type: "array", items: { type: "string" }, description: "ID-urile anunțurilor numite de utilizator: anunțul deschis sau cele găsite prin instrumente" },
   portals: { type: "array", items: { type: "string" }, description: "Portalurile, cu numele din cerere, așa cum le-a spus utilizatorul: „Storia”, „OLX”, „Imobiliare.ro”, „deal alert”, „cauta.ro”" },
+};
+
+/** HP4: publicarea și retragerea primesc și o selecție pe care o rezolvă serverul, în locul unei liste de ID-uri. */
+const PORTAL_BATCH_PARAMS = {
+  ...PORTAL_PARAMS,
+  selection: {
+    type: "object",
+    description:
+      "În locul lui propertyIds, pentru „toate anunțurile…”: serverul găsește singur anunțurile, cu aceleași filtre ca la count_portal_listings. Nu scrii tu ID-uri. „Toate anunțurile publicate pe Storia” = { portal: „Storia”, state: „published” }; „toate anunțurile mele” = { mine: true }.",
+    properties: {
+      portal: { type: "string", description: "Portalul pe care anunțurile sunt ACUM în starea cerută (de unde le iei), cu numele spus de utilizator. Nu este portalul pe care publici." },
+      state: { type: "string", enum: ["published", "unpublished", "error", "in_progress"], description: "Starea pe acel portal; implicit published" },
+      mine: { type: "boolean", description: "Numai anunțurile utilizatorului" },
+      agentId: { type: "string", description: "Numai anunțurile unui agent" },
+      includeDevelopmentUnits: { type: "boolean", description: "Include și unitățile din ansambluri" },
+    },
+  },
 };
 
 export const AI_TOOLS: readonly AiToolDefinition[] = [
@@ -1130,22 +1147,22 @@ export const AI_TOOLS: readonly AiToolDefinition[] = [
   {
     name: "portal_publish",
     description:
-      "Propune publicarea unuia sau mai multor anunțuri pe unul sau mai multe portaluri. Citește singur starea reală (portaluri activate, deja publicat sau programat, ce lipsește din anunț, locuri libere) și răspunde cu propunerea pregătită sau cu ce împiedică publicarea și unde se rezolvă. Nu publică: utilizatorul aprobă.",
+      "Propune publicarea unuia sau mai multor anunțuri pe unul sau mai multe portaluri. Citește singur starea reală (portaluri activate, deja publicat sau programat, ce lipsește din anunț, locuri libere) și răspunde cu propunerea pregătită sau cu ce împiedică publicarea și unde se rezolvă. Pentru multe anunțuri trimiți `selection` în loc de `propertyIds`: rezultă un singur card pentru tot lotul (cel mult 500 de perechi anunț–portal), în care anunțurile cu probleme sunt sărite și numărate pe motive. Nu publică: utilizatorul aprobă.",
     capability: "write:portals",
     category: "portal",
     kind: "action",
     schema: PORTAL_ACTION_SCHEMAS.portal_publish,
-    parameters: objectSchema(PORTAL_PARAMS, ["propertyIds", "portals"]),
+    parameters: objectSchema(PORTAL_BATCH_PARAMS, ["portals"]),
   },
   {
     name: "portal_withdraw",
     description:
-      "Propune retragerea unuia sau mai multor anunțuri de pe portalurile numite: după aprobare, anunțul dispare de acolo. Citește singur starea reală și spune dacă anunțul nu este publicat pe acel portal. Nu retrage: utilizatorul aprobă.",
+      "Propune retragerea unuia sau mai multor anunțuri de pe portalurile numite: după aprobare, anunțul dispare de acolo. Citește singur starea reală și spune dacă anunțul nu este publicat pe acel portal. Pentru multe anunțuri trimiți `selection` în loc de `propertyIds` („retrage tot de pe OLX” = selection { portal: „OLX”, state: „published” }, portals [„OLX”]): un singur card pentru tot lotul. Nu retrage: utilizatorul aprobă.",
     capability: "write:portals",
     category: "portal",
     kind: "action",
     schema: PORTAL_ACTION_SCHEMAS.portal_withdraw,
-    parameters: objectSchema(PORTAL_PARAMS, ["propertyIds", "portals"]),
+    parameters: objectSchema(PORTAL_BATCH_PARAMS, ["portals"]),
   },
   {
     name: "portal_schedule",

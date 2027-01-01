@@ -448,10 +448,10 @@ describe("HP1: publicarea și retragerea", () => {
     expect(world.enqueued).toEqual([]);
   });
 
-  it("cel mult 10 anunțuri într-o propunere; pentru mai multe, acțiunile în masă", async () => {
-    script(calls("portal_publish", { propertyIds: Array.from({ length: 11 }, (_, index) => id(9000 + index)), portals: ["storia"] }), says("Sunt prea multe; folosește acțiunile în masă."));
-    await ask(AGENT, "publică toate cele 11 anunțuri pe storia");
-    expect(toolResult(seen().at(-1), "portal_publish")).toContain(PORTAL_TOO_MANY.slice(0, 60));
+  it("programarea rămâne la cel mult 10 anunțuri într-o propunere (publicarea și retragerea au loturi din HP4)", async () => {
+    script(calls("portal_schedule", { propertyIds: Array.from({ length: 11 }, (_, index) => id(9000 + index)), portals: ["storia"], date: "2099-01-02", time: "08:00" }), says("Sunt prea multe; cere-mi-le pe rând."));
+    await ask(AGENT, "programează toate cele 11 anunțuri pe storia mâine la 8");
+    expect(toolResult(seen().at(-1), "portal_schedule")).toContain(PORTAL_TOO_MANY.slice(0, 60));
     expect(await runs()).toEqual([]);
 
     const response = await propose(AGENT, "publică-le pe amândouă pe storia", "portal_publish", { propertyIds: [P_1516, P_2CAM], portals: ["storia"] });

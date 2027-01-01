@@ -18,6 +18,8 @@ export type ApprovalView = {
   dueAt: string | null;
   reason: string | null;
   warnings: string[];
+  /** HP4: liste care se deschid pe card (referințele unui lot). */
+  details?: { label: string; items: string[] }[];
 };
 
 /** Propunerea agentului CRM, în forma afișată de card. */
@@ -28,7 +30,7 @@ export function crmApprovalView(run: CrmRunView): ApprovalView | null {
     badge: proposal.risk === "draft" ? "Ciornă propusă" : "Propunere de acțiune",
     title: run.proposalLabel ?? "Acțiune propusă",
     entity: proposal.entity.label,
-    ...(isPortalActionTool(proposal.tool) ? { entityLabel: /^\d+ anunțuri$/.test(proposal.entity.label) ? "Anunțuri" : "Anunț" } : {}),
+    ...(isPortalActionTool(proposal.tool) ? { entityLabel: /^\d+ (de )?anunțuri$/.test(proposal.entity.label) ? "Anunțuri" : "Anunț" } : {}),
     precondition: proposal.precondition
       ? `${proposal.precondition.label}: ${proposal.precondition.value ?? "—"}`
       : null,
@@ -42,6 +44,7 @@ export function crmApprovalView(run: CrmRunView): ApprovalView | null {
     dueAt: proposal.dueAt,
     reason: proposal.reason,
     warnings: proposal.warnings ?? [],
+    ...(proposal.details && proposal.details.length > 0 ? { details: proposal.details } : {}),
   };
 }
 

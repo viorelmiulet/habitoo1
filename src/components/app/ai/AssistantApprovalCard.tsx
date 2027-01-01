@@ -70,6 +70,12 @@ export function AssistantApprovalCard({
             {warning}
           </p>
         ))}
+        {(view.details ?? []).map((detail) => (
+          <details key={detail.label} data-testid="assistant-approval-details" className="rounded-md border border-border px-3 py-2 text-xs">
+            <summary className="cursor-pointer text-foreground">{detail.label}</summary>
+            <p className="mt-2 max-h-40 overflow-y-auto break-words text-muted-foreground">{detail.items.join(", ")}</p>
+          </details>
+        ))}
         <Separator />
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" disabled={busy} onClick={() => onDecision(false)}>

@@ -938,6 +938,7 @@ async function resumeCrmWorkflowClaimed(
           : null,
         duplicate,
         code: execution.ok ? null : execution.code,
+        ...(execution.ok && typeof (execution.data as { batchJobId?: unknown } | null)?.batchJobId === "string" ? { batchJobId: (execution.data as { batchJobId: string }).batchJobId } : {}),
       },
     };
     state = completeCrmStep(state, "execute_action");
@@ -952,7 +953,7 @@ async function resumeCrmWorkflowClaimed(
         idempotency: crmActionIdempotencyKey(actor.organizationId, proposal),
         // HP1: cine a aprobat și când sunt pe rândul de jurnal; aici, ce anume și cu ce rezultat.
         ...(isPortalActionTool(proposal.tool)
-          ? { propertyIds: args["propertyIds"] ?? [], portals: args["portals"] ?? [], scheduledAt: args["scheduledAt"] ?? null, result: (execution.ok ? execution.summary : execution.error).slice(0, 600) }
+          ? { propertyIds: args["batch"] === true ? [] : (args["propertyIds"] ?? []), ...(args["batch"] === true ? { batch: true, listings: Array.isArray(args["batchTargets"]) ? args["batchTargets"].length : 0 } : {}), portals: args["portals"] ?? [], scheduledAt: args["scheduledAt"] ?? null, result: (execution.ok ? execution.summary : execution.error).slice(0, 600) }
           : {}),
       },
     });
@@ -1062,12 +1063,24 @@ export async function settlePortalOutcomes(
     } catch {
       targets = [];
     }
-    const { readPortalOutcomes, portalOutcomeText } = await import("../portal/portal.server");
-    const outcomes = await readPortalOutcomes(actor.organizationId, { tool, targets, since: state.approval.decidedAt });
-    const text = portalOutcomeText(tool, outcomes);
-    if (outcomes.length > 0 && text === null) {
-      result.pending = true;
-      continue;
+    let text: string | null;
+    if (state.execution.batchJobId) {
+      // HP4: rezultatul unui lot, numere pe portal și motive grupate, după ce toate elementele s-au încheiat.
+      const { readPortalBatchOutcome } = await import("../portal/batch.server");
+      const outcome = await readPortalBatchOutcome(actor.organizationId, { tool, jobId: state.execution.batchJobId });
+      if (outcome.pending) {
+        result.pending = true;
+        continue;
+      }
+      text = outcome.text;
+    } else {
+      const { readPortalOutcomes, portalOutcomeText } = await import("../portal/portal.server");
+      const outcomes = await readPortalOutcomes(actor.organizationId, { tool, targets, since: state.approval.decidedAt });
+      text = portalOutcomeText(tool, outcomes);
+      if (outcomes.length > 0 && text === null) {
+        result.pending = true;
+        continue;
+      }
     }
     // O singură scriere câștigă: rândul se schimbă numai dacă nu l-a schimbat altcineva de la citire.
     const { data: claimed } = await admin
