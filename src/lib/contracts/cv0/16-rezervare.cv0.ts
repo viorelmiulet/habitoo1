@@ -24,8 +24,11 @@ let restore = () => {};
 
 beforeAll(async () => {
   // Migrarea reală a tipului, peste baza suitei (celelalte fișiere ale suitei rămân pe lista lor de migrări).
-  for (const file of ["0495_rz2a_reservation_contract.sql", "0496_rz2a_final_art9.sql", "0499_rz2b_reservation_template_active.sql", "0501_rz5_reservation_access.sql"])
-    await db().pg.exec(readFileSync(`drizzle/migrations/${file}`, "utf8").replaceAll("--> statement-breakpoint", ""));
+  const apply = (file: string) => db().pg.exec(readFileSync(`drizzle/migrations/${file}`, "utf8").replaceAll("--> statement-breakpoint", ""));
+  for (const file of ["0495_rz2a_reservation_contract.sql", "0496_rz2a_final_art9.sql", "0499_rz2b_reservation_template_active.sql", "0501_rz5_reservation_access.sql"]) await apply(file);
+  // RZ6: în baza reală, tabelele noi primesc din oficiu toate drepturile pentru `anon` și `authenticated`; le dăm aici la fel, ca migrarea să aibă ce restrânge.
+  await db().pg.exec("grant all on public.reservation_access_settings, public.reservation_access_agents to anon, authenticated");
+  await apply("0506_rz6_reservation_access_grants.sql");
   restore = useReservationDeps({
     today: () => state.today, rate: async () => state.rate,
     bank: async (orgId) => { state.bankAsked.push(orgId); return state.banks.get(orgId) ?? null; },
@@ -679,6 +682,51 @@ works(AREA, "RZ5: altă agenție nu vede și nu schimbă alegerea; agentul nu o 
     ["reservation_access.agent_removed", ADMIN_A, AGENT_A], ["reservation_access.mode_changed", ADMIN_A, ORG_A],
   ].sort());
   expect(log.filter((row) => row.organization_id === ORG_B)).toEqual([]);
+});
+
+works(AREA, "RZ6: cardul citește și salvează ca administrator; agentul, administratorul și vizitatorul nu pot scrie direct în tabele", async () => {
+  await noAccess();
+  // Cardul: aceleași două operații, cu drepturile administratorului.
+  expect((await access(ADMIN_A, "selected", [AGENT_A])).agents.filter((agent) => agent.selected).map((agent) => agent.id)).toEqual([AGENT_A]);
+  const admin = actAs(ADMIN_A).supabase as unknown as { rpc: (name: string) => Promise<{ data: { mode: string } | null; error: { message: string } | null }>; from: (table: string) => { select: (columns: string) => Promise<{ data: unknown[] | null }> } };
+  expect((await admin.rpc("reservation_access_get")).data?.mode).toBe("selected");
+  expect((await admin.from("reservation_access_settings").select("mode")).data).toEqual([{ mode: "selected" }]);
+  expect(await refusal(() => formContext(AGENT_A))).toBeNull();
+  // Drepturile rămase pe tabele: numai citire pentru cei autentificați, nimic pentru vizitator.
+  const grants = await db().sql<{ t: string; g: string; p: string }>(
+    `select table_name as t, grantee as g, string_agg(privilege_type, ',' order by privilege_type) as p from information_schema.role_table_grants
+      where table_schema = 'public' and table_name like 'reservation_access_%' and grantee in ('anon', 'authenticated', 'PUBLIC') group by 1, 2 order by 1, 2`);
+  expect(grants).toEqual([{ t: "reservation_access_agents", g: "authenticated", p: "SELECT" }, { t: "reservation_access_settings", g: "authenticated", p: "SELECT" }]);
+  const direct = (role: string, uid: string, sql: string) => refusal(() => db().pg.transaction(async (tx) => {
+    await tx.query("select set_config('test.uid', $1, true)", [uid]);
+    await tx.exec(`set local role ${role}`);
+    await tx.exec(sql);
+  }));
+  const writes = [
+    `insert into public.reservation_access_settings (organization_id, mode) values ('${ORG_B}', 'all')`,
+    "update public.reservation_access_settings set mode = 'all'",
+    "delete from public.reservation_access_settings",
+    "truncate public.reservation_access_settings cascade",
+    `insert into public.reservation_access_agents (organization_id, user_id) values ('${ORG_A}', '${COLLEAGUE_A}')`,
+    "update public.reservation_access_agents set granted_at = now()",
+    "delete from public.reservation_access_agents",
+    "truncate public.reservation_access_agents",
+  ];
+  for (const sql of writes) {
+    expect(await direct("authenticated", AGENT_A, sql), `agent: ${sql}`).toMatch(/permission denied/);
+    expect(await direct("authenticated", ADMIN_A, sql), `administrator: ${sql}`).toMatch(/permission denied/);
+    expect(await direct("anon", "", sql), `vizitator: ${sql}`).toMatch(/permission denied/);
+  }
+  for (const table of ["reservation_access_settings", "reservation_access_agents"])
+    expect(await direct("anon", "", `select 1 from public.${table}`)).toMatch(/permission denied/);
+  // Funcțiile: vizitatorul nu poate chema niciuna; funcția declanșatorului nu poate fi chemată direct de nimeni.
+  for (const call of ["reservation_can_create()", "reservation_access_get()", "reservation_access_set('all', null)"])
+    expect(await direct("anon", "", `select public.${call}`), call).toMatch(/permission denied/);
+  for (const [role, uid] of [["anon", ""], ["authenticated", AGENT_A], ["authenticated", ADMIN_A]] as const)
+    expect(await direct(role, uid, "select public.reservation_access_profile_cleanup()")).toMatch(/permission denied/);
+  // Nimic nu s-a schimbat în date.
+  expect(await db().sql("select organization_id, mode from reservation_access_settings")).toEqual([{ organization_id: ORG_A, mode: "selected" }]);
+  expect((await db().sql<{ user_id: string }>("select user_id from reservation_access_agents")).map((row) => row.user_id)).toEqual([AGENT_A]);
 });
 
 works(AREA, "RZ5: agentul nou primește acces numai la „Toți agenții”; cel dezactivat sau scos din agenție îl pierde și nu îl recapătă singur", async () => {

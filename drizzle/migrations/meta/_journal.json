@@ -3543,6 +3543,13 @@
       "when": 1798843405895,
       "tag": "0505_pb3_agency_queues",
       "breakpoints": true
+    },
+    {
+      "idx": 506,
+      "version": "7",
+      "when": 1798843630227,
+      "tag": "0506_rz6_reservation_access_grants",
+      "breakpoints": true
     }
   ]
 }
