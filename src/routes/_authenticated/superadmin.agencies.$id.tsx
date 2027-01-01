@@ -1,3 +1,4 @@
+import { PortalSearchEmpty, PortalSearchField, usePortalSearch } from "@/components/app/PortalSearch";
 import { displayLocality } from "@/lib/locality-name";
 import { companyIdLines } from "@/lib/company-vat";
 import { shownSeat } from "@/lib/contracts/printed";
@@ -60,6 +61,7 @@ function AgencyDetail({ org }: { org: Tables<"organizations"> }) {
       return data ?? [];
     },
   });
+  const portalSearch = usePortalSearch(portals.data, (p) => ({ id: p.portal, name: portalDisplayName(p.portal as PortalId) }));
   const activity = useQuery({
     queryKey: ["superadmin", "agency", org.id, "audit"],
     queryFn: async () => {
@@ -156,8 +158,11 @@ function AgencyDetail({ org }: { org: Tables<"organizations"> }) {
 
         <DetailCard title="Portaluri" description="Doar starea conexiunii; datele de acces nu sunt afișate.">
           {portals.isLoading ? <ListSkeleton rows={3} /> : (portals.data ?? []).length === 0 ? <p className="text-sm text-muted-foreground">Niciun portal conectat.</p> : (
+            <>
+            <PortalSearchField {...portalSearch.field} className="mb-2" />
+            {portalSearch.empty ? <PortalSearchEmpty onReset={portalSearch.clear} /> : null}
             <ul className="divide-y divide-border">
-              {(portals.data ?? []).map((p) => {
+              {portalSearch.visible.map((p) => {
                 const st = PORTAL_CONNECTION_LABEL[portalDisplayStatus({ activated: p.activated === true, configured: true, lastError: p.last_sync_error, lastSyncStatus: p.last_sync_status })];
                 return (
                   <li key={p.portal} className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm">
@@ -167,6 +172,7 @@ function AgencyDetail({ org }: { org: Tables<"organizations"> }) {
                 );
               })}
             </ul>
+            </>
           )}
         </DetailCard>
 

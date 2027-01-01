@@ -3,6 +3,7 @@
  * De aici se ajunge direct la ecranul de activare al agenției respective sau
  * se respinge cererea, cu motiv opțional.
  */
+import { PortalSearchEmpty, PortalSearchField, usePortalSearch } from "@/components/app/PortalSearch";
 import { keyRequestLabel } from "@/lib/portals/imospot-key-request";
 import { activationNoticeLabel } from "@/lib/portals/activation-notice";
 import { useState } from "react";
@@ -41,6 +42,8 @@ export function PortalActivationRequestsCard({
     queryKey: ["portal-activation-requests", showAll ? "all" : "pending"],
     queryFn: () => loadRequests({ data: { status: showAll ? "all" : "pending" } }),
   });
+
+  const search = usePortalSearch(requests.data, (r) => ({ id: r.portalId, name: r.portalName }));
 
   const resolve = useMutation({
     mutationFn: (input: { requestId: string; status: "approved" | "rejected"; reason?: string }) =>
@@ -102,8 +105,11 @@ export function PortalActivationRequestsCard({
       ) : (requests.data ?? []).length === 0 ? (
         <EmptyState icon={BellRing} title="Nicio cerere de activare" />
       ) : (
+        <>
+        <PortalSearchField {...search.field} className="mx-4 my-3 sm:mx-5" />
+        {search.empty ? <PortalSearchEmpty onReset={search.clear} className="px-4 sm:px-5" /> : null}
         <ul className="divide-y divide-border">
-          {(requests.data ?? []).map((r) => (
+          {search.visible.map((r) => (
             <li key={r.id} className="min-h-[52px] space-y-2 px-4 py-3 text-sm sm:px-5">
               <div className="flex flex-wrap items-center gap-2">
                 <PortalLogoStack portalId={r.portalId} name={r.portalName} size={32} />
@@ -231,6 +237,7 @@ export function PortalActivationRequestsCard({
             </li>
           ))}
         </ul>
+        </>
       )}
     </section>
   );

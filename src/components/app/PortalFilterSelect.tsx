@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
 import { PortalLogoStack } from "@/components/app/PortalLogo";
+import { PortalSearchEmpty, PortalSearchField, usePortalSearch } from "@/components/app/PortalSearch";
 import { PORTAL_BUCKET_LABELS, parsePortalFilter, type PortalFilterBucket } from "@/lib/portals/portal-state";
 import { unifiedPortalValues, serializePortalValues, togglePromotionValue, promotionFilterLabel, type PromotionFilterGroup } from "@/lib/portals/promotion-filter";
 import { cn } from "@/lib/utils";
@@ -56,6 +57,8 @@ export function PortalFilterOptionsList({ value, options, onSelect, promotionVal
     ...promotionGroups.map((g) => options.find((o) => o.portalId === g.portalId) ?? { portalId: g.portalId, name: g.portalName, pushSupported: true }),
     ...options.filter((o) => !promotionGroups.some((g) => g.portalId === o.portalId)),
   ].filter((o) => o.portalId !== "facebook_catalog");
+  // CP1: căutarea ascunde doar grupurile de portal; valorile alese rămân alese.
+  const search = usePortalSearch(ordered, (o) => ({ id: o.portalId, name: promotionGroups.find((g) => g.portalId === o.portalId)?.portalName ?? o.name, extra: [o.name] }));
   const item = (val: string, label: string, indent = false) => {
     const checked = val === "all" ? selected.length === 0 : selected.includes(val);
     return <CommandItem key={val} value={val} aria-label={label} data-checked={checked} onSelect={() => {
@@ -65,13 +68,14 @@ export function PortalFilterOptionsList({ value, options, onSelect, promotionVal
       <span className="flex-1">{label}</span>{checked ? <Check className="size-4" aria-hidden /> : null}
     </CommandItem>;
   };
-  return <Command tabIndex={0}><CommandList className="max-h-[min(32rem,60dvh)]">
-    <CommandGroup>{item("all", "Oricare")}</CommandGroup>
+  return <Command tabIndex={0}><PortalSearchField {...search.field} className="border-b border-border p-2" /><CommandList className="max-h-[min(32rem,60dvh)]">
+    {search.empty ? <PortalSearchEmpty onReset={search.clear} className="px-3" /> : null}
+    {search.searching ? null : <><CommandGroup>{item("all", "Oricare")}</CommandGroup>
     <CommandGroup heading="Toate portalurile">
       {BUCKETS.map((b) => item(`any:${b}`, ANY_LABELS[b]))}
       {item("any", "Orice promovare")}{item("none", "Fără promovare")}
-    </CommandGroup>
-    {ordered.map((o) => { const group = promotionGroups.find((g) => g.portalId === o.portalId); return <CommandGroup key={o.portalId} data-portal-group={o.portalId} heading={<span className="flex items-center gap-2 text-sm font-semibold normal-case text-foreground"><PortalLogoStack portalId={o.portalId} name={o.name} size={28} />{group?.portalName ?? o.name}</span>}>
+    </CommandGroup></>}
+    {search.visible.map((o) => { const group = promotionGroups.find((g) => g.portalId === o.portalId); return <CommandGroup key={o.portalId} data-portal-group={o.portalId} heading={<span className="flex items-center gap-2 text-sm font-semibold normal-case text-foreground"><PortalLogoStack portalId={o.portalId} name={o.name} size={28} />{group?.portalName ?? o.name}</span>}>
       {BUCKETS.map((b) => item(`${o.portalId}:${b}`, bucketLabel(b, o.pushSupported), true))}
       {group?.options.filter((option) => !option.value.endsWith(":error")).map((option) => item(option.value, option.label, true))}
     </CommandGroup>; })}

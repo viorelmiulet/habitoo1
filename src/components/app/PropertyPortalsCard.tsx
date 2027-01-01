@@ -23,6 +23,8 @@ import { ContactBlockNotice } from "@/components/app/ContactBlockNotice";
 import { Link } from "@tanstack/react-router";
 import { FEED_EXCLUDED_NO_PHONE, FEED_PORTALS_REQUIRING_AGENT_PHONE } from "@/lib/portals/listing-contact";
 import { useCurrentUser } from "@/hooks/use-session";
+import { PortalSearchEmpty, PortalSearchField, usePortalSearch } from "@/components/app/PortalSearch";
+import { portalMatchesSearch } from "@/lib/portals/portal-search";
 import { getPropertyAutoWithdrawals, type AutoWithdrawView } from "@/lib/property-status.functions";
 import {
   forwardRef,
@@ -314,6 +316,9 @@ export const PropertyPortalsCard = forwardRef<
     }
     return sortPromotionPortals(indices, (index) => cells[index].portalId);
   }, [cells]);
+  // CP1: căutarea ascunde doar cardurile; bifele și schimbările nesalvate rămân neatinse.
+  const portalSearch = usePortalSearch(displayCellIndices, (index) => ({ id: cells[index]?.portalId, name: cells[index]?.portalName }));
+  const extraShown = (id: string, name: string) => !portalSearch.searching || portalMatchesSearch(portalSearch.query, { id, name });
   const sessionUser = useCurrentUser().data;
   const loadMine = useServerFn(getMyPortalSlot);
   const slotQueries = useQueries({
@@ -909,8 +914,9 @@ export const PropertyPortalsCard = forwardRef<
               className="mb-3 rounded-[12px] border border-destructive/40 bg-danger-tint p-3 text-sm"
             />
           ) : null}
+          <PortalSearchField {...portalSearch.field} className="mb-3" />
           <ul data-tour="publishing-portals" className="grid min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 [&_button]:max-w-full [&_button]:whitespace-normal [&_button]:text-xs [&_button:not([role=checkbox]):not([role=radio])]:h-auto [&_button:not([role=checkbox]):not([role=radio])]:min-h-7 [&_button:not([role=checkbox]):not([role=radio])]:px-2 [&_button:not([role=checkbox]):not([role=radio])]:py-1 [&_input]:h-8">
-            <li className={cn("min-w-0", draft && "hidden")}>
+            <li className={cn("min-w-0", (draft || !extraShown("facebook_catalog", "Catalog Facebook")) && "hidden")}>
               <Card className={cn("relative min-h-14 min-w-0 gap-3 rounded-[14px] border-border bg-card p-3 text-sm", fbValue && "border-gold ring-1 ring-gold/40", fbState.key === "excluded" && "bg-warning/10")}>
                 <label htmlFor="portal-facebook-catalog" aria-label="Catalog Facebook" className={cn("absolute inset-0 z-0", editing && canManage && canEditFacebookCatalog && !fb.isLoading ? "cursor-pointer" : "cursor-default")} />
                 <div className="relative z-10 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 pointer-events-none">
@@ -969,7 +975,7 @@ export const PropertyPortalsCard = forwardRef<
               </Card>
             </li>
             {siteVisible ? (
-              <li className="min-w-0">
+              <li className={cn("min-w-0", !extraShown("agency_site", siteLabel) && "hidden")}>
                 <Card className={cn("relative min-h-14 min-w-0 gap-3 rounded-[14px] border-border bg-card p-3 text-sm", siteValue && "border-gold ring-1 ring-gold/40")}>
                   <label htmlFor="portal-agency-site" aria-label={siteLabel} className={cn("absolute inset-0 z-0", editing ? "cursor-pointer" : "cursor-default")} />
                   <div className="relative z-10 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 pointer-events-none">
@@ -1002,7 +1008,7 @@ export const PropertyPortalsCard = forwardRef<
               </li>
             ) : null}
             {collabVisible ? (
-              <li className="min-w-0">
+              <li className={cn("min-w-0", !extraShown("collaboration", "Colaborare Habitoo") && "hidden")}>
                 <PropertyCollaborationGate locked={collabLocked}>
                 <Card
                   className={cn(
@@ -1141,7 +1147,7 @@ export const PropertyPortalsCard = forwardRef<
               </li>
             ) : null}
 
-            {displayCellIndices.map(index => {
+            {portalSearch.visible.map(index => {
               const rawCell = cells[index];
               if (!rawCell) return null;
               const value = checked[rawCell.portalId] ?? rawCell.selected;
@@ -1471,6 +1477,7 @@ export const PropertyPortalsCard = forwardRef<
                             </li>
                           ))}
                         </ul>
+          {portalSearch.empty && !((!draft && extraShown("facebook_catalog", "Catalog Facebook")) || (siteVisible && extraShown("agency_site", siteLabel)) || (collabVisible && extraShown("collaboration", "Colaborare Habitoo"))) ? <PortalSearchEmpty onReset={portalSearch.clear} /> : null}
                         {onCompleteMissing ? (
                           <Button
                             type="button"

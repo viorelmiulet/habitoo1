@@ -1,3 +1,4 @@
+import { PortalSearchEmpty, PortalSearchField, usePortalSearch } from "@/components/app/PortalSearch";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -108,6 +109,7 @@ function PortalRepublishDialog({ open, organizationId, batch, onClose, onStarted
     onSuccess: (result) => { onStarted(result.batchId); onClose(); toast.success("Republicarea a pornit în fundal"); },
     onError: (error: Error) => toastError(error),
   });
+  const portalSearch = usePortalSearch(allPortals?.perPortal, (p) => ({ id: p.portalId, name: p.name }), { active: open });
   const toggle = (id: string) => setPortalFilter((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
   const blocked = Boolean(preview?.activeBatchId) || mutation.isPending || ((preview?.listings ?? 0) === 0 && (preview?.developments ?? 0) === 0);
 
@@ -150,8 +152,10 @@ function PortalRepublishDialog({ open, organizationId, batch, onClose, onStarted
             {allPortals?.perPortal.length ? (
               <div>
                 <p className="mb-2 text-muted-foreground">Portaluri (implicit toate)</p>
+                <PortalSearchField {...portalSearch.field} sticky="panel" className="mb-2" />
+                {portalSearch.empty ? <PortalSearchEmpty onReset={portalSearch.clear} /> : null}
                 <div className="flex flex-wrap gap-2">
-                  {allPortals.perPortal.map((p) => (
+                  {portalSearch.visible.map((p) => (
                     <Button key={p.portalId} type="button" size="sm" variant={portalFilter.includes(p.portalId) ? "default" : "outline"} aria-pressed={portalFilter.includes(p.portalId)} className="h-9 max-w-full px-3 text-[13px] sm:h-9 sm:text-sm" onClick={() => toggle(p.portalId)}>{p.name}</Button>
                   ))}
                 </div>

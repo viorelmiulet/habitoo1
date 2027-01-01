@@ -1,3 +1,4 @@
+import { PortalSearchEmpty, PortalSearchField, usePortalSearch } from "@/components/app/PortalSearch";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -55,9 +56,12 @@ function FeedKeysPage() {
     onSuccess: () => { refresh(); qc.invalidateQueries({ queryKey: ["dynamic-feed-registry"] }); qc.invalidateQueries({ queryKey: ["agency-portal-catalog"] }); },
     onError: () => toast.error("Portalul nu a putut fi actualizat."),
   });
+  const search = usePortalSearch(portals, portal => ({ id: portal.portal, name: portal.displayName ?? getPortalDefinition(portal.portal)?.display_name ?? portal.portal }));
   return <div className="space-y-6">
     <PageHeader title="Portaluri cu feed" actions={<Button onClick={() => setAdding(true)}><Plus />Adaugă portal cu feed</Button>} />
-    <div className="grid gap-4 xl:grid-cols-2">{portals.map(portal => <article key={portal.portal} className="panel min-w-0 rounded-[14px] p-5">
+    <PortalSearchField {...search.field} />
+    {search.empty ? <PortalSearchEmpty onReset={search.clear} /> : null}
+    <div className="grid gap-4 xl:grid-cols-2">{search.visible.map(portal => <article key={portal.portal} className="panel min-w-0 rounded-[14px] p-5">
       <h2 className="flex items-center gap-2 text-lg font-semibold"><KeyRound className="size-5 text-gold-dark" />{portal.displayName ?? getPortalDefinition(portal.portal)?.display_name ?? portal.portal}</h2>
       {portal.dynamic && <div className="mt-3 flex flex-wrap gap-4 text-sm">
         <Label className="flex items-center gap-2"><Checkbox checked={portal.active} disabled={changePortal.isPending} onCheckedChange={value => changePortal.mutate({ slug: portal.portal, active: value === true })} />Activ</Label>

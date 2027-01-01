@@ -1,3 +1,4 @@
+import { PortalSearchEmpty, PortalSearchField, usePortalSearch } from "@/components/app/PortalSearch";
 import { useEffect, useMemo, useRef } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query';
@@ -103,6 +104,8 @@ export function DevelopmentPortalSelections({ id, editable, storiaConnected, mis
     });
   };
 
+  const search = usePortalSearch(q.data?.portals, portal => ({ id: portal.id, name: portal.name }));
+
   return <section className="space-y-3 border-b pb-5">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-lg font-semibold">Portaluri ansamblu</h2>
@@ -112,7 +115,9 @@ export function DevelopmentPortalSelections({ id, editable, storiaConnected, mis
     </div>
     {missingPageContent ? <p className="text-sm text-muted-foreground">Fără descriere și fotografie, unele portaluri nu afișează pagina ansamblului.</p> : null}
     {q.isError ? <p role="alert" className="text-sm text-destructive">Portalurile ansamblului nu au putut fi citite.</p> : null}
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{q.data?.portals.map(portal => {
+    <PortalSearchField {...search.field} />
+    {search.empty ? <PortalSearchEmpty onReset={search.clear} /> : null}
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{search.visible.map(portal => {
       const enabled = draft[portal.id] ?? saved.get(portal.id) ?? false;
       const status = states.data?.portals.find(item => item.portalId === portal.id);
       const showStatus = saved.get(portal.id) === true && status && !status.parentOnly;

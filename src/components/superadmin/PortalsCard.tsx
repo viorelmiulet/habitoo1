@@ -1,3 +1,4 @@
+import { PortalSearchEmpty, PortalSearchField, usePortalSearch } from "@/components/app/PortalSearch";
 import { HomezzAgentsPanel } from "@/components/app/HomezzAgentsPanel";
 import { VrexaEnvironmentField } from "@/components/app/VrexaEnvironmentField";
 import { vrexaEnvLabel, type VrexaEnv } from "@/lib/portals/vrexa/config";
@@ -403,6 +404,12 @@ export function PortalsCard({ organizationId, onSelectedChange }: { organization
 
   const panelItem = (hub.data ?? []).find((item) => item.portal.status === "available" && item.portal.id === selected);
 
+  const gridItems = imobiliareLast(
+    (hub.data ?? []).filter((item) => item.portal.status === "available"),
+    (item) => item.portal.id,
+  );
+  const search = usePortalSearch(gridItems, (item) => ({ id: item.portal.id, name: portalDisplayName(item.portal.id) }));
+
   if (hub.isLoading) return <InlineLoading label="Se încarcă portalurile…" />;
   if (hub.isError) return <QueryError error={hub.error} onRetry={() => hub.refetch()} />;
 
@@ -417,11 +424,10 @@ export function PortalsCard({ organizationId, onSelectedChange }: { organization
             Apar doar portalurile deja integrate în Habitoo.
           </p>
         </header>
+        <PortalSearchField {...search.field} className="mx-5 mt-5" />
+        {search.empty ? <PortalSearchEmpty onReset={search.clear} className="px-5 pt-5 pb-0" /> : null}
         <div data-portal-grid className={`${PORTAL_GRID_CLASS} p-5`}>
-          {imobiliareLast(
-            (hub.data ?? []).filter((item) => item.portal.status === "available"),
-            (item) => item.portal.id,
-          ).map((item) => {
+          {search.visible.map((item) => {
             const name = portalDisplayName(item.portal.id);
             const slot = slots.data?.portals.find((p) => p.portalId === item.portal.id);
             return (

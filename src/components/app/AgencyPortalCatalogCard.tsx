@@ -7,6 +7,7 @@ import { toast } from "@/components/ui/sonner";
 import { FacebookCatalogCard } from "@/components/app/FacebookCatalogCard";
 import { AgencyPortalSetupPage } from "@/components/app/AgencyPortalSetupPage";
 import { PortalGridCard, PORTAL_GRID_CLASS } from "@/components/app/PortalGridCard";
+import { PortalSearchEmpty, PortalSearchField, usePortalSearch } from "@/components/app/PortalSearch";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { InlineLoading } from "@/components/app/LoadingState";
 import { QueryError } from "@/components/app/QueryError";
@@ -70,6 +71,7 @@ export function AgencyPortalCatalogCard() {
 
   const items = imobiliareLast(agencyGridItems(catalog.data ?? []), (i) => i.id);
   const open = items.find((i) => i.id === openId) ?? null;
+  const search = usePortalSearch(items, (i) => ({ id: i.id, name: i.displayName }));
 
   return (
     <section className="panel">
@@ -92,8 +94,11 @@ export function AgencyPortalCatalogCard() {
           />
         </div>
       ) : (
-        <div data-portal-grid className={`${PORTAL_GRID_CLASS} p-4 sm:p-5`}>
-          {items.map((item) => {
+        <>
+        <PortalSearchField {...search.field} className="mx-4 mt-4 sm:mx-5 sm:mt-5" />
+        {search.empty ? <PortalSearchEmpty onReset={search.clear} className="p-4 sm:p-5" /> : null}
+        <div data-portal-grid className={`${PORTAL_GRID_CLASS} p-4 sm:p-5`} hidden={search.empty}>
+          {search.visible.map((item) => {
             const slot = slots.data?.portals.find((p) => p.portalId === item.id);
             return (
               <PortalGridCard
@@ -111,6 +116,7 @@ export function AgencyPortalCatalogCard() {
             );
           })}
         </div>
+        </>
       )}
 
       <Sheet open={open !== null} onOpenChange={(next) => { if (!next) setOpenId(null); }}>

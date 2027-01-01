@@ -1,3 +1,4 @@
+import { PortalSearchEmpty, PortalSearchField, usePortalSearch } from "@/components/app/PortalSearch";
 import { StatusButton } from "@/components/motion";
 import { LoadingLines } from "@/components/app/LoadingState";
 import { useEffect, useState } from 'react';
@@ -33,6 +34,7 @@ export function AgentDevelopmentPermissions({ userId }: { userId: string }) {
   const q = useQuery({ queryKey: key, queryFn: () => load({ data: { userId } }) });
   const [canCreate, setCanCreate] = useState(false);
   const [portals, setPortals] = useState<string[]>([]);
+  const search = usePortalSearch(q.data?.portals, portal => ({ id: portal.id, name: portal.name }));
   useEffect(() => {
     if (!q.data) return;
     setCanCreate(q.data.canCreate);
@@ -54,7 +56,9 @@ export function AgentDevelopmentPermissions({ userId }: { userId: string }) {
       </label>
       <div className="space-y-2">
         <p className="text-sm font-medium">Poate publica ansambluri pe</p>
-        {q.data?.portals.length ? <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{q.data.portals.map(portal =>
+        <PortalSearchField {...search.field} />
+        {search.empty ? <PortalSearchEmpty onReset={search.clear} /> : null}
+        {q.data?.portals.length ? <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{search.visible.map(portal =>
           <label key={portal.id} className="flex min-h-11 items-center gap-2 text-sm">
             <Checkbox aria-label={portal.name} checked={portals.includes(portal.id)} onCheckedChange={value => setPortals(current => value === true ? [...new Set([...current, portal.id])] : current.filter(id => id !== portal.id))} />
             <span>{portal.name}</span>
