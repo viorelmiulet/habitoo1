@@ -254,10 +254,16 @@ describe("SY1 — o agenție nu le blochează pe celelalte", () => {
 });
 
 describe("SY1 — rulări simultane", () => {
-  it("două rulări pornite deodată: una lucrează, cealaltă se retrage, fără evenimente duble", async () => {
-    const w = await world([{ org: ORG(1), listings: 6, seed: 1 }, { org: ORG(2), listings: 4, seed: 2 }], { latencyMs: 1 });
-    const results = await Promise.all([runPartnerSync("queue"), runPartnerSync("full")]);
-    expect(results.filter(r => "skipped" in r)).toHaveLength(1);
+  it("două rulări în același timp: una lucrează, cealaltă se retrage, fără evenimente duble", async () => {
+    const w = await world([{ org: ORG(1), listings: 6, seed: 1 }, { org: ORG(2), listings: 4, seed: 2 }]);
+    // Prima rulare este ținută în mijlocul lucrului cât pornește a doua.
+    const s = w.spied(); let open!: () => void; const gate = new Promise<void>(resolve => { open = resolve; }); let reached = false;
+    const running = runPartnerSync("queue", { deps: { ...s.deps, eligibleListings: async (portal, org) => { reached = true; await gate; return s.deps.eligibleListings(portal, org); } } });
+    await vi.waitFor(() => expect(reached).toBe(true));
+    expect(await runPartnerSync("full")).toEqual({ skipped: "busy" });
+    expect(await runPartnerSync("queue")).toEqual({ skipped: "busy" });
+    open();
+    expect(await running).toMatchObject({ pairs: 4, failed: 0, finished: 2, stopped: null });
     const upserts = w.events.filter(e => e.type === "listing.upserted");
     expect(upserts).toHaveLength(2 * 10);
     expect(new Set(upserts.map(e => `${e.portal}:${e.id}`)).size).toBe(20);
