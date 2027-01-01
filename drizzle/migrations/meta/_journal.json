@@ -3522,6 +3522,13 @@
       "when": 1798840305936,
       "tag": "0502_cd1_collaboration_dedupe",
       "breakpoints": true
+    },
+    {
+      "idx": 503,
+      "version": "7",
+      "when": 1798840951142,
+      "tag": "0503_cd1_collaboration_visible_inline",
+      "breakpoints": true
     }
   ]
 }

@@ -51,5 +51,7 @@ describe("partner offers read-only global pagination", () => {
     expect(mocks.rpc).toHaveBeenCalledWith("search_properties_places", { _choices: places }, { count: "exact" });
     expect(mocks.range).toHaveBeenCalledWith(24, 47);
     expect(mocks.eq).toHaveBeenCalledWith("properties", "collaboration", true);
+    // CD1: o singură ofertă din fiecare grup de duplicate.
+    expect(mocks.eq).toHaveBeenCalledWith("properties", "collaboration_visible", true);
   });
 });

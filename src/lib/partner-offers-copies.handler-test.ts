@@ -66,7 +66,9 @@ const property = (id: string, over: Row = {}): Row => ({
   id, organization_id: OWNER, reference: `HB-${id.slice(-3)}`, title: "Apartament Floreasca", description: null, property_type: "apartment",
   transaction_kind: "sale", status: "active", price: 100000, currency: "EUR", for_sale: true, for_rent: false, rooms: 2, surface: 50,
   city: "București", county: "București", district: "Floreasca", features: [], utilities: [], collaboration: true, collab_commission_percent: 2,
-  collab_terms: null, deleted_at: null, assigned_to: "owner-agent", development_id: null, cloned_from_property_id: null, updated_at: "2026-12-10T00:00:00Z", ...over,
+  collab_terms: null, deleted_at: null, assigned_to: "owner-agent", development_id: null, cloned_from_property_id: null, updated_at: "2026-12-10T00:00:00Z",
+  // CD1: câmpul calculat din baza de date; `false` = oferta este reprezentată de alta din grupul ei.
+  collaboration_visible: true, ...over,
 });
 
 type Handler<I, O> = (input: { context: { userId: string }; data: I }) => Promise<O>;
@@ -97,6 +99,39 @@ beforeEach(() => {
     collaboration_proposals: [{ id: "proposal-on-copy", property_id: COPY, owner_organization_id: OWNER, requester_organization_id: MINE, requester_user_id: "me",
       client_label: "Client vechi", message: null, status: "sent", contact_id: null, lead_id: null, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-01T00:00:00Z" }],
   };
+});
+
+describe("CD1: o singură ofertă din fiecare grup de duplicate", () => {
+  const DUPLICATE = "00000000-0000-4000-8000-000000000150";
+  beforeEach(() => {
+    store.tables["properties"]!.push(property(DUPLICATE, { city: "Brașov", county: "Brașov", district: "Tractorul", property_type: "studio", collaboration_visible: false }));
+    store.tables["collaboration_proposals"]!.push({ id: "proposal-on-duplicate", property_id: DUPLICATE, owner_organization_id: OWNER, requester_organization_id: MINE, requester_user_id: "me",
+      contact_id: null, lead_id: null, client_label: "Client vechi", message: null, status: "accepted", created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-01T00:00:00Z" });
+  });
+
+  it("duplicatul nu apare în listă și nu este numărat, cu sau fără filtre", async () => {
+    const all = await list({ context: me, data: {} });
+    expect(all.offers.map((o) => o.id)).not.toContain(DUPLICATE);
+    expect(all.total).toBe(2);
+    expect((await list({ context: me, data: { q: "Floreasca", agencyId: OWNER } })).offers.map((o) => o.id)).not.toContain(DUPLICATE);
+    expect((await list({ context: me, data: { places: legacyPlaceChoices("Brașov", "Brașov") } })).offers.map((o) => o.id)).not.toContain(DUPLICATE);
+  });
+
+  it("filtrele nu oferă orașe sau tipuri care există doar prin duplicate", async () => {
+    const result = await facets({ context: me, data: undefined });
+    expect(result.cities).toEqual(["București"]);
+    expect(result.types).toEqual(["apartment"]);
+  });
+
+  it("linkul existent către o ofertă ascunsă se deschide în continuare", async () => {
+    expect((await detail({ context: me, data: { id: DUPLICATE } }))?.id).toBe(DUPLICATE);
+  });
+
+  it("propunerea existentă pe o ofertă ascunsă rămâne vizibilă și conversația ei se deschide", async () => {
+    const mine = await proposals({ context: me, data: undefined });
+    expect(mine.outgoing.map((p) => p.id)).toContain("proposal-on-duplicate");
+    expect((await thread({ context: me, data: { id: "proposal-on-duplicate" } })).propertyId).toBe(DUPLICATE);
+  });
 });
 
 describe("CO3: copiile din ansambluri nu sunt oferte în Colaborare", () => {

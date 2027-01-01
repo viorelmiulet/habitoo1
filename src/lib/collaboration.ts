@@ -3,6 +3,7 @@
  * refuzurilor. Folosită de pagina web, de funcțiile de server și de aplicația de telefon.
  */
 import { z } from "zod";
+import { countPhrase } from "@/lib/ro-numbers";
 import { placeChoiceSchema } from "./search-places";
 import { REVIEW_DEMO_COLLABORATION, reviewDemoRingAllows } from "./review-demo";
 
@@ -25,6 +26,29 @@ export const COLLAB_STATUS_LABELS: Record<CollaborationProposalStatus, string> =
  * o schimbare aici se face și acolo.
  */
 export const OFFERABLE_STATUSES = ["active", "reserved", "negotiation"] as const;
+
+/* CD1: o singură ofertă din fiecare grup de duplicate. Regula stă în baza de date (`collaboration_offer_index`, 0502). */
+/** Câmpul calculat din baza de date: oferta se vede în Colaborare când nu este reprezentată de alta din grupul ei. */
+export const COLLABORATION_VISIBLE_FIELD = "collaboration_visible";
+/** Oferta care reprezintă grupul în Colaborare, din aceeași agenție. */
+export type CollaborationRepresentative = { id: string; reference: string | null };
+const representativeName = (reference: string | null) => reference?.trim() || "altă ofertă";
+/** Refuzul serverului când agentul pornește Colaborarea la un duplicat. */
+export const collaborationDuplicateMessage = (reference: string | null) => `Oferta este deja în Colaborare: ${representativeName(reference)}.`;
+/** Textul din fișa unei oferte care nu apare în Colaborare fiindcă grupul ei are altă reprezentantă. */
+export const collaborationRepresentedText = (reference: string | null) => `Reprezentată de ${representativeName(reference)}`;
+/** Ce se spune la pornirea în grup despre anunțurile care nu apar, fiindcă sunt deja reprezentate. */
+export const collaborationSkippedText = (skipped: number) =>
+  skipped <= 0 ? "" : skipped === 1 ? "1 anunț a fost sărit: oferta este deja în Colaborare." : `${countPhrase(skipped, "anunț", "anunțuri")} au fost sărite: ofertele sunt deja în Colaborare.`;
+/** Eroarea aruncată de scrierea bifei; site-ul o transformă în răspuns cu link, telefonul îi arată propoziția. */
+export class CollaborationDuplicateError extends Error {
+  readonly representative: CollaborationRepresentative;
+  constructor(representative: CollaborationRepresentative) {
+    super(collaborationDuplicateMessage(representative.reference));
+    this.name = "CollaborationDuplicateError";
+    this.representative = representative;
+  }
+}
 
 export const COLLAB_NO_AGENCY = "Colaborarea este disponibilă doar utilizatorilor unei agenții.";
 export const COLLAB_NOT_PARTICIPATING = "Agenția ta nu participă la Colaborare Habitoo. Activează opțiunea din Setări → Agenție.";

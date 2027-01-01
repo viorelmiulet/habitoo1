@@ -108,7 +108,7 @@ const property = (pid: string, org: string, over: Row = {}): Row => ({
   id: pid, organization_id: org, reference: `HB-${pid.slice(-2)}`, title: "Apartament fictiv", description: "Descriere fictivă.", property_type: "apartment",
   transaction_kind: "sale", status: "active", price: 100000, currency: "EUR", for_sale: true, for_rent: false, sale_price: 100000, rent_price: null, rooms: 2,
   bathrooms: 1, surface: 55, usable_surface: 50, land_surface: null, floor: 3, build_year: 2010, city: "Orașul Fictiv", county: "Județul Fictiv", district: "Zona Unu",
-  features: [], utilities: [], collaboration: true, collab_commission_percent: 1.5, collab_terms: "Condiții fictive", created_at: "2026-12-01T10:00:00+00:00",
+  features: [], utilities: [], collaboration: true, collaboration_visible: true, collab_commission_percent: 1.5, collab_terms: "Condiții fictive", created_at: "2026-12-01T10:00:00+00:00",
   updated_at: "2026-12-20T10:00:00.123456+00:00", deleted_at: null, development_id: null, cloned_from_property_id: null, assigned_to: U.partnerAgent,
   // Ce nu are voie să ajungă la altă agenție:
   owner_name: "Proprietar Fictiv", owner_phone: "0700 000 999", internal_notes: "Notă internă fictivă", address: "Strada Fictivă 7", ...over,
@@ -179,6 +179,17 @@ describe("MB6 — lista și filtrele ofertelor", () => {
       place: "Zona Unu, Orașul Fictiv, Județul Fictiv", commissionPercent: 1.5, agencyName: "Agenția Parteneră", agencyLogoUrl: "https://fisiere.test/sigle/partener.png?semnat",
       photoUrl: "https://fisiere.test/poze/coperta.jpg?semnat", imported: false, myProposals: 0,
     });
+  });
+
+  it("CD1: aplicația instalată primește lista fără duplicate, fără actualizare; oferta ascunsă se deschide din link", async () => {
+    const duplicate = id(7777);
+    mocks.tables["properties"]!.push(property(duplicate, ORG.partner, { title: "Duplicat fictiv", collaboration_visible: false }));
+    const page = CollaborationOfferPage.parse(await mobileCollabOffers(as(U.me), U.me, {}));
+    expect(titles(page)).not.toContain("Duplicat fictiv");
+    expect(page.total).toBe(4);
+    // Același răspuns și aceeași formă ca înainte: nimic nou de înțeles pentru aplicația veche.
+    expect(Object.keys(page.offers[0]!).sort()).toEqual(Object.keys(CollaborationOfferPage.shape.offers.element.shape).sort());
+    expect(CollaborationOfferDetail.parse(await mobileCollabOffer(as(U.me), U.me, duplicate)).title).toBe("Duplicat fictiv");
   });
 
   it("nimic din ce site-ul nu arată nu ajunge pe telefon: fără proprietar, telefon, note, adresă sau agent", async () => {

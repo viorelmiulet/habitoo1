@@ -9,7 +9,10 @@ import { readFileSync, readdirSync } from "node:fs";
 let db: PGlite;
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const ORG_A = id(1), ORG_B = id(2);
-const sqlPath = () => process.env["CD1_SQL"] ?? `drizzle/migrations/${readdirSync("drizzle/migrations").find((f) => f.endsWith("_cd1_collaboration_dedupe.sql"))}`;
+const migrationFile = (suffix: string) => `drizzle/migrations/${readdirSync("drizzle/migrations").find((f) => f.endsWith(suffix))}`;
+const sqlPath = () => migrationFile("_cd1_collaboration_dedupe.sql");
+/** A doua migrare: câmpul calculat fără `SET search_path`, ca lista să rămână rapidă. */
+const inlinePath = () => migrationFile("_cd1_collaboration_visible_inline.sql");
 
 type Offer = {
   n: number; org?: string; type?: string; rooms?: number | null; floor?: number | null; surface?: number | null; price?: number | null;
@@ -69,6 +72,7 @@ create trigger a_spy after insert or update or delete on properties for each row
 create trigger t_properties_auto_collaboration before insert on properties for each row execute function properties_auto_collaboration();
 create trigger t_properties_auto_collaboration_audit after insert on properties for each row execute function properties_auto_collaboration_audit();`);
   await db.exec(readFileSync(sqlPath(), "utf8"));
+  await db.exec(readFileSync(inlinePath(), "utf8"));
 }, 60_000);
 afterAll(async () => { await db?.close(); });
 beforeEach(async () => {
@@ -280,7 +284,7 @@ describe("CD1 — ce rămâne neatins", () => {
   });
 
   it("migrarea nu conține nicio scriere în properties", () => {
-    const sql = readFileSync(sqlPath(), "utf8").replace(/--.*$/gm, "");
+    const sql = `${readFileSync(sqlPath(), "utf8")}\n${readFileSync(inlinePath(), "utf8")}`.replace(/--.*$/gm, "");
     expect(sql).not.toMatch(/UPDATE\s+public\.properties\b/i);
     expect(sql).not.toMatch(/INSERT\s+INTO\s+public\.properties\b/i);
     expect(sql).not.toMatch(/DELETE\s+FROM\s+public\.properties\b/i);

@@ -349,6 +349,8 @@ async function collectCandidates(params: {
         .select(PROPERTY_COLUMNS)
         .in("organization_id", [...participating.keys()])
         .eq("collaboration", true)
+        // CD1: o singură ofertă din fiecare grup de duplicate, ca în lista Colaborare.
+        .eq("collaboration_visible", true)
         .is("deleted_at", null)
         .in("status", ["active", "reserved", "negotiation"])
         .limit(200);

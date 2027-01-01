@@ -7,6 +7,7 @@ import { toast } from "@/components/ui/sonner";
 import { toastError } from "@/lib/errors";
 import { setCollaborationAutoEnabled } from "@/lib/collaboration.functions";
 import { currentUserQueryKey } from "@/hooks/use-session";
+import { collaborationSkippedText } from "@/lib/collaboration";
 
 /** Comutator „Activează colaborarea automat pe anunțuri”, salvat imediat (doar admin). */
 export function CollaborationAutoSwitch({ initial }: { initial: boolean }) {
@@ -19,7 +20,7 @@ export function CollaborationAutoSwitch({ initial }: { initial: boolean }) {
       queryClient.invalidateQueries({ queryKey: currentUserQueryKey });
       toast.success(
         enabled
-          ? `Colaborarea automată este pornită${res.activated ? ` (${res.activated} anunțuri activate)` : ""}.`
+          ? `Colaborarea automată este pornită${res.activated ? ` (${res.activated} anunțuri activate)` : ""}.${res.skipped ? ` ${collaborationSkippedText(res.skipped)}` : ""}`
           : "Colaborarea automată este oprită pentru anunțurile noi.",
       );
     },

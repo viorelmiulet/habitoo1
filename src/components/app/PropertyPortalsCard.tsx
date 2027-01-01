@@ -99,6 +99,7 @@ import { PortalScheduleControl } from "@/components/app/PortalScheduleControl";
 import { listPropertyPortalSchedules } from "@/lib/portals/publish-schedule.functions";
 import { getPropertyCollaboration, setPropertyCollaboration } from "@/lib/collaboration.functions";
 import { PropertyCollaborationGate, usePropertyCollaborationImport } from "@/components/app/collaboration/CollaborationImport";
+import { CollaborationRepresentativeNote } from "@/components/app/collaboration/CollaborationRepresentative";
 import {
   getPropertyFacebookCatalog,
   setPropertyFacebookCatalog,
@@ -772,7 +773,7 @@ export const PropertyPortalsCard = forwardRef<
         throw new Error("Completează comisionul oferit pentru Colaborare Habitoo.");
       }
       try {
-        await saveCollab({
+        const saved = await saveCollab({
           data: {
             propertyId,
             enabled: collabValue,
@@ -780,6 +781,8 @@ export const PropertyPortalsCard = forwardRef<
             terms: collabValue ? collabTerms.trim() || null : null,
           },
         });
+        // CD1: serverul refuză pornirea când oferta este duplicatul alteia deja aflate în Colaborare.
+        if (!saved.ok) throw new Error(saved.message);
         extras.accept({ collab: collabValue, collabPercent, collabTerms }, Date.now(), true);
         results.push({
           portalId: "habitoo_collaboration",
@@ -1044,8 +1047,10 @@ export const PropertyPortalsCard = forwardRef<
                     />
                   </div>
                   <div className="relative z-10 mt-3 pointer-events-none">
-                      <p className="text-xs text-muted-foreground">
-                        {!collabRow?.offerable && collabValue
+                      <p className="text-xs text-muted-foreground" data-collab-note>
+                        {collabValue && collabRow?.representative ? (
+                          <CollaborationRepresentativeNote representative={collabRow.representative} enabled={collabRow.enabled} />
+                        ) : !collabRow?.offerable && collabValue
                           ? "Oferta ajunge la celelalte agenții doar când proprietatea este activă."
                           : collabValue
                             ? collabRow?.enabled

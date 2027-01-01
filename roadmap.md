@@ -1121,7 +1121,8 @@ Ordinea aleasă (19 dec 2026): Clienți și potriviri → Calendar și activită
 
 ## CD1 — Colaborare fără duplicate
 - [x] Gruparea în baza de date (tabel separat, fără scrieri în anunțuri) și testele ei.
-- [ ] Lista, fișa ofertei, refuzul la pornire, pornirea în grup, textele, raportul. Nu se publică odată cu restul.
+- [x] Lista, fișa ofertei, refuzul la pornire, pornirea în grup, textele și testele; salvat, nepublicat (publicarea se cere separat).
+- [ ] Verificarea vizuală a notei din fișa ofertei: cere un cont; nefăcută.
 
 ## Publicare cerută la 21:53 UTC (1 ian)
-- [ ] Publică versiunea salvată înainte de CD1 (HM1, RZ5, HM2), după compararea operațiilor pentru telefon.
+- [x] Publicată versiunea `a1293878` (HM1, RZ5, HM2) la 21:56:21 UTC, după compararea operațiilor pentru telefon.

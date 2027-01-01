@@ -26,6 +26,8 @@ import {
   COLLAB_PROPOSAL_MISSING,
   COLLAB_STATUS_LABELS,
   OFFERABLE_STATUSES,
+  COLLABORATION_VISIBLE_FIELD,
+  type CollaborationRepresentative,
   collaborationModeration,
   collaborationNotificationLink,
   collaborationReportTicket,
@@ -76,6 +78,37 @@ export async function loadActor(context: { userId: string }): Promise<Actor> {
     collaborationEnabled: org?.review_demo === true ? true : org?.collaboration_enabled !== false,
     collaborationDefaultCommissionPercent: org?.collab_default_commission_percent ?? null,
   };
+}
+
+/**
+ * CD1: reprezentanta unui anunț din agenția apelantului, sau `null` când anunțul nu este duplicatul altuia.
+ * `enabled` = anunțul este deja în Colaborare (se citește grupul lui); altfel se întreabă ce reprezentantă ar avea
+ * dacă ar intra acum. Regula este numai în baza de date; aici doar se citește.
+ */
+export async function collaborationRepresentativeOf(organizationId: string, propertyId: string, enabled: boolean): Promise<CollaborationRepresentative | null> {
+  const admin = await loadAdmin();
+  let representativeId: string | null = null;
+  if (enabled) {
+    const { data, error } = await admin.from("collaboration_offer_index").select("representative_id,hidden").eq("property_id", propertyId).maybeSingle();
+    if (error) throw error;
+    representativeId = data?.hidden === true ? data.representative_id : null;
+  } else {
+    const { data, error } = await admin.rpc("collaboration_duplicate_of", { _property: propertyId });
+    if (error) throw error;
+    representativeId = typeof data === "string" ? data : null;
+  }
+  if (!representativeId || representativeId === propertyId) return null;
+  const { data: row, error } = await admin.from("properties").select("id,reference").eq("id", representativeId).eq("organization_id", organizationId).maybeSingle();
+  if (error) throw error;
+  return row ? { id: row.id, reference: row.reference ?? null } : null;
+}
+
+/** CD1: câte oferte ale agenției nu apar în Colaborare fiindcă sunt reprezentate de alta. */
+export async function collaborationHiddenCount(organizationId: string): Promise<number> {
+  const admin = await loadAdmin();
+  const { count, error } = await admin.from("collaboration_offer_index").select("property_id", { count: "exact", head: true }).eq("organization_id", organizationId).eq("hidden", true);
+  if (error) throw error;
+  return count ?? 0;
 }
 
 /**
@@ -258,6 +291,8 @@ export async function listCollaborationOffersCore(userId: string, data: Collabor
       .select(OFFER_COLUMNS, { count: "exact" })
       .in("organization_id", [...agencies.keys()])
       .eq("collaboration", true)
+      // CD1: o singură ofertă din fiecare grup de duplicate.
+      .eq(COLLABORATION_VISIBLE_FIELD, true)
       .or(COLLABORATION_COPY_EXCLUSION)
       .is("deleted_at", null)
       .in("status", [...OFFERABLE_STATUSES])
@@ -354,7 +389,7 @@ export async function getCollaborationFacetsCore(userId: string): Promise<{ plac
       const admin = await loadAdmin();
       const data: { city: string | null; county: string | null; district: string | null; property_type: string; organization_id: string }[] = [];
       for (let offset = 0; ; offset += 1000) {
-        const { data: batch, error } = await admin.from("properties").select("city,county,district,property_type,organization_id").in("organization_id", [...agencies.keys()]).eq("collaboration", true).or(COLLABORATION_COPY_EXCLUSION).is("deleted_at", null).in("status", [...OFFERABLE_STATUSES]).order("id").range(offset, offset + 999);
+        const { data: batch, error } = await admin.from("properties").select("city,county,district,property_type,organization_id").in("organization_id", [...agencies.keys()]).eq("collaboration", true).eq(COLLABORATION_VISIBLE_FIELD, true).or(COLLABORATION_COPY_EXCLUSION).is("deleted_at", null).in("status", [...OFFERABLE_STATUSES]).order("id").range(offset, offset + 999);
         if (error) throw error;
         data.push(...(batch ?? []));
         if ((batch?.length ?? 0) < 1000) break;

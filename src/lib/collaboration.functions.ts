@@ -15,6 +15,8 @@ import {
   collaborationStatusSchema,
   createCollaborationProposalSchema,
   requireParticipation,
+  CollaborationDuplicateError,
+  type CollaborationRepresentative,
   type CollaborationActor as Actor,
   type CollaborationOffer,
   type CollaborationProposal,
@@ -128,6 +130,11 @@ export type PropertyCollaborationRow = {
   terms: string | null;
   /** Statusul proprietății permite expunerea către alte agenții. */
   offerable: boolean;
+  /**
+   * CD1: oferta din aceeași agenție care reprezintă grupul de duplicate. La un anunț aflat în Colaborare înseamnă că
+   * acesta nu apare în listă; la unul neoferit, că pornirea ar fi refuzată. `null` = anunțul nu este duplicat.
+   */
+  representative: CollaborationRepresentative | null;
 };
 
 async function loadOwnProperty(actor: Actor, propertyId: string) {
@@ -150,7 +157,12 @@ async function loadOwnProperty(actor: Actor, propertyId: string) {
 export async function readPropertyCollaboration(context: AuthContext, propertyId: string): Promise<PropertyCollaborationRow> {
   const actor = await loadActor(context);
   const property = await loadOwnProperty(actor, propertyId);
+  // O citire eșuată a grupării nu ascunde rândul Colaborare: lipsește doar textul despre reprezentantă.
+  const representative = actor.collaborationEnabled
+    ? await (await core()).collaborationRepresentativeOf(actor.organizationId, property.id, property.collaboration === true).catch(() => null)
+    : null;
   return {
+    representative,
     participating: actor.collaborationEnabled,
     enabled: property.collaboration === true,
     commissionPercent: property.collab_commission_percent ?? null,
@@ -183,6 +195,12 @@ export async function writePropertyCollaboration(
   if (data.enabled && commissionPercent === null) {
     throw new Error("Completează comisionul oferit pentru colaborare.");
   }
+  // CD1: pornirea de către agent este refuzată când grupul are deja o reprezentantă. O ofertă deja pornită își
+  // poate salva în continuare comisionul și condițiile.
+  if (data.enabled && property.collaboration !== true) {
+    const representative = await (await core()).collaborationRepresentativeOf(actor.organizationId, property.id, false);
+    if (representative) throw new CollaborationDuplicateError(representative);
+  }
 
   const admin = await loadAdmin();
   const { error } = await admin
@@ -205,6 +223,20 @@ export async function writePropertyCollaboration(
   return { ok: true, enabled: data.enabled };
 }
 
+export type SetPropertyCollaborationResult =
+  | { ok: true; enabled: boolean }
+  | { ok: false; message: string; representative: CollaborationRepresentative };
+
+/** Salvarea de pe site: refuzul CD1 vine ca răspuns, cu oferta reprezentantă, ca fișa să poată arăta linkul către ea. */
+export async function savePropertyCollaboration(context: AuthContext, data: Parameters<typeof writePropertyCollaboration>[1]): Promise<SetPropertyCollaborationResult> {
+  try {
+    return await writePropertyCollaboration(context, data);
+  } catch (error) {
+    if (error instanceof CollaborationDuplicateError) return { ok: false, message: error.message, representative: error.representative };
+    throw error;
+  }
+}
+
 export const getPropertyCollaboration = createServerFn({ method: "POST" })
   .middleware([requireActiveOrgAuth])
   .inputValidator((data: unknown) => z.object({ propertyId: z.string().uuid() }).parse(data))
@@ -222,14 +254,14 @@ export const setPropertyCollaboration = createServerFn({ method: "POST" })
       })
       .parse(data),
   )
-  .handler(async ({ context, data }): Promise<{ ok: true; enabled: boolean }> =>
-    writePropertyCollaboration(context as AuthContext, { propertyId: data.propertyId, enabled: data.enabled, commissionPercent: data.commissionPercent, terms: data.terms }));
+  .handler(async ({ context, data }): Promise<SetPropertyCollaborationResult> =>
+    savePropertyCollaboration(context as AuthContext, { propertyId: data.propertyId, enabled: data.enabled, commissionPercent: data.commissionPercent, terms: data.terms }));
 
 /** Comutatorul agenției „Activează colaborarea automat pe anunțuri” (doar admin). */
 export const setCollaborationAutoEnabled = createServerFn({ method: "POST" })
   .middleware([requireActiveOrgAuth])
   .inputValidator((data: unknown) => z.object({ enabled: z.boolean() }).parse(data))
-  .handler(async ({ context, data }): Promise<{ ok: true; activated: number }> => {
+  .handler(async ({ context, data }): Promise<{ ok: true; activated: number; skipped: number }> => {
     const actor = await loadActor(context as AuthContext);
     requireParticipation(actor);
     const userClient = (context as AuthContext).supabase as {
@@ -246,7 +278,10 @@ export const setCollaborationAutoEnabled = createServerFn({ method: "POST" })
       .eq("id", actor.organizationId);
     if (error) throw error;
     let activated = 0;
+    let skipped = 0;
     if (data.enabled) {
+      // CD1: pornirea în grup nu dă eroare; anunțurile deja reprezentate rămân în portofoliu și se numără ca sărite.
+      const hiddenBefore = await (await core()).collaborationHiddenCount(actor.organizationId).catch(() => null);
       const { data: n, error: rpcError } = await admin.rpc("collaboration_auto_activate", {
         _org: actor.organizationId,
         _actor: actor.userId,
@@ -254,6 +289,8 @@ export const setCollaborationAutoEnabled = createServerFn({ method: "POST" })
       });
       if (rpcError) throw rpcError;
       activated = n ?? 0;
+      const hiddenAfter = hiddenBefore === null ? null : await (await core()).collaborationHiddenCount(actor.organizationId).catch(() => null);
+      skipped = hiddenBefore === null || hiddenAfter === null ? 0 : Math.min(activated, Math.max(0, hiddenAfter - hiddenBefore));
     }
-    return { ok: true, activated };
+    return { ok: true, activated, skipped };
   });

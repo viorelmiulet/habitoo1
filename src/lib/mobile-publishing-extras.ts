@@ -4,6 +4,7 @@
  */
 import type { PropertyAgencySite } from "@/lib/agency-site.functions";
 import { COLLABORATION_IMPORT_LOCKED_TEXT } from "@/lib/collaboration-import";
+import { collaborationRepresentedText } from "@/lib/collaboration";
 import type { PropertyCollaborationRow } from "@/lib/collaboration.functions";
 import { FACEBOOK_LISTING_FIX, facebookListingState } from "@/lib/facebook-catalog-status";
 import type { PropertyFacebookCatalog } from "@/lib/facebook-catalog-listings.functions";
@@ -118,7 +119,9 @@ export function mobileExtraRows(state: MobileExtrasState, origin: string): Mobil
       collab.commissionPercent !== null ? `Comision ${percent(collab.commissionPercent)}%` : collab.defaultCommissionPercent !== null ? `Comision ${percent(collab.defaultCommissionPercent)}% (standard)` : null,
       collab.terms?.trim() ? "+ condiții" : null,
     ].filter(Boolean).join(" ");
-    const sentence = !collab.offerable && enabled ? "Oferta ajunge la celelalte agenții doar când proprietatea este activă." : enabled ? "Vizibilă altor agenții Habitoo, fără datele proprietarului." : "Neselectat.";
+    // CD1: oferta nu apare în Colaborare când grupul ei de duplicate are altă reprezentantă.
+    const represented = enabled && collab.representative ? `${collaborationRepresentedText(collab.representative.reference)}.` : null;
+    const sentence = represented ?? (!collab.offerable && enabled ? "Oferta ajunge la celelalte agenții doar când proprietatea este activă." : enabled ? "Vizibilă altor agenții Habitoo, fără datele proprietarului." : "Neselectat.");
     rows.push(
       row({
         id: "habitoo_collaboration",
