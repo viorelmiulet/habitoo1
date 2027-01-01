@@ -12,7 +12,7 @@ import {
 import {
   layoutOptions, heatingOptions, furnishingOptions, parkingOptions, additionalSpaceOptions,
   kitchenOptions, meteringOptions, applianceOptions, buildingAmenityOptions,
-  streetArrangementOptions, viewOptions, miscFeatureOptions, coolingOptions,
+  streetArrangementOptions, viewOptions, miscFeatureOptions, coolingOptions, landTypeOptions,
 } from "@/lib/property-taxonomy";
 
 /** Stable code: lowercase ASCII snake_case of the Romanian label. */
@@ -53,6 +53,50 @@ export const TAXONOMIES = {
     { code: "agent.updated", label: "Agent modificat" },
   ],
 } as const;
+
+/** PI1 — served only by /taxonomies?include=land, so the default response stays byte-identical. */
+export const LAND_TAXONOMIES = {
+  land_type: fromLabels(landTypeOptions),
+  land_classification: [{ code: "intravilan", label: "Intravilan" }, { code: "extravilan", label: "Extravilan" }],
+} as const;
+
+/**
+ * PI1 — opt-in listing data (?include=location_sector,land). Stored beside the payload and outside
+ * content_hash, so responses without `include` and the hashes of unchanged listings never move.
+ */
+export type ListingExtras = { sector: number | null; land_type: string | null; land_classification: string | null };
+export const EMPTY_LISTING_EXTRAS: ListingExtras = { sector: null, land_type: null, land_classification: null };
+const SECTOR_BY_SIRUTA: Record<number, number> = { 179141: 1, 179150: 2, 179169: 3, 179178: 4, 179187: 5, 179196: 6 };
+const fold = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+/** Bucharest sector 1–6: SIRUTA code first, then the locality text; only when the county is București. Never from district or coordinates. */
+export function bucharestSector(row: { county?: string | null; city?: string | null; locality_siruta_code?: number | string | null }): number | null {
+  if (!/\bbucuresti\b/.test(fold(row.county ?? ""))) return null;
+  const bySiruta = SECTOR_BY_SIRUTA[Number(row.locality_siruta_code)];
+  if (bySiruta) return bySiruta;
+  const m = fold(row.city ?? "").match(/\bsector(?:ul)?\s*([1-6])\b/);
+  return m ? Number(m[1]) : null;
+}
+const LAND_TYPE_CODES = new Set<string>(LAND_TAXONOMIES.land_type.map(t => t.code));
+export function mapListingExtras(row: Pick<PropertyRow, "property_type" | "county" | "city" | "locality_siruta_code" | "destination" | "land_classification">): ListingExtras {
+  const land = row.property_type === "land";
+  const type = land ? codeOrNull(row.destination) : null;
+  const classification = land ? fold(row.land_classification ?? "").trim() : "";
+  return {
+    sector: bucharestSector(row),
+    land_type: type && LAND_TYPE_CODES.has(type) ? type : null,
+    land_classification: classification === "intravilan" || classification === "extravilan" ? classification : null,
+  };
+}
+/** Stored extras are untrusted JSON: anything outside the contract reads as null. */
+export function readListingExtras(value: unknown): ListingExtras {
+  const v = value && typeof value === "object" ? value as Record<string, unknown> : {};
+  const sector = v["sector"], type = v["land_type"], cls = v["land_classification"];
+  return {
+    sector: typeof sector === "number" && Number.isInteger(sector) && sector >= 1 && sector <= 6 ? sector : null,
+    land_type: typeof type === "string" && LAND_TYPE_CODES.has(type) ? type : null,
+    land_classification: cls === "intravilan" || cls === "extravilan" ? cls : null,
+  };
+}
 
 export type ListingStatus = "active" | "reserved" | "withdrawn";
 export type PartnerOffer = { type: "sale" | "rent"; price: number | null; currency: string | null; vat_included: boolean | null; negotiable: boolean };
@@ -150,18 +194,29 @@ export function stableJson(value: unknown): string {
   return JSON.stringify(value ?? null);
 }
 
-export type ListingStateRow = { property_id: string; organization_id: string; agent_id: string | null; content_hash: string; visible: boolean; payload: PartnerListing; development_id?: string | null };
-export type ListingChange = { property_id: string; organization_id: string; agent_id: string | null; content_hash: string; visible: boolean; payload: PartnerListing; development_id: string | null };
+export type ListingStateRow = { property_id: string; organization_id: string; agent_id: string | null; content_hash: string; visible: boolean; payload: PartnerListing; development_id?: string | null; extras?: unknown };
+export type ListingChange = { property_id: string; organization_id: string; agent_id: string | null; content_hash: string; visible: boolean; payload: PartnerListing; development_id: string | null; extras?: ListingExtras | null };
+export type ListingExtrasRow = { property_id: string; extras: ListingExtras };
+/**
+ * PI1 — `extras` holds the current opt-in data per listing; `backfill` collects listings whose content is unchanged
+ * and that have no stored extras yet: those are filled silently (no event). Once stored, a different value is a change.
+ */
+export type ListingExtrasDiff = { extras: Record<string, ListingExtras>; backfill: ListingExtrasRow[] };
 /** Upserts for new/changed visible listings, withdrawals for previously visible ones that left the eligible set. */
-export function diffListings(previous: ListingStateRow[], current: PartnerListing[], hash: (v: string) => string, links: Record<string, string> = {}): ListingChange[] {
+export function diffListings(previous: ListingStateRow[], current: PartnerListing[], hash: (v: string) => string, links: Record<string, string> = {}, opt?: ListingExtrasDiff): ListingChange[] {
   const prev = new Map(previous.map(r => [r.property_id, r])); const seen = new Set<string>(); const out: ListingChange[] = [];
   for (const listing of current) {
     seen.add(listing.id);
     // Unlinked listings keep the historical hash, so the opt-in linkage never re-emits unchanged listings.
     const development_id = links[listing.id] ?? null;
     const content_hash = hash(stableJson(development_id ? { ...listing, development_id } : listing)); const old = prev.get(listing.id);
-    if (old && old.visible && old.content_hash === content_hash) continue;
-    out.push({ property_id: listing.id, organization_id: listing.agency_id, agent_id: listing.agent_id, content_hash, visible: true, payload: listing, development_id });
+    const extras = opt ? opt.extras[listing.id] ?? EMPTY_LISTING_EXTRAS : undefined;
+    if (old && old.visible && old.content_hash === content_hash) {
+      if (!extras) continue;
+      if (old.extras == null) { opt!.backfill.push({ property_id: listing.id, extras }); continue; }
+      if (stableJson(readListingExtras(old.extras)) === stableJson(extras)) continue;
+    }
+    out.push({ property_id: listing.id, organization_id: listing.agency_id, agent_id: listing.agent_id, content_hash, visible: true, payload: listing, development_id, ...(extras ? { extras } : {}) });
   }
   for (const old of previous) {
     if (!old.visible || seen.has(old.property_id)) continue;

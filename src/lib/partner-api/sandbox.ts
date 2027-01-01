@@ -1,4 +1,4 @@
-import type { PartnerAgent, PartnerDevelopment, PartnerListing } from "./schema";
+import type { ListingExtras, PartnerAgent, PartnerDevelopment, PartnerListing } from "./schema";
 import type { DevelopmentRow } from "@/lib/site-feed/developments";
 import { mapPartnerDevelopment } from "./developments";
 import type { PropertyRow } from "@/lib/site-feed/mapper";
@@ -35,3 +35,13 @@ export function sandboxDevelopment(imageUrl: string, now = new Date().toISOStrin
     area_from: 40, area_to: 140, estate_type: "flats", status: "active", deleted_at: null, created_at: now, updated_at: now } as unknown as DevelopmentRow;
   return { ...mapPartnerDevelopment(d, units, []), images: [{ url: imageUrl, position: 0, is_cover: true }], updated_at: now };
 }
+
+/** PI1 — fictitious company data of the sandbox agency; restored by /sandbox/reset. */
+export const SANDBOX_CUI = "RO00000000";
+export const SANDBOX_LEGAL_NAME = "Agenția Demo Habitoo — FICTIV";
+/** PI1 — opt-in data of the twelve templates (mirrors migration 0488): three Bucharest listings have a sector, the rest do not; both plots have type and classification. */
+export const SANDBOX_LISTING_EXTRAS: Record<string, ListingExtras> = Object.fromEntries(SANDBOX_TYPES.map((_, i) => {
+  const sector = ({ 0: 1, 1: 3, 3: 6 } as Record<number, number>)[i] ?? null;
+  const land = i === 3 ? { land_type: "construibil", land_classification: "intravilan" } : i === 8 ? { land_type: "agricol", land_classification: "extravilan" } : { land_type: null, land_classification: null };
+  return [sandboxId(100 + i), { sector, ...land }];
+}));

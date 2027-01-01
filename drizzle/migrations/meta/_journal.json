@@ -3417,6 +3417,13 @@
       "when": 1798802422895,
       "tag": "0487_gb2_google_business_posts",
       "breakpoints": true
+    },
+    {
+      "idx": 488,
+      "version": "7",
+      "when": 1798805771816,
+      "tag": "0488_pi1_partner_listing_extras",
+      "breakpoints": true
     }
   ]
 }

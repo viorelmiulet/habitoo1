@@ -4,13 +4,13 @@
  */
 import { z } from "zod";
 import { apiError, type Environment, type PartnerContext } from "./core.server";
-import { TAXONOMIES, decodeCursor, encodeCursor, mapPartnerAgency, type OrgRow, type PartnerAgent, type PartnerListing } from "./schema";
+import { LAND_TAXONOMIES, TAXONOMIES, decodeCursor, encodeCursor, mapPartnerAgency, readListingExtras, type OrgRow, type PartnerAgent, type PartnerListing } from "./schema";
 import { SANDBOX_AGENCY_ID, SANDBOX_DEVELOPMENT_ID } from "./sandbox";
 import { includes } from "./developments";
 import type { PartnerDevelopment } from "./schema";
 import {selectedDevelopmentIds} from '@/lib/developments/portal-selections.server';
 
-export type StoredListing = { property_id: string; organization_id: string; visible: boolean; payload: PartnerListing; updated_at: string; withdrawn_at: string | null; development_id?: string | null };
+export type StoredListing = { property_id: string; organization_id: string; visible: boolean; payload: PartnerListing; updated_at: string; withdrawn_at: string | null; development_id?: string | null; extras?: unknown };
 export type StoredDevelopment = { development_id: string; organization_id: string; visible: boolean; payload: PartnerDevelopment; updated_at: string };
 export type DevelopmentQuery = { orgIds: string[]; updatedSince: string | null; after: { u: string; i: string } | null; limit: number };
 export type StoredEvent = { seq: number; type: string; entity_type: string; entity_id: string; organization_id: string; occurred_at: string };
@@ -71,18 +71,30 @@ export async function handleListings(ctx: PartnerContext, store: PartnerReadStor
   if (!orgIds.length) return json({ data: [], next_cursor: null });
   const rows = await store.listings(ctx.portal.slug, { orgIds, status: q.status, updatedSince: q.updated_since ?? null, after, limit: q.limit + 1 });
   const page = rows.slice(0, q.limit); const last = page[page.length - 1];
-  const withDev = includes(url, "development");
-  return json({ data: page.filter(r => present(r)).map(r => withDev ? withDevelopment(r) : listingResponse(r)), next_cursor: rows.length > q.limit && last ? encodeCursor({ u: last.updated_at, i: last.property_id, f: filterKey }) : null });
+  return json({ data: page.filter(r => present(r)).map(r => listingView(r, url)), next_cursor: rows.length > q.limit && last ? encodeCursor({ u: last.updated_at, i: last.property_id, f: filterKey }) : null });
 }
-/** Opt-in (?include=development): adds only development_id; tombstones never link. */
-function withDevelopment(l: StoredListing): PartnerListing & { development_id: string | null } {
-  return { ...listingResponse(l), development_id: l.visible ? l.development_id ?? null : null };
+/**
+ * Opt-in fields, each only with its own `include` value (comma-separated, unknown values ignored):
+ * `development` adds development_id, `location_sector` adds location.sector (PI1), `land` adds land_type and
+ * land_classification (PI1). Without any of them the response is the legacy object; tombstones carry nulls.
+ */
+function listingView(l: StoredListing, url?: URL) {
+  const base = listingResponse(l);
+  if (!url) return base;
+  const dev = includes(url, "development"), sector = includes(url, "location_sector"), land = includes(url, "land");
+  if (!dev && !sector && !land) return base;
+  const extras = readListingExtras(l.visible ? l.extras : null);
+  return {
+    ...(sector ? { ...base, location: { ...base.location, sector: extras.sector } } : base),
+    ...(land ? { land_type: extras.land_type, land_classification: extras.land_classification } : {}),
+    ...(dev ? { development_id: l.visible ? l.development_id ?? null : null } : {}),
+  };
 }
 export async function handleListing(ctx: PartnerContext, store: PartnerReadStore, id: string, url?: URL) {
   if (!uuid.safeParse(id).success) return notFound(ctx, "Anunțul");
   const [scope, row] = await Promise.all([store.scope(ctx.portal.slug, ctx.identity.environment), store.listing(ctx.portal.slug, id)]);
   if (!row || !scope.known.includes(row.organization_id) || !present(row)) return notFound(ctx, "Anunțul");
-  return json(url && includes(url, "development") ? withDevelopment(row) : listingResponse(row));
+  return json(listingView(row, url));
 }
 
 const developmentQuery = z.object({
@@ -130,7 +142,8 @@ export async function handleAgents(ctx: PartnerContext, store: PartnerReadStore,
   return json({ data: agents.sort((a, b) => a.id.localeCompare(b.id)) });
 }
 
-export function handleTaxonomies() { return json(TAXONOMIES); }
+/** `?include=land` (PI1) appends land_type and land_classification; the default body is unchanged. */
+export function handleTaxonomies(url?: URL) { return json(url && includes(url, "land") ? { ...TAXONOMIES, ...LAND_TAXONOMIES } : TAXONOMIES); }
 
 const changesQuery = z.object({ cursor: z.string().max(400).optional(), limit: z.coerce.number().int().min(1).max(500).default(100) });
 export async function handleChanges(ctx: PartnerContext, store: PartnerReadStore, url: URL) {
@@ -178,7 +191,7 @@ export async function supabaseReadStore(): Promise<PartnerReadStore> {
       if (r.error) throw r.error; return r.data ?? [];
     },
     async listings(portal, q) {
-      let query = db.from("partner_api_listing_state").select("property_id,organization_id,visible,payload,updated_at,withdrawn_at,development_id").eq("portal", portal).in("organization_id", q.orgIds);
+      let query = db.from("partner_api_listing_state").select("property_id,organization_id,visible,payload,updated_at,withdrawn_at,development_id,extras").eq("portal", portal).in("organization_id", q.orgIds);
       if (q.status === "active") query = query.eq("visible", true);
       if (q.status === "withdrawn") query = query.eq("visible", false);
       query = query.or(`visible.eq.true,withdrawn_at.gt.${new Date(Date.now() - WITHDRAWN_RETENTION_MS).toISOString()}`);
@@ -188,7 +201,7 @@ export async function supabaseReadStore(): Promise<PartnerReadStore> {
       if (r.error) throw r.error; return (r.data ?? []) as unknown as StoredListing[];
     },
     async listing(portal, id) {
-      const r = await db.from("partner_api_listing_state").select("property_id,organization_id,visible,payload,updated_at,withdrawn_at,development_id").eq("portal", portal).eq("property_id", id).maybeSingle();
+      const r = await db.from("partner_api_listing_state").select("property_id,organization_id,visible,payload,updated_at,withdrawn_at,development_id,extras").eq("portal", portal).eq("property_id", id).maybeSingle();
       if (r.error) throw r.error; return r.data as unknown as StoredListing | null;
     },
     async agents(portal, orgIds) {

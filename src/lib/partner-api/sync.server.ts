@@ -11,7 +11,8 @@ import {selectedDevelopmentIds} from '@/lib/developments/portal-selections.serve
 import { SANDBOX_AGENCY_ID } from "./sandbox";
 import {
   diffAgents, diffListings, mapPartnerAgent, mapPartnerListing,
-  type AgentChange, type AgentStateRow, type ListingChange, type ListingStateRow, type PartnerAgent, type PartnerDevelopment, type PartnerListing,
+  mapListingExtras,
+  type AgentChange, type AgentStateRow, type ListingChange, type ListingExtras, type ListingExtrasRow, type ListingStateRow, type PartnerAgent, type PartnerDevelopment, type PartnerListing,
 } from "./schema";
 import { diffDevelopments, eligiblePartnerDevelopments, type DevelopmentChange, type DevelopmentStateRow } from "./developments";
 
@@ -27,6 +28,10 @@ export type SyncDeps = {
   /** Called after eligibleListings for the same pair; links only eligible developments. */
   eligibleDevelopments?: (portal: string, org: string) => Promise<{ developments: PartnerDevelopment[]; links: Record<string, string> }>;
   developmentState?: (portal: string, org: string) => Promise<DevelopmentStateRow[]>;
+  /** PI1 — opt-in data of the listings returned by eligibleListings for the same pair. */
+  listingExtras?: (portal: string, org: string) => Promise<Record<string, ListingExtras>>;
+  /** PI1 — first fill for unchanged listings: no event and no updated_at change. */
+  backfillListingExtras?: (portal: string, org: string, rows: ListingExtrasRow[]) => Promise<void>;
   /** Atomic: activations first, then listings, agents, then deactivations. */
   apply: (portal: string, batch: SyncBatch) => Promise<void>;
 };
@@ -40,19 +45,23 @@ export async function syncPortalOrganization(portal: string, org: string, deps: 
     : [[], []];
   const previousDevelopments = deps.developmentState ? await deps.developmentState(portal, org) : [];
   const dev = active && deps.eligibleDevelopments ? await deps.eligibleDevelopments(portal, org) : { developments: [], links: {} };
+  const extras = active && deps.listingExtras ? await deps.listingExtras(portal, org) : undefined;
+  const backfill: ListingExtrasRow[] = [];
   const batch: SyncBatch = {
     agencies: (previousAgency?.active ?? false) !== active && (active || previousAgency) ? [{ organization_id: org, active }] : [],
-    listings: diffListings(previousListings, listings, hash, dev.links),
+    listings: diffListings(previousListings, listings, hash, dev.links, extras ? { extras, backfill } : undefined),
     agents: diffAgents(previousAgents, agents, hash),
     developments: deps.developmentState ? diffDevelopments(previousDevelopments, dev.developments, hash) : [],
   };
   if (batch.agencies.length || batch.listings.length || batch.agents.length || batch.developments.length) await deps.apply(portal, batch);
+  if (backfill.length && deps.backfillListingExtras) await deps.backfillListingExtras(portal, org, backfill);
   return { listings: batch.listings.length, agents: batch.agents.length, agencies: batch.agencies.length };
 }
 
 type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
 export function supabaseSyncDeps(db: Admin): SyncDeps {
   const unitCache = new Map<string, import("@/lib/site-feed/mapper").PropertyRow[]>();
+  const extrasCache = new Map<string, Record<string, ListingExtras>>();
   return {
     async agencyActive(portal, org) {
       const r = await db.from("portal_connections").select("organization_id,organizations!inner(archived_at)").eq("portal", portal)
@@ -75,6 +84,7 @@ export function supabaseSyncDeps(db: Admin): SyncDeps {
       }
       const eligible = await hydratePropertyPortalTexts(db, org, portal, rows.filter(isPropertyFeedEligible));
       unitCache.set(`${portal}:${org}`, eligible);
+      extrasCache.set(`${portal}:${org}`, Object.fromEntries(eligible.map(row => [row.id, mapListingExtras(row)])));
       return eligible.map(row => mapPartnerListing(row, images.filter(img => img.property_id === row.id)));
     },
     async eligibleDevelopments(portal, org) {
@@ -92,6 +102,16 @@ export function supabaseSyncDeps(db: Admin): SyncDeps {
       const contacts = await readDevelopmentContacts(db,devs);
       return eligiblePartnerDevelopments(org, devs, units, images, undefined, new Map([...contacts].map(([id, contact]) => [id, contact?.id ?? null])));
     },
+    async listingExtras(portal, org) {
+      const extras = extrasCache.get(`${portal}:${org}`) ?? {}; extrasCache.delete(`${portal}:${org}`);
+      return extras;
+    },
+    async backfillListingExtras(portal, org, rows) {
+      for (let i = 0; i < rows.length; i += 500) {
+        const r = await db.rpc("partner_api_backfill_listing_extras", { _portal: portal, _org: org, _rows: rows.slice(i, i + 500) as never });
+        if (r.error) throw r.error;
+      }
+    },
     async developmentState(portal, org) {
       const { readCompleteRows } = await import("@/lib/site-feed/complete-read.server");
       return readCompleteRows((from, to) => db.from("partner_api_development_state").select("development_id,organization_id,content_hash,visible")
@@ -107,7 +127,7 @@ export function supabaseSyncDeps(db: Admin): SyncDeps {
     },
     async listingState(portal, org) {
       const { readCompleteRows } = await import("@/lib/site-feed/complete-read.server");
-      return readCompleteRows((from, to) => db.from("partner_api_listing_state").select("property_id,organization_id,agent_id,content_hash,visible,payload,development_id")
+      return readCompleteRows((from, to) => db.from("partner_api_listing_state").select("property_id,organization_id,agent_id,content_hash,visible,payload,development_id,extras")
         .eq("portal", portal).eq("organization_id", org).order("property_id").range(from, to)) as unknown as Promise<ListingStateRow[]>;
     },
     async agentState(portal, org) {

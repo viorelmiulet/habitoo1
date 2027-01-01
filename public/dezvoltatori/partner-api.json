@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Habitoo Partner API v1",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "description": "Contractul implementat P1–P5, inclusiv webhooks semnate și mediu demo izolat. Cheile se emit manual după solicitare; nu există emitere automată imediată."
   },
   "servers": [
@@ -379,7 +379,7 @@
                       "id": "a7b50000-0000-4000-8000-000000000001",
                       "name": "Agenția Demo Habitoo",
                       "legal_name": "Agenția Demo Habitoo — FICTIV",
-                      "cui": "DEMO-FICTIV-000",
+                      "cui": "RO00000000",
                       "email": "demo@example.invalid",
                       "phone": "0000000000",
                       "website": null,
@@ -723,7 +723,7 @@
                   "id": "a7b50000-0000-4000-8000-000000000001",
                   "name": "Agenția Demo Habitoo",
                   "legal_name": "Agenția Demo Habitoo — FICTIV",
-                  "cui": "DEMO-FICTIV-000",
+                  "cui": "RO00000000",
                   "email": "demo@example.invalid",
                   "phone": "0000000000",
                   "website": null,
@@ -1763,11 +1763,9 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "development"
-              ]
+              "pattern": "^(development|location_sector|land)(,(development|location_sector|land))*$"
             },
-            "description": "Opțional: adaugă development_id. Fără parametru răspunsul rămâne neschimbat."
+            "description": "Opțional, valori separate prin virgulă: development adaugă development_id; location_sector adaugă location.sector; land adaugă land_type și land_classification. Fără parametru răspunsul rămâne neschimbat; valorile necunoscute sunt ignorate."
           }
         ],
         "responses": {
@@ -1814,6 +1812,9 @@
                           },
                           {
                             "$ref": "#/components/schemas/ListingWithDevelopment"
+                          },
+                          {
+                            "$ref": "#/components/schemas/ListingWithIncludes"
                           }
                         ]
                       }
@@ -2192,11 +2193,9 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "enum": [
-                "development"
-              ]
+              "pattern": "^(development|location_sector|land)(,(development|location_sector|land))*$"
             },
-            "description": "Opțional: adaugă development_id. Fără parametru răspunsul rămâne neschimbat."
+            "description": "Opțional, valori separate prin virgulă: development adaugă development_id; location_sector adaugă location.sector; land adaugă land_type și land_classification. Fără parametru răspunsul rămâne neschimbat; valorile necunoscute sunt ignorate."
           }
         ],
         "responses": {
@@ -2238,6 +2237,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ListingWithDevelopment"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ListingWithIncludes"
                     }
                   ]
                 },
@@ -2567,6 +2569,74 @@
                   "$ref": "#/components/schemas/Error"
                 }
               }
+            }
+          }
+        },
+        "x-examples": {
+          "include_location_sector_land": {
+            "request": "?include=location_sector,land",
+            "response": {
+              "id": "a7b50000-0000-4000-8000-000000000103",
+              "reference": "TEST-004",
+              "agency_id": "a7b50000-0000-4000-8000-000000000001",
+              "agent_id": "a7b50000-0000-4000-8000-000000000003",
+              "status": "active",
+              "offers": [
+                {
+                  "type": "sale",
+                  "price": 110000,
+                  "currency": "RON",
+                  "vat_included": null,
+                  "negotiable": false
+                }
+              ],
+              "property_type": "land",
+              "property_subtype": null,
+              "title": "[Test] land — exemplu 4",
+              "description": "Anunț fictiv pentru testarea integrării Partner API. Nu reprezintă o ofertă reală.",
+              "rooms": 3,
+              "bedrooms": 2,
+              "bathrooms": 1,
+              "kitchens": null,
+              "balconies": null,
+              "usable_area": null,
+              "built_area": null,
+              "land_area": null,
+              "floor": 1,
+              "floors_total": null,
+              "build_year": 2020,
+              "layout": null,
+              "heating": null,
+              "furnishing": null,
+              "parking": null,
+              "energy_class": null,
+              "features": [],
+              "location": {
+                "county": "București",
+                "city": "București",
+                "district": "Centru",
+                "street": null,
+                "street_number": null,
+                "latitude": 44.434546,
+                "longitude": 26.100466,
+                "is_precise": false,
+                "sector": 6
+              },
+              "images": [
+                {
+                  "url": "https://example.invalid/land.jpg",
+                  "position": 0,
+                  "is_cover": true
+                }
+              ],
+              "floor_plans": [],
+              "video_url": null,
+              "virtual_tour_url": null,
+              "created_at": "2026-11-07T12:00:00Z",
+              "updated_at": "2026-11-07T12:00:00Z",
+              "withdrawn_at": null,
+              "land_type": "construibil",
+              "land_classification": "intravilan"
             }
           }
         }
@@ -3385,7 +3455,19 @@
             "PartnerBearer": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "land"
+              ]
+            },
+            "description": "Opțional: adaugă listele land_type și land_classification. Fără parametru răspunsul rămâne neschimbat."
+          }
+        ],
         "responses": {
           "200": {
             "description": "Cerere reușită.",
@@ -3419,7 +3501,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Taxonomies"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Taxonomies"
+                    },
+                    {
+                      "$ref": "#/components/schemas/TaxonomiesWithLand"
+                    }
+                  ]
                 },
                 "example": {
                   "listing_status": [
@@ -4223,6 +4312,53 @@
                   "$ref": "#/components/schemas/Error"
                 }
               }
+            }
+          }
+        },
+        "x-examples": {
+          "include_land": {
+            "request": "?include=land",
+            "response": {
+              "land_type": [
+                {
+                  "code": "construibil",
+                  "label": "Construibil"
+                },
+                {
+                  "code": "agricol",
+                  "label": "Agricol"
+                },
+                {
+                  "code": "padure",
+                  "label": "Pădure"
+                },
+                {
+                  "code": "livada",
+                  "label": "Livadă"
+                },
+                {
+                  "code": "faneata",
+                  "label": "Fâneață"
+                },
+                {
+                  "code": "pasune",
+                  "label": "Pășune"
+                },
+                {
+                  "code": "iaz",
+                  "label": "Iaz"
+                }
+              ],
+              "land_classification": [
+                {
+                  "code": "intravilan",
+                  "label": "Intravilan"
+                },
+                {
+                  "code": "extravilan",
+                  "label": "Extravilan"
+                }
+              ]
             }
           }
         }
@@ -12285,6 +12421,1058 @@
         "additionalProperties": false,
         "description": "Doar cu ?include=development."
       },
+      "ListingWithIncludes": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Identificator UUID."
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Referința anunțului."
+          },
+          "agency_id": {
+            "type": "string",
+            "description": "Identificatorul agenției accesibile acestui portal."
+          },
+          "agent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Identificatorul agentului responsabil; poate lipsi."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "reserved",
+              "withdrawn"
+            ],
+            "description": "Starea entității."
+          },
+          "offers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "sale",
+                    "rent"
+                  ],
+                  "description": "Valoarea type a entității."
+                },
+                "price": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Valoarea price a entității."
+                },
+                "currency": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Valoarea currency a entității."
+                },
+                "vat_included": {
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Valoarea vat_included a entității."
+                },
+                "negotiable": {
+                  "type": "boolean",
+                  "description": "Valoarea negotiable a entității."
+                }
+              },
+              "required": [
+                "type",
+                "price",
+                "currency",
+                "vat_included",
+                "negotiable"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Oferte de vânzare și/sau închiriere."
+          },
+          "property_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valoarea property_type a entității."
+          },
+          "property_subtype": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valoarea property_subtype a entității."
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valoarea title a entității."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valoarea description a entității."
+          },
+          "rooms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valoarea rooms a entității."
+          },
+          "bedrooms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valoarea bedrooms a entității."
+          },
+          "bathrooms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valoarea bathrooms a entității."
+          },
+          "kitchens": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valoarea kitchens a entității."
+          },
+          "balconies": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valoarea balconies a entității."
+          },
+          "usable_area": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valoarea usable_area a entității."
+          },
+          "built_area": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valoarea built_area a entității."
+          },
+          "land_area": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valoarea land_area a entității."
+          },
+          "floor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valoarea floor a entității."
+          },
+          "floors_total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valoarea floors_total a entității."
+          },
+          "build_year": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valoarea build_year a entității."
+          },
+          "layout": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valoarea layout a entității."
+          },
+          "heating": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valoarea heating a entității."
+          },
+          "furnishing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valoarea furnishing a entității."
+          },
+          "parking": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valoarea parking a entității."
+          },
+          "energy_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valoarea energy_class a entității."
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Valoarea features a entității."
+          },
+          "location": {
+            "type": "object",
+            "properties": {
+              "county": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Valoarea county a entității."
+              },
+              "city": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Valoarea city a entității."
+              },
+              "district": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Valoarea district a entității."
+              },
+              "street": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Strada fictivă sau publică numai dacă is_precise este true; altfel null."
+              },
+              "street_number": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Numărul stradal numai pentru locație precisă; altfel null."
+              },
+              "latitude": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Coordonată exactă pentru locație precisă; altfel aproximată determinist."
+              },
+              "longitude": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Coordonată exactă pentru locație precisă; altfel aproximată determinist."
+              },
+              "is_precise": {
+                "type": "boolean",
+                "description": "Indică dacă locația poate fi prezentată exact."
+              },
+              "sector": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "maximum": 6,
+                "description": "Doar cu include=location_sector. Sectorul Bucureștiului (1–6), luat din codul SIRUTA al sectorului sau din textul localității, numai când județul este București. Null în afara Bucureștiului și când agenția nu a completat sectorul; nu se deduce din cartier sau din coordonate."
+              }
+            },
+            "required": [
+              "county",
+              "city",
+              "district",
+              "street",
+              "street_number",
+              "latitude",
+              "longitude",
+              "is_precise"
+            ],
+            "additionalProperties": false,
+            "description": "Valoarea location a entității."
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "description": "Valoarea url a entității."
+                },
+                "position": {
+                  "type": "number",
+                  "description": "Valoarea position a entității."
+                },
+                "is_cover": {
+                  "type": "boolean",
+                  "description": "Valoarea is_cover a entității."
+                }
+              },
+              "required": [
+                "url",
+                "position",
+                "is_cover"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Valoarea images a entității."
+          },
+          "floor_plans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "description": "Valoarea url a entității."
+                },
+                "position": {
+                  "type": "number",
+                  "description": "Valoarea position a entității."
+                }
+              },
+              "required": [
+                "url",
+                "position"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Listă rezervată; momentan goală."
+          },
+          "video_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rezervat; momentan null."
+          },
+          "virtual_tour_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rezervat; momentan null."
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valoarea created_at a entității."
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valoarea updated_at a entității."
+          },
+          "withdrawn_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Momentul retragerii; null pentru anunț activ."
+          },
+          "land_type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "construibil",
+              "agricol",
+              "padure",
+              "livada",
+              "faneata",
+              "pasune",
+              "iaz",
+              null
+            ],
+            "description": "Doar cu include=land. Tipul terenului; null la orice alt tip de proprietate sau când lipsește."
+          },
+          "land_classification": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "intravilan",
+              "extravilan",
+              null
+            ],
+            "description": "Doar cu include=land. Încadrarea terenului; null la orice alt tip de proprietate sau când lipsește."
+          },
+          "development_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "Doar cu include=development. Ansamblul eligibil al anunțului; null dacă nu există."
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "agency_id",
+          "agent_id",
+          "status",
+          "offers",
+          "property_type",
+          "property_subtype",
+          "title",
+          "description",
+          "rooms",
+          "bedrooms",
+          "bathrooms",
+          "kitchens",
+          "balconies",
+          "usable_area",
+          "built_area",
+          "land_area",
+          "floor",
+          "floors_total",
+          "build_year",
+          "layout",
+          "heating",
+          "furnishing",
+          "parking",
+          "energy_class",
+          "features",
+          "location",
+          "images",
+          "floor_plans",
+          "video_url",
+          "virtual_tour_url",
+          "created_at",
+          "updated_at",
+          "withdrawn_at"
+        ],
+        "additionalProperties": false,
+        "description": "Cu ?include=location_sector, land și/sau development, separate prin virgulă. Fiecare câmp apare numai dacă valoarea lui este cerută."
+      },
+      "TaxonomiesWithLand": {
+        "type": "object",
+        "properties": {
+          "listing_status": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "reserved",
+                    "withdrawn"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "offer_type": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "sale",
+                    "rent"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "currency": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "EUR",
+                    "RON",
+                    "USD"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "property_type": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "apartment",
+                    "studio",
+                    "house",
+                    "villa",
+                    "land",
+                    "commercial",
+                    "office",
+                    "industrial",
+                    "duplex",
+                    "penthouse",
+                    "other"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "layout": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "decomandat",
+                    "semidecomandat",
+                    "nedecomandat",
+                    "circular",
+                    "vagon",
+                    "open_space"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "heating": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "termoficare",
+                    "centrala_proprie",
+                    "centrala_imobil",
+                    "convectoare",
+                    "soba_teracota",
+                    "centrala_pe_lemne",
+                    "incalzire_pardoseala",
+                    "calorifere",
+                    "pompa_de_caldura"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "furnishing": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "complet",
+                    "partial",
+                    "nemobilat",
+                    "lux",
+                    "modern"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "parking": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "fara",
+                    "loc_de_parcare",
+                    "garaj",
+                    "parcare_subterana",
+                    "parcare_supraterana"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "energy_class": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "A++",
+                    "A+",
+                    "A",
+                    "B",
+                    "C",
+                    "D",
+                    "E",
+                    "F",
+                    "G"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "terasa",
+                    "wc_serviciu",
+                    "boxa_la_subsol",
+                    "debara",
+                    "pivnita",
+                    "dressing",
+                    "mobilata",
+                    "partial_mobilata",
+                    "utilata",
+                    "partial_utilata",
+                    "nemobilata",
+                    "neutilata",
+                    "apometre",
+                    "contor_caldura",
+                    "contor_gaz",
+                    "contor_curent_electric",
+                    "contorizare_separata",
+                    "masina_de_spalat_rufe",
+                    "frigider",
+                    "aragaz",
+                    "masina_de_spalat_vase",
+                    "fier_de_calcat",
+                    "tv",
+                    "cafetiera",
+                    "uscator_par",
+                    "toaster",
+                    "dvd",
+                    "sandwich_maker",
+                    "cuptor_microunde",
+                    "hota",
+                    "robot_bucatarie",
+                    "aspirator",
+                    "hi_fi",
+                    "plita_electrica",
+                    "interfon",
+                    "videointerfon",
+                    "supraveghere_video",
+                    "lift",
+                    "spatii_agrement",
+                    "sauna",
+                    "spa",
+                    "acoperis",
+                    "curte",
+                    "curte_comuna",
+                    "gradina",
+                    "piscina_interioara",
+                    "piscina_exterioara",
+                    "uscatorie",
+                    "asfaltate",
+                    "pietruite",
+                    "neamenajate",
+                    "betonate",
+                    "iluminat_stradal",
+                    "mijloace_de_transport_in_comun",
+                    "panoramica",
+                    "spre_lac",
+                    "spre_mare",
+                    "spre_munte",
+                    "spre_oras",
+                    "spre_padure",
+                    "jacuzzi",
+                    "scara_interioara",
+                    "semineu",
+                    "senzor_de_fum",
+                    "sistem_de_alarma",
+                    "telecomanda_poarta_garaj",
+                    "telecomanda_poarta_acces_auto",
+                    "aer_conditionat",
+                    "ventiloconvectoare",
+                    "aeroterme"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "event_type": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "listing.upserted",
+                    "listing.withdrawn",
+                    "agency.activated",
+                    "agency.deactivated",
+                    "agent.updated"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "land_type": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "construibil",
+                    "agricol",
+                    "padure",
+                    "livada",
+                    "faneata",
+                    "pasune",
+                    "iaz"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "land_classification": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "intravilan",
+                    "extravilan"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "code",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "listing_status",
+          "offer_type",
+          "currency",
+          "property_type",
+          "layout",
+          "heating",
+          "furnishing",
+          "parking",
+          "energy_class",
+          "features",
+          "event_type",
+          "land_type",
+          "land_classification"
+        ],
+        "additionalProperties": false,
+        "description": "Doar cu ?include=land."
+      },
       "DevelopmentChange": {
         "type": "object",
         "properties": {
@@ -12739,6 +13927,7 @@
     "Sandbox poate întoarce {not_found:true} cu HTTP 200 când datele demo/portalul nu sunt disponibile.",
     "Lead live: 201 nou / 200 deduplicat; test adaugă test:true și label:Test.",
     "Anunțurile create suplimentar în sandbox devin tombstone după reset.",
-    "Imaginile anunțurilor de test (/api/public/sandbox-photo/apartment, house, land) răspund direct cu 200 și image/jpeg, 1200 × 800, fără redirecționare."
+    "Imaginile anunțurilor de test (/api/public/sandbox-photo/apartment, house, land) răspund direct cu 200 și image/jpeg, 1200 × 800, fără redirecționare.",
+    "location.sector (include=location_sector) poate fi null și pentru un anunț din București, când agenția nu a completat sectorul."
   ]
 }

@@ -9711,6 +9711,7 @@ export type Database = {
           agent_id: string | null
           content_hash: string
           development_id: string | null
+          extras: Json | null
           first_visible_at: string
           organization_id: string
           payload: NonNullable<Json>
@@ -9725,6 +9726,7 @@ export type Database = {
           agent_id?: string | null
           content_hash: string
           development_id?: string | null
+          extras?: Json | null
           first_visible_at?: string
           organization_id: string
           payload: NonNullable<Json>
@@ -9738,6 +9740,7 @@ export type Database = {
           agent_id?: string | null
           content_hash?: string
           development_id?: string | null
+          extras?: Json | null
           first_visible_at?: string
           organization_id?: string
           payload?: NonNullable<Json>
@@ -9927,17 +9930,20 @@ export type Database = {
       }
       partner_api_sandbox_templates: {
         Row: {
+          extras: Json | null
           id: string
           kind: string
           payload: NonNullable<Json>
         }
         ComputedFields: never
         Insert: {
+          extras?: Json | null
           id: string
           kind: string
           payload: NonNullable<Json>
         }
         Update: {
+          extras?: Json | null
           id?: string
           kind?: string
           payload?: NonNullable<Json>
@@ -18379,6 +18385,10 @@ export type Database = {
           _portal: string
         }
         Returns: undefined
+      }
+      partner_api_backfill_listing_extras: {
+        Args: { _org: string; _portal: string; _rows: Json }
+        Returns: number
       }
       partner_api_cleanup: {
         Args: Record<PropertyKey, never>
