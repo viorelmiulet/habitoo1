@@ -10187,6 +10187,7 @@ export type Database = {
           attempt: number
           available_at: string
           created_at: string
+          entity: string | null
           environment: string
           event: NonNullable<Json>
           generation: string
@@ -10194,6 +10195,7 @@ export type Database = {
           leased_until: string | null
           owner: string | null
           portal: string
+          priority: number
           seq: number
           status: string
         }
@@ -10202,6 +10204,7 @@ export type Database = {
           attempt?: number
           available_at?: string
           created_at?: string
+          entity?: never
           environment: string
           event: NonNullable<Json>
           generation: string
@@ -10209,6 +10212,7 @@ export type Database = {
           leased_until?: string | null
           owner?: string | null
           portal: string
+          priority?: number
           seq: number
           status?: string
         }
@@ -10216,6 +10220,7 @@ export type Database = {
           attempt?: number
           available_at?: string
           created_at?: string
+          entity?: never
           environment?: string
           event?: NonNullable<Json>
           generation?: string
@@ -10223,6 +10228,7 @@ export type Database = {
           leased_until?: string | null
           owner?: string | null
           portal?: string
+          priority?: number
           seq?: number
           status?: string
         }
@@ -18645,6 +18651,15 @@ export type Database = {
         Args: { _environment?: string; _owner: string; _portal?: string }
         Returns: Json
       }
+      partner_webhook_claim_batch: {
+        Args: {
+          _environment?: string
+          _limit?: number
+          _owner: string
+          _portal?: string
+        }
+        Returns: Json
+      }
       partner_webhook_finish: {
         Args: {
           _delivery: string
@@ -18656,6 +18671,17 @@ export type Database = {
           _owner: string
         }
         Returns: boolean
+      }
+      partner_webhook_incident_cleanup: {
+        Args: {
+          _apply?: boolean
+          _portals: string[]
+          _u_from: string
+          _u_to: string
+          _w_from: string
+          _w_to: string
+        }
+        Returns: Json
       }
       partner_webhook_put: {
         Args: {

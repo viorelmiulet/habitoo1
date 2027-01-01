@@ -3452,6 +3452,13 @@
       "when": 1798812197306,
       "tag": "0492_pi2_portal_confirmation",
       "breakpoints": true
+    },
+    {
+      "idx": 493,
+      "version": "7",
+      "when": 1798813977376,
+      "tag": "0493_in1_partner_webhook_delivery",
+      "breakpoints": true
     }
   ]
 }
