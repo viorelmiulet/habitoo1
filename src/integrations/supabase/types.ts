@@ -10749,11 +10749,14 @@ export type Database = {
           failed: number
           finished_at: string | null
           id: string
+          lease_until: string | null
+          lease_worker: string | null
           organization_id: string
           requested_by: string | null
           started_at: string | null
           status: string
           total: number
+          worked_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -10762,11 +10765,14 @@ export type Database = {
           failed?: number
           finished_at?: string | null
           id?: string
+          lease_until?: string | null
+          lease_worker?: string | null
           organization_id: string
           requested_by?: string | null
           started_at?: string | null
           status?: string
           total?: number
+          worked_at?: string | null
         }
         Update: {
           created_at?: string
@@ -10774,11 +10780,14 @@ export type Database = {
           failed?: number
           finished_at?: string | null
           id?: string
+          lease_until?: string | null
+          lease_worker?: string | null
           organization_id?: string
           requested_by?: string | null
           started_at?: string | null
           status?: string
           total?: number
+          worked_at?: string | null
         }
         Relationships: [
           {
@@ -11602,15 +11611,18 @@ export type Database = {
       }
       portal_publish_fairness: {
         Row: {
+          agency_turns: NonNullable<Json>
           last_claimed_at: string
           portal_key: string
         }
         ComputedFields: never
         Insert: {
+          agency_turns?: NonNullable<Json>
           last_claimed_at?: string
           portal_key: string
         }
         Update: {
+          agency_turns?: NonNullable<Json>
           last_claimed_at?: string
           portal_key?: string
         }
@@ -18921,8 +18933,29 @@ export type Database = {
         Returns: Json
       }
       portal_bulk_arm: { Args: Record<PropertyKey, never>; Returns: undefined }
-      portal_bulk_next: {
-        Args: { _limit: number }
+      portal_bulk_claim_agencies: {
+        Args: {
+          _limit: number
+          _max_active: number
+          _only?: string
+          _ttl_seconds: number
+          _worker: string
+        }
+        Returns: {
+          organization_id: string
+          pending: number
+        }[]
+      }
+      portal_bulk_lease_release: {
+        Args: { _org: string; _worker: string }
+        Returns: undefined
+      }
+      portal_bulk_lease_renew: {
+        Args: { _org: string; _ttl_seconds: number; _worker: string }
+        Returns: boolean
+      }
+      portal_bulk_next_agency: {
+        Args: { _limit: number; _org: string }
         Returns: {
           job_id: string
           organization_id: string
@@ -18936,7 +18969,7 @@ export type Database = {
       }
       portal_bulk_tick: { Args: Record<PropertyKey, never>; Returns: undefined }
       portal_bulk_withdraw_feed: {
-        Args: { _limit?: number; _portals: Json }
+        Args: { _limit?: number; _org: string; _portals: Json }
         Returns: Json
       }
       portal_index_key_touch: { Args: { _id: string }; Returns: undefined }

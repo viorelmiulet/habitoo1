@@ -176,8 +176,8 @@ export async function startPortalBulkJobCore(input: {
   // PB2: retragerile de pe portalurile care citesc singure lista se fac pe loc, în lot; restul pleacă la următoarea trecere a lucrătorului.
   if (accepted.some((item) => !item.enabled)) {
     try {
-      const { realPortalBulkDeps, runPortalBulkFeedPass } = await import("@/lib/portals/bulk.server");
-      await runPortalBulkFeedPass(admin as never, await realPortalBulkDeps(), { budgetMs: 8_000 });
+      const { realPortalBulkDeps, runAgencyFeedNow } = await import("@/lib/portals/bulk.server");
+      await runAgencyFeedNow(admin as never, await realPortalBulkDeps(), organizationId);
     } catch { /* rămân în coadă */ }
   }
   return { jobId: jobIds[0] as string, jobIds, queued: accepted.length, accepted, skipped, linked };

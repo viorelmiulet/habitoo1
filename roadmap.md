@@ -1134,3 +1134,7 @@ Ordinea aleasă (19 dec 2026): Clienți și potriviri → Calendar și activită
 ## PB2 — Coada de publicare și retragere în grup
 - [x] Rând împărțit între agenții, retrageri din feed în lot, fără dubluri, „Era deja retras.”, progres până la „Închide”, reluare singură; salvat, nepublicat (publicarea se cere separat).
 - [ ] Neverificat: panoul de progres într-un cont real și duratele pe portaluri reale (fără apeluri reale în această lucrare).
+
+## PB3 — Coadă proprie pe agenție
+- [x] Cozi separate pe agenție, o execuție pe agenție cu blocare care expiră, limită de agenții simultane cu rotație, limita comună a portalului împărțită; rândul agențiilor și în coada publicărilor obișnuite; salvat, nepublicat (publicarea se cere separat).
+- [ ] Neverificat: duratele pe portaluri reale și panoul de progres într-un cont real.
