@@ -52,7 +52,8 @@ const storedTranslation = z.object({
   labels: z.record(z.string(), z.string()),
 });
 
-const NUMBER_PLACEHOLDER = /\{\{contract\.(serie_numar|serie|numar_intern|numar)\}\}/g;
+// RZ2A: „CM 150” (`serie_numar_scurt`), pus de baza de date ca și celelalte forme ale numărului.
+const NUMBER_PLACEHOLDER = /\{\{contract\.(serie_numar_scurt|serie_numar|serie|numar_intern|numar)\}\}/g;
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const lines = (text: string) => text.replace(/\r\n/g, "\n").split("\n");
 const blank = (text: string) => text.trim() === "";

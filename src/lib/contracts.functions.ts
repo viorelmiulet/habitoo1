@@ -13,6 +13,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { contractAdmin as admin, contractAudit as audit, contractOrgContext as orgContext, loadContract, type ContractCtx } from "@/lib/contracts/access";
 import { createContractInput, updateContractInventoryInput } from "@/lib/contracts/create-input";
+import { createReservationInput } from "@/lib/contracts/reservation";
 import { lazyTranslationDeps, translated } from "@/lib/contracts/translation-lazy";
 import { isBilingualContract, readStoredTranslation } from "@/lib/contracts/bilingual";
 import type { ContractTranslation } from "@/lib/contracts/translation";
@@ -180,6 +181,15 @@ export const createContract = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { createContractCore } = await import("@/lib/contracts/create.server");
     return createContractCore(context as unknown as Ctx, data);
+  });
+
+/** RZ2A: crearea unui contract de rezervare. Formularul care o apelează vine în RZ2B. */
+export const createReservationContract = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => createReservationInput.parse(data))
+  .handler(async ({ data, context }) => {
+    const { createReservationCore } = await import("@/lib/contracts/reservation.server");
+    return createReservationCore(context as unknown as Ctx, data);
   });
 
 export const updateContractBody = createServerFn({ method: "POST" })

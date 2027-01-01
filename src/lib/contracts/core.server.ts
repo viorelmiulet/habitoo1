@@ -11,6 +11,7 @@ import { contractAudit as audit, loadContract, type ContractCtx } from "@/lib/co
 import { COMPANY_STRUCK_OFF_SEND, companyStruckOff } from "@/lib/contracts/agency-readiness";
 import { readStoredTranslation } from "@/lib/contracts/bilingual";
 import { joinedNames } from "@/lib/contracts/co-parties";
+import { isReservation, reservationRoleLabel } from "@/lib/contracts/reservation";
 import { FINAL_PDF_PENDING, finalizationDue, statusAfterLinkRequest } from "@/lib/contracts/sign-document";
 import { maskCnp, partyRoleLabels } from "@/lib/contracts/templates";
 import { signatureSendRefusal, translationReview, withoutTranslationReview } from "@/lib/contracts/translation-edit";
@@ -152,6 +153,15 @@ export async function getContractCore(ctx: ContractCtx, data: { id: string; reve
   let contract = loaded.contract;
   const { decryptPii } = await import("@/lib/contracts/crypto.server");
 
+  // RZ2A: ciorna unui contract de rezervare își aduce la zi leii, cursul BNR și contul bancar la fiecare deschidere.
+  let reservationWarnings: string[] = [];
+  if (isReservation(contract.kind) && contract.status === "draft") {
+    const { refreshReservationDraft } = await import("@/lib/contracts/reservation.server");
+    const refreshed = await refreshReservationDraft(db, contract);
+    contract = refreshed.contract;
+    reservationWarnings = refreshed.warnings;
+  }
+
   // CR4: deschiderea contractului reia finalizarea rămasă în așteptare, apoi arată starea de după.
   const { data: marks } = await db.from("contract_parties").select("signed_at").eq("contract_id", data.id);
   if (await resumeIfDue(contract, marks ?? [])) {
@@ -194,7 +204,7 @@ export async function getContractCore(ctx: ContractCtx, data: { id: string; reve
     return {
       id: p.id,
       role: p.role,
-      roleLabel: partyRoleLabels[p.role] ?? p.role,
+      roleLabel: reservationRoleLabel(contract.kind, p.role, partyRoleLabels[p.role] ?? p.role),
       fullName: p.full_name,
       email: p.email,
       phone: p.phone,
@@ -217,6 +227,8 @@ export async function getContractCore(ctx: ContractCtx, data: { id: string; reve
   const deletion = await contractDeletionInfo(ctx, contract);
 
   return {
+    // RZ2A: fragmentele schimbate de mână într-o ciornă de rezervare, care nu se mai actualizează singure.
+    reservationWarnings,
     // CR6: cererea de ștergere și dreptul apelantului de a șterge.
     deletion,
     contract: {
@@ -381,6 +393,11 @@ export async function sendForSignatureCore(
   // BI4: un contract bilingv pleacă la semnat numai cu traducerea verificată de agent.
   const refusal = signatureSendRefusal(contract.data);
   if (refusal) throw new Error(refusal);
+  // RZ2A: data actului, cursul BNR și IBAN-ul se verifică aici, apoi valorile se recalculează o ultimă dată.
+  if (isReservation(contract.kind) && contract.status === "draft") {
+    const { prepareReservationForSending } = await import("@/lib/contracts/reservation.server");
+    await prepareReservationForSending(db, contract);
+  }
   const { newSignatureToken, sha256Hex } = await import("@/lib/contracts/crypto.server");
 
   // PDF-ul curent, ca semnatarul să vadă exact documentul pe care semnează.

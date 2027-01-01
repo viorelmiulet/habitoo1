@@ -1,0 +1,263 @@
+// CV0 · 16 — RZ2A, contractul de rezervare, prin funcțiile reale de server pe baza de test: creare, numerotare și
+// serie, curs BNR, IBAN, ciornă reîmprospătată, contract trimis blocat, semnături în PDF, bilingv fără AI la
+// schimbarea cursului, izolare între agenții. Cursul și contul bancar sunt simulate; nimic nu pleacă în afară.
+import { readFileSync } from "node:fs";
+import { afterAll, beforeAll, beforeEach, expect } from "vitest";
+import {
+  BNR_RATE_UNAVAILABLE, IBAN_BLANK, RESERVATION_IBAN_MISSING, RESERVATION_PARTIES_MISSING, RESERVATION_TOO_LONG, readReservation,
+} from "../reservation";
+import { useReservationDeps } from "../reservation.server";
+import { RESERVATION_TEMPLATE_BODY } from "../reservation-template";
+import { roDate } from "../printed";
+import { refusal, reviewTranslation, send, sign } from "./life";
+import { simulatedTranslator } from "./translator";
+import { cv0, db } from "./state";
+import { ADMIN_A, ADMIN_B, AGENT_A, AGENT_PARTY, ANA, COLLEAGUE_A, ION, ORG_A, ORG_B, actAs, contract, flat, keepPdf, partiesOf, pdfOf, seed, useWorld, works } from "./world";
+
+useWorld("16-rezervare");
+const AREA = "16 Rezervare";
+const IBAN_A = "RO49AAAA1B31007593840000";
+const state = { today: "2027-01-04", rate: { day: "2027-01-04", rate: 5.3494 } as { day: string; rate: number } | null, banks: new Map<string, { iban: string | null; bankName: string | null }>(), bankAsked: [] as string[] };
+let restore = () => {};
+
+beforeAll(async () => {
+  // Migrarea reală a tipului, peste baza suitei (celelalte fișiere ale suitei rămân pe lista lor de migrări).
+  await db().pg.exec(readFileSync("drizzle/migrations/0495_rz2a_reservation_contract.sql", "utf8").replaceAll("--> statement-breakpoint", ""));
+  restore = useReservationDeps({
+    today: () => state.today, rate: async () => state.rate,
+    bank: async (orgId) => { state.bankAsked.push(orgId); return state.banks.get(orgId) ?? null; },
+  });
+});
+afterAll(() => restore());
+beforeEach(async () => {
+  await seed();
+  state.today = "2027-01-04"; state.rate = { day: "2027-01-04", rate: 5.3494 }; state.banks.clear(); state.bankAsked.length = 0;
+});
+
+const templateId = async () => (await db().sql<{ id: string }>("select id from contract_templates where organization_id is null and kind = 'reservation'"))[0]!.id;
+const CHOICES = {
+  stage: "finished", address: "Str. Nicăieri nr. 11, Orașul Test", apartment: "12", floor: "3", rooms: "2", landShare: "later", roadShare: "later",
+  priceEur: 100000, vat: "included", payment: "own", reservationEur: 1500, reservationMethod: "cash", deedDate: "2027-02-10", locality: "București",
+};
+const buyer = (person: typeof ANA) => ({ role: "client", ...person });
+async function request(extra: Record<string, unknown> = {}, more: Record<string, unknown> = {}) {
+  return { templateId: await templateId(), parties: [AGENT_PARTY, buyer(ANA)], reservation: { ...CHOICES, ...extra }, ...more };
+}
+async function create(userId: string, input: unknown): Promise<string> {
+  actAs(userId);
+  const { createReservationContract } = await import("@/lib/contracts.functions");
+  return (await (createReservationContract as unknown as (input: { data: unknown }) => Promise<{ id: string }>)({ data: input })).id;
+}
+async function open(contractId: string, userId = AGENT_A) {
+  actAs(userId);
+  const { getContract } = await import("@/lib/contracts.functions");
+  return (getContract as unknown as (input: { data: unknown }) => Promise<{ contract: { body: string; kind: string; status: string }; parties: { role: string; roleLabel: string }[]; reservationWarnings: string[] }>)({ data: { id: contractId, revealIdData: false } });
+}
+
+works(AREA, "Șablonul Habitoo există, este cel din cod și rămâne inactiv până la formular", async () => {
+  const rows = await db().sql<{ body: string; is_active: boolean; name: string }>("select body, is_active, name from contract_templates where kind = 'reservation'");
+  expect(rows).toEqual([{ body: RESERVATION_TEMPLATE_BODY, is_active: false, name: "Contract de rezervare (șablon Habitoo)" }]);
+  actAs(AGENT_A);
+  const { listTemplates } = await import("@/lib/contracts.functions");
+  const listed = await (listTemplates as unknown as () => Promise<{ kind: string }[]>)();
+  expect(listed.map((item) => item.kind)).not.toContain("reservation");
+  const { mobileContractForm } = await import("@/lib/mobile-contract-new.server");
+  expect(JSON.stringify(await mobileContractForm(cv0.context!.supabase as never, AGENT_A, {}))).not.toMatch(/reservation|rezervare/i);
+});
+
+works(AREA, "Crearea: text complet, 1.500 EUR la 5,3494 = 8.024,10 lei, cursul și data lui păstrate pe contract", async (say) => {
+  const made = await contract(await create(AGENT_A, await request()));
+  expect([made.kind, made.status, made.doc_series, made.doc_number, made.price, made.currency]).toEqual(["reservation", "draft", "", 1, 100000, "EUR"]);
+  expect(made.title).toBe("Contract de rezervare — Str. Nicăieri nr. 11, Orașul Test, ap. 12");
+  const lines = made.body.split("\n");
+  // Data contractului este ziua de azi, pe ora României.
+  expect(lines[0]).toBe(`NR. 1 / DATA: ${roDate()}`);
+  expect(lines[1]).toBe("CONTRACT DE REZERVARE APARTAMENT");
+  expect(made.body).toContain("a) AGENTIA FICTIVA NORD IMOBILIARE SRL, CUI: RO");
+  expect(made.body).toContain(", e-mail contact@agentie-fictiva.test, telefon 0700 000 900, reprezentată de Maria Inventată, în calitate de administrator, în calitate de reprezentant vânzător,");
+  expect(made.body).toContain(`b) ${ANA.fullName}, domiciliat(ă) în ${ANA.address}, identificat(ă) cu CI seria ${ANA.idSeries} nr. ${ANA.idNumber}, eliberat(ă) de ${ANA.idIssuer} la data de ${ANA.idIssuedOn}, având CNP ${ANA.cnp}, e-mail ${ANA.email}, telefon ${ANA.phone}, în calitate de cumpărător,`);
+  expect(made.body).toContain("- apartament nr. 12, etaj 3, compus din 2 camere;\n- locuință finalizată și recepționată.\n");
+  expect(made.body).toContain("achită suma de 1.500 EUR, echivalentul a 8.024,10 lei la cursul BNR de 5,3494 lei/EUR din 04.01.2027, în numerar, în limita plafonului legal, denumită");
+  expect(made.body).not.toMatch(/\{\{|\}\}|__________/);
+  expect(readReservation(made.data)?.printed).toEqual({ ron: 8024.1, rate: 5.3494, rateDay: "2027-01-04", iban: null, bankName: null });
+  expect(made.data["gdprNotice"]).toBeNull();
+  expect((await partiesOf(made.id)).map((party) => party.role)).toEqual(["agent", "client"]);
+  // La numerar, contul bancar al agenției nici nu se citește.
+  expect(state.bankAsked).toEqual([]);
+  say(lines[0]!);
+});
+
+works(AREA, "Numerotare proprie pe agenție, cu serie din Setări, inclusiv după ștergere", async () => {
+  const first = await contract(await create(AGENT_A, await request()));
+  const commission = await contract(await (async () => { const { mustCreate, requestFor } = await import("./world"); return mustCreate(AGENT_A, await requestFor("commission")); })());
+  expect([first.doc_number, commission.doc_number]).toEqual([1, 1]);
+  actAs(AGENT_A);
+  const { saveContractNumberSeries } = await import("../numbering.functions");
+  const save = saveContractNumberSeries as unknown as (input: { data: unknown }) => Promise<unknown>;
+  expect(await refusal(() => save({ data: { kind: "reservation", series: "RZ", nextNumber: 20 } }))).toBe("Doar administratorul agenției poate modifica numerotarea.");
+  actAs(ADMIN_A);
+  await save({ data: { kind: "reservation", series: "RZ", nextNumber: 20 } });
+  const second = await contract(await create(AGENT_A, await request()));
+  expect([second.doc_series, second.doc_number, second.body.split("\n")[0]]).toEqual(["RZ", 20, `NR. RZ 20 / DATA: ${roDate()}`]);
+  // Șters fără nicio semnătură: numărul se refolosește, ca la celelalte tipuri numerotate.
+  actAs(ADMIN_A);
+  const { deleteContract } = await import("@/lib/contracts.functions");
+  await (deleteContract as unknown as (input: { data: unknown }) => Promise<unknown>)({ data: { id: second.id } });
+  const third = await contract(await create(AGENT_A, await request()));
+  expect([third.doc_series, third.doc_number]).toEqual(["RZ", 20]);
+  // Cealaltă agenție își are numerotarea ei.
+  const other = await contract(await create(ADMIN_B, { ...(await request()), parties: [{ role: "agent", fullName: "Bogdan Altundeva" }, buyer(ION)] }));
+  expect([(other as unknown as { organization_id: string }).organization_id, other.doc_series, other.doc_number]).toEqual([ORG_B, "", 1]);
+});
+
+works(AREA, "Refuzuri la creare: fără curs BNR, peste 60 de zile, dată trecută, fără cumpărător, date ale agenției lipsă", async () => {
+  state.rate = null;
+  expect(await refusal(async () => create(AGENT_A, await request()))).toBe(BNR_RATE_UNAVAILABLE);
+  state.rate = { day: "2027-01-04", rate: 5.3494 };
+  expect(await refusal(async () => create(AGENT_A, await request({ deedDate: "2027-03-06" })))).toBe(RESERVATION_TOO_LONG);
+  expect(await refusal(async () => create(AGENT_A, await request({ deedDate: "2027-01-03" })))).toBe(RESERVATION_TOO_LONG);
+  await create(AGENT_A, await request({ deedDate: "2027-03-05" }));
+  expect(await refusal(async () => create(AGENT_A, { ...(await request()), parties: [AGENT_PARTY, { ...ANA, role: "seller" }] }))).toBe(RESERVATION_PARTIES_MISSING);
+  await db().pg.query("update organizations set legal_representative_title = null where id = $1", [ORG_A]);
+  expect(await refusal(async () => create(AGENT_A, await request())))
+    .toBe("Contractul nu poate fi creat: din datele agenției lipsește funcția reprezentantului legal. Cere administratorului să completeze în Setări → Agenție.");
+  expect((await db().sql("select id from contracts where kind = 'reservation'")).length).toBe(1);
+});
+
+works(AREA, "Ciorna se reîmprospătează la deschidere și la PDF; după trimitere nu se mai schimbă nimic", async () => {
+  const id = await create(AGENT_A, await request());
+  state.today = "2027-01-05"; state.rate = { day: "2027-01-05", rate: 5.4 };
+  const opened = await open(id);
+  expect(opened.contract.body).toContain("echivalentul a 8.100,00 lei la cursul BNR de 5,4000 lei/EUR din 05.01.2027");
+  expect(opened.reservationWarnings).toEqual([]);
+  expect(opened.parties.map((party) => party.roleLabel)).toEqual(["Agent", "Cumpărător"]);
+  state.today = "2027-01-06"; state.rate = { day: "2027-01-06", rate: 5.5 };
+  const pdf = await pdfOf(id);
+  keepPdf("16-rezervare", pdf.bytes);
+  expect(flat(pdf.text)).toContain("8.250,00 lei la cursul BNR de 5,5000 lei/EUR din 06.01.2027");
+  expect(flat(pdf.text)).toContain("VÂNZĂTOR (PRIN REPREZENTANT)");
+  expect(flat(pdf.text)).toContain("CUMPĂRĂTOR (ÎN NUME PROPRIU)");
+  expect(pdf.text).not.toMatch(/NOTĂ DE INFORMARE PRIVIND PRELUCRAREA/);
+  // Fără curs la deschidere: textul rămâne cel de dinainte, fără eroare.
+  state.rate = null;
+  expect((await open(id)).contract.body).toContain("8.250,00 lei");
+  // „Trimite la semnat”: ultima recalculare, apoi blocat.
+  state.today = "2027-01-07"; state.rate = { day: "2027-01-07", rate: 5.6 };
+  const links = await send(id, { inPerson: true });
+  const sent = await contract(id);
+  expect(sent.status).toBe("pending_signature");
+  expect(sent.body).toContain("echivalentul a 8.400,00 lei la cursul BNR de 5,6000 lei/EUR din 07.01.2027");
+  expect(readReservation(sent.data)).toMatchObject({ printed: { ron: 8400, rate: 5.6, rateDay: "2027-01-07" } });
+  expect(readReservation(sent.data)?.lockedAt).toBeTruthy();
+  state.today = "2027-01-08"; state.rate = { day: "2027-01-08", rate: 6 };
+  expect((await open(id)).contract.body).toBe(sent.body);
+  expect(flat((await pdfOf(id)).text)).toContain("8.400,00 lei la cursul BNR de 5,6000 lei/EUR din 07.01.2027");
+  for (const [index, link] of links.entries()) await sign(link.token, index + 1);
+  const signed = await contract(id);
+  expect([signed.status, signed.body]).toEqual(["signed", sent.body]);
+});
+
+works(AREA, "Fragmentul editat de mână rămâne textul agentului, cu avertisment la deschidere", async () => {
+  const id = await create(AGENT_A, await request());
+  const made = await contract(id);
+  const { editBody } = await import("./life");
+  await editBody(id, made.body.replace("echivalentul a 8.024,10 lei", "adică aproximativ 8.000 lei"), made.title);
+  state.rate = { day: "2027-01-05", rate: 5.4 }; state.today = "2027-01-05";
+  const opened = await open(id);
+  expect(opened.contract.body).toContain("adică aproximativ 8.000 lei la cursul BNR de 5,3494 lei/EUR din 04.01.2027");
+  expect(opened.reservationWarnings).toEqual(["Suma în lei și cursul au fost modificate de mână în text, de aceea nu se mai actualizează automat. Verifică-le înainte de semnare."]);
+});
+
+works(AREA, "Transfer fără IBAN: ciornă cu linie de completat, trimitere refuzată; după setare, ciorna îl primește singură", async () => {
+  const id = await create(AGENT_A, await request({ reservationMethod: "transfer" }));
+  expect((await contract(id)).body).toContain(`prin transfer bancar în contul agenției, IBAN ${IBAN_BLANK}, denumită în continuare`);
+  expect(await refusal(() => send(id, { inPerson: true }))).toBe(RESERVATION_IBAN_MISSING);
+  expect((await contract(id)).status).toBe("draft");
+  expect((await db().sql("select id from contract_signature_tokens")).length).toBe(0);
+  state.banks.set(ORG_A, { iban: IBAN_A, bankName: "Banca Inventată" });
+  expect((await open(id)).contract.body).toContain("prin transfer bancar în contul agenției, IBAN RO49 AAAA 1B31 0075 9384 0000, deschis la Banca Inventată, denumită în continuare");
+  await send(id, { inPerson: true });
+  expect((await contract(id)).status).toBe("pending_signature");
+  // Jurnalul nu conține IBAN-ul.
+  expect(JSON.stringify(await db().sql("select * from audit_logs"))).not.toMatch(/RO49|AAAA1B31/);
+});
+
+works(AREA, "Trimiterea este refuzată pe server când data actului a trecut sau cursul lipsește", async () => {
+  const id = await create(AGENT_A, await request({ deedDate: "2027-01-10" }));
+  state.today = "2027-01-11"; state.rate = { day: "2027-01-11", rate: 5.4 };
+  expect(await refusal(() => send(id, { inPerson: true }))).toBe(RESERVATION_TOO_LONG);
+  state.today = "2027-01-09"; state.rate = null;
+  expect(await refusal(() => send(id, { inPerson: true }))).toBe(BNR_RATE_UNAVAILABLE);
+  expect((await contract(id)).status).toBe("draft");
+});
+
+works(AREA, "Izolare între agenții: contul bancar citit este al agenției contractului, iar colegii și alte agenții nu văd contractul", async () => {
+  state.banks.set(ORG_A, { iban: IBAN_A, bankName: "Banca A" });
+  state.banks.set(ORG_B, { iban: "RO09BBBB0000111122223333", bankName: "Banca B" });
+  const idA = await create(AGENT_A, await request({ reservationMethod: "transfer" }));
+  const idB = await create(ADMIN_B, { ...(await request({ reservationMethod: "transfer" })), parties: [{ role: "agent", fullName: "Bogdan Altundeva" }, buyer(ION)] });
+  expect((await contract(idA)).body).toContain("deschis la Banca A,");
+  expect((await contract(idA)).body).not.toContain("Banca B");
+  expect((await contract(idB)).body).toContain("IBAN RO09 BBBB 0000 1111 2222 3333, deschis la Banca B,");
+  state.bankAsked.length = 0;
+  await open(idA);
+  await pdfOf(idA);
+  expect([...new Set(state.bankAsked)]).toEqual([ORG_A]);
+  const NOT_FOUND = "Contractul nu există sau nu ai acces la el.";
+  expect(await refusal(() => open(idA, ADMIN_B))).toBe(NOT_FOUND);
+  expect(await refusal(() => open(idA, COLLEAGUE_A))).toBe(NOT_FOUND);
+  expect(await refusal(() => open(idB, AGENT_A))).toBe(NOT_FOUND);
+});
+
+works(AREA, "Bilingv: cursul nou schimbă valorile în ambele coloane fără niciun apel AI, iar verificarea traducerii rămâne", async () => {
+  // Traducerea de la creare vine de la traducătorul simulat al suitei, dat direct funcției de creare.
+  const { createHash } = await import("node:crypto");
+  const { createReservationCore } = await import("../reservation.server");
+  const { createReservationInput } = await import("../reservation");
+  const translator = { translation: () => ({
+    ai: async (ask: { system: string; user: string; language: string }) => { cv0.ai.calls.push(ask); return simulatedTranslator("sensible", ask.language, ask.user); },
+    hash: async (value: string) => createHash("sha256").update(value).digest("hex"), cacheGet: async () => null, cachePut: async () => undefined,
+  }) };
+  const { id } = await createReservationCore(actAs(AGENT_A), createReservationInput.parse(await request({ reservationMethod: "transfer", payment: "credit", creditEur: 60000 }, { secondLanguage: "en" })), translator);
+  const made = await contract(id);
+  expect(readReservation(made.data)?.signatureTitles).toBeTruthy();
+  await reviewTranslation(id);
+  const calls = cv0.ai.calls.length;
+  expect(calls).toBeGreaterThan(0);
+  state.today = "2027-01-05"; state.rate = { day: "2027-01-05", rate: 5.4 }; state.banks.set(ORG_A, { iban: IBAN_A, bankName: null });
+  const opened = await open(id);
+  expect(opened.reservationWarnings).toEqual([]);
+  const after = await contract(id);
+  const rows = (after.data["translation"] as { body: { paragraphs: { ro: string; translated: string }[] } }).body.paragraphs;
+  const row = rows.find((item) => item.ro.startsWith("Art. 5"))!;
+  expect(row.ro).toContain("echivalentul a 8.100,00 lei la cursul BNR de 5,4000 lei/EUR din 05.01.2027, prin transfer bancar în contul agenției, IBAN RO49 AAAA 1B31 0075 9384 0000, denumită");
+  for (const value of ["8.100,00", "5,4000", "05.01.2027", "RO49 AAAA 1B31 0075 9384 0000"]) expect(row.translated).toContain(value);
+  for (const value of ["8.024,10", "5,3494", "04.01.2027", IBAN_BLANK]) expect(row.translated).not.toContain(value);
+  expect(after.data["translationReview"]).toBeTruthy();
+  const pdf = await pdfOf(id);
+  keepPdf("16-rezervare-bilingv", pdf.bytes);
+  expect(flat(pdf.text)).toContain("8.100,00");
+  await send(id, { inPerson: true });
+  expect((await contract(id)).status).toBe("pending_signature");
+  expect(cv0.ai.calls.length).toBe(calls);
+});
+
+works(AREA, "A doua persoană a cumpărătorului: pe același rând, ambele semnează, fără clauză de solidaritate", async () => {
+  const id = await create(AGENT_A, { ...(await request()), parties: [AGENT_PARTY, buyer(ANA), buyer(ION)] });
+  const made = await contract(id);
+  expect(made.body).toContain(`telefon ${ANA.phone}, și ${ION.fullName}, domiciliat(ă) în ${ION.address},`);
+  expect(made.body).not.toMatch(/solidar/i);
+  expect((await partiesOf(id)).map((party) => party.role)).toEqual(["agent", "client", "client"]);
+});
+
+works(AREA, "Cele cinci tipuri existente se creează cu același text ca înainte de migrare", async () => {
+  const { mustCreate, requestFor } = await import("./world");
+  const { createHash } = await import("node:crypto");
+  const bodies: Record<string, string> = {};
+  for (const kind of ["rent_agreement", "exclusive_representation", "commission", "loan_for_use", "viewing"] as const) {
+    const made = await contract(await mustCreate(AGENT_A, await requestFor(kind)));
+    bodies[kind] = createHash("md5").update(made.body.replace(/\d{2}\.\d{2}\.\d{4}/g, "ZZ.LL.AAAA")).digest("hex");
+    expect(made.body).not.toMatch(/serie_numar_scurt|rezervare\./);
+  }
+  expect(bodies).toEqual(JSON.parse(readFileSync("src/lib/contracts/cv0/rz2a-bodies-before.json", "utf8")));
+});

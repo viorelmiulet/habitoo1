@@ -10,6 +10,7 @@
 import { agencyForPdf } from "@/lib/contracts/agency-snapshot";
 import { documentText, printedContractNumber } from "@/lib/contracts/numbering";
 import { storedInventoryItems as inventoryItems } from "@/lib/contracts/inventory";
+import { RESERVATION_KIND, RESERVATION_SIGNATURE_TITLES, isReservation, readReservation } from "@/lib/contracts/reservation";
 import { FINAL_PDF_PENDING } from "@/lib/contracts/sign-document";
 import { contractKindLabels, partyRoleLabels } from "@/lib/contracts/templates";
 
@@ -20,8 +21,14 @@ async function buildContractDocument(contractId: string, options: { final: boole
   const { decryptPii } = await import("@/lib/contracts/crypto.server");
   const { buildContractPdf } = await import("@/lib/contracts/pdf.server");
 
-  const { data: contract } = await db.from("contracts").select("*").eq("id", contractId).single();
-  if (!contract) throw new Error("Contractul nu există.");
+  const { data: loaded } = await db.from("contracts").select("*").eq("id", contractId).single();
+  if (!loaded) throw new Error("Contractul nu există.");
+  // RZ2A: PDF-ul unei ciorne de rezervare se face cu leii, cursul BNR și contul bancar de acum.
+  const contract = isReservation(loaded.kind) && loaded.status === "draft" && !options.final
+    ? (await (await import("@/lib/contracts/reservation.server")).refreshReservationDraft(db, loaded)).contract
+    : loaded;
+  const reservation = isReservation(contract.kind) ? readReservation(contract.data) : null;
+  const reservationTitle = (role: string) => (isReservation(contract.kind) && (role === "agent" || role === "client") ? RESERVATION_SIGNATURE_TITLES[role] : null);
   const { data: parties } = await db
     .from("contract_parties")
     .select("*")
@@ -74,7 +81,8 @@ async function buildContractDocument(contractId: string, options: { final: boole
       const cnp = decryptPii(p.cnp_enc);
       return {
         role: p.role,
-        roleLabel: partyRoleLabels[p.role] ?? p.role,
+        roleLabel: reservationTitle(p.role) ?? partyRoleLabels[p.role] ?? p.role,
+        ...(reservation?.signatureTitles && (p.role === "agent" || p.role === "client") ? { translatedRoleLabel: reservation.signatureTitles[p.role] } : {}),
         fullName: p.full_name,
         details: [
           cnp ? `CNP ${cnp}` : "",
@@ -97,7 +105,7 @@ async function buildContractDocument(contractId: string, options: { final: boole
   const snapshot = contract.data && typeof contract.data === "object" && !Array.isArray(contract.data)
     ? contract.data as Record<string, unknown>
     : {};
-  const templateOwnHeading = ["commission", "loan_for_use", "viewing"].includes(contract.kind);
+  const templateOwnHeading = ["commission", "loan_for_use", "viewing", RESERVATION_KIND].includes(contract.kind);
   const { gdprNoticeForDocument, gdprNoticeSigners } = await import("@/lib/contracts/gdpr-notice");
   const decryptedIds = (parties ?? []).map((p) => ({
     role: p.role, cnp: decryptPii(p.cnp_enc), idSeries: decryptPii(p.id_series_enc), idNumber: decryptPii(p.id_number_enc),

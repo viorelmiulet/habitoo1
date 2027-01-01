@@ -14,7 +14,8 @@ import { agencySnapshot } from "@/lib/contracts/agency-snapshot";
 import { orgPrintedCui } from "@/lib/company-vat";
 import { agencySeat, commaDiacriticsDeep, commissionIsSum, fullPropertyAddress, printedCommission, roAmount, roDate } from "@/lib/contracts/printed";
 import { contractTemplateVars, mergeStoredIdentity } from "@/lib/contracts/template-vars";
-import { contractKindLabels } from "@/lib/contracts/templates";
+import { RESERVATION_KIND, RESERVATION_KIND_LABEL, RESERVATION_PARTIES_MISSING } from "@/lib/contracts/reservation";
+import { contractKindLabels, type TemplateVars } from "@/lib/contracts/templates";
 import type { ContractTranslation, TranslationDeps } from "@/lib/contracts/translation";
 import { contractDataAfter, retranslateInventory } from "@/lib/contracts/translation-edit";
 import { lazyTranslationDeps, translated } from "@/lib/contracts/translation-lazy";
@@ -22,6 +23,15 @@ import { lazyTranslationDeps, translated } from "@/lib/contracts/translation-laz
 /** Testele înlocuiesc furnizorul AI al traducerii; în rest e cel al platformei. */
 export type ContractWriteDeps = { translation: (userId: string) => TranslationDeps };
 const realDeps: ContractWriteDeps = { translation: lazyTranslationDeps };
+export const realContractWriteDeps = realDeps;
+
+/** RZ2A: contractul de rezervare trece prin aceeași creare; tipul lui nu este în lista formularului și a telefonului. */
+export type ContractCreateInput = Omit<CreateContractInput, "kind"> & { kind: CreateContractInput["kind"] | typeof RESERVATION_KIND };
+/** Ce adaugă un tip cu opțiuni peste șablon: textul șablonului cu variantele alese, valorile lui și datele păstrate pe contract. */
+export type ContractCreateExtension = (info: {
+  org: Record<string, unknown> & { email?: string | null; phone?: string | null; legal_representative_title?: string | null } | null;
+  parties: readonly { role: string; email?: string | undefined; phone?: string | undefined }[];
+}) => { body: (template: string) => string; vars: TemplateVars; data: Record<string, unknown> };
 
 /** CR1: numărul tipărit este unic pe agenție, tip, serie și număr (`contracts_c2_document_number_uidx`). */
 export const CONTRACT_NUMBER_TAKEN = "Numărul contractului este deja folosit în agenția ta.";
@@ -36,7 +46,7 @@ function isoDate(value: string | undefined) {
   return null;
 }
 
-export async function createContractCore(ctx: ContractCtx, input: CreateContractInput, deps: ContractWriteDeps = realDeps) {
+export async function createContractCore(ctx: ContractCtx, input: ContractCreateInput, deps: ContractWriteDeps = realDeps, extension?: ContractCreateExtension) {
   // CR2: ş/ţ cu sedilă devin ș/ț în tot ce intră în contractul nou; datele deja salvate nu se rescriu.
   const data = commaDiacriticsDeep(input);
   if (data.kind === "rent_agreement" && !data.propertyId && !data.manualPropertyAddress) {
@@ -57,7 +67,7 @@ export async function createContractCore(ctx: ContractCtx, input: CreateContract
   const { encryptPii } = await import("@/lib/contracts/crypto.server");
   const { assertContactIdentityAccess, identityPartyValues } = await import("@/lib/contracts/contact-identity.server");
   const identities = new Map<string, Database["public"]["Tables"]["contact_identities"]["Row"]>();
-  const defaultClientIndex = data.parties.findIndex((p) => p.role === (data.kind === "rent_agreement" ? "tenant" : "seller"));
+  const defaultClientIndex = data.parties.findIndex((p) => p.role === (data.kind === "rent_agreement" ? "tenant" : data.kind === RESERVATION_KIND ? "client" : "seller"));
   const mergedParties = await Promise.all(data.parties.map(async (p, index) => {
     const contactId = p.contactId ?? (index === defaultClientIndex ? data.contactId : undefined);
     if (!contactId) return p;
@@ -150,6 +160,10 @@ export async function createContractCore(ctx: ContractCtx, input: CreateContract
     throw new Error("Contractul necesită clientul.");
   if (data.kind === "loan_for_use" && (!parties.some((p) => p.role === "lender") || !parties.some((p) => p.role === "borrower")))
     throw new Error("Contractul de comodat necesită comodantul și comodatarul.");
+  if (data.kind === RESERVATION_KIND && (!parties.some((p) => p.role === "agent") || !parties.some((p) => p.role === "client")))
+    throw new Error(RESERVATION_PARTIES_MISSING);
+  // RZ2A: varianta aleasă a fiecărei opțiuni intră în șablon înainte de randare și de traducere.
+  const extra = extension ? extension({ org, parties }) : null;
   if (data.kind === "viewing" && viewingProperties.length < 1)
     throw new Error("Alege cel puțin un imobil vizionat.");
   const contractNumber = data.kind === "exclusive_representation" ? "{{contract.numar}}" : "";
@@ -210,7 +224,9 @@ export async function createContractCore(ctx: ContractCtx, input: CreateContract
           currency,
           deposit: roAmount(data.deposit),
         } }
-      : { type: "template", body: templateForSecondPersons(template.body, data.kind, parties), vars };
+      : extra
+        ? { type: "template", body: extra.body(template.body), vars: { ...vars, ...extra.vars } }
+        : { type: "template", body: templateForSecondPersons(template.body, data.kind, parties), vars };
   const inventoryForContract = data.includeInventory ? (data.inventory ?? []) : [];
   // BI4: traducerea se face înainte de salvare; dacă nu reușește, contractul nu se creează.
   const { body, translation } = await translated(() => newContractText({
@@ -226,7 +242,7 @@ export async function createContractCore(ctx: ContractCtx, input: CreateContract
   const title = data.title ?? (
     data.kind === "rent_agreement" && !data.propertyId
       ? `${contractKindLabels.rent_agreement} — ${data.manualPropertyAddress}`.slice(0, 200)
-      : `${contractKindLabels[data.kind] ?? "Contract"}${property?.title ? ` — ${property.title}` : ""}`
+      : `${data.kind === RESERVATION_KIND ? RESERVATION_KIND_LABEL : contractKindLabels[data.kind] ?? "Contract"}${property?.title ? ` — ${property.title}` : ""}`
   );
 
   const { data: contract, error } = await db
@@ -268,6 +284,7 @@ export async function createContractCore(ctx: ContractCtx, input: CreateContract
           propertyAddress,
           handoverDate: data.startDate ?? null,
         },
+        ...(extra ? extra.data : {}),
         ...(data.requestId ? { createRequestId: data.requestId } : {}),
         ...(translation ? { secondLanguage: translation.language, translation } : {}),
       } as never,

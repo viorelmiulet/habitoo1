@@ -16,6 +16,8 @@ import { contractBodyBlocks } from "./viewing-table";
 export type ContractPdfParty = {
   role: string;
   roleLabel: string;
+  /** RZ2A: titlul din blocul de semnături în a doua limbă, când nu vine din textele fixe. */
+  translatedRoleLabel?: string;
   fullName: string;
   details: string[];
   signature?: {
@@ -1169,7 +1171,7 @@ export async function buildContractPdfWithLayout(
       : null;
     y -= between(SIGNATURE.gap, mainTight);
     const translatedSignatureTitle = bi
-      ? (party: ContractPdfParty) => label(
+      ? (party: ContractPdfParty) => party.translatedRoleLabel ? party.translatedRoleLabel.toLocaleUpperCase(bi.language) : label(
           input.exclusiveRepresentation && party.role === "agent" ? "role.provider"
             : input.exclusiveRepresentation && party.role === "seller" ? "role.beneficiary"
               : party.role === "landlord" ? "role.landlord.signature" : party.role === "tenant" ? "role.tenant.signature" : `role.${party.role}`,

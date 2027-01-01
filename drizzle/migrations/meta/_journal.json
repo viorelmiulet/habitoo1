@@ -3466,6 +3466,13 @@
       "when": 1798816674732,
       "tag": "0494_rz1_organization_bank_account",
       "breakpoints": true
+    },
+    {
+      "idx": 495,
+      "version": "7",
+      "when": 1798818033427,
+      "tag": "0495_rz2a_reservation_contract",
+      "breakpoints": true
     }
   ]
 }

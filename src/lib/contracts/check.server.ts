@@ -57,7 +57,7 @@ export async function checkContractSources(db:SupabaseClient<Database>,c:Databas
       if(address===null && prints.address)bodyValues.push({field:'bodyPropertyAddress',label:'Adresă proprietate',value:p.address});
       if(c.kind==='exclusive_representation')values.push({field:'street',label:'Stradă proprietate',contract:value(exclusive['street']),reference:p.street,source:'proprietatea asociată'},{field:'streetNumber',label:'Număr stradă',contract:value(exclusive['streetNumber']),reference:p.street_number,source:'proprietatea asociată'},{field:'city',label:'Localitate proprietate',contract:value(exclusive['locality']),reference:p.city,source:'proprietatea asociată'});
     }
-  }else if(!viewingList)issues.push({field:'property',source:'proprietate',kind:'unavailable',message:'Contractul nu are o proprietate asociată.'});
+  }else if(!viewingList && c.kind!=='reservation')issues.push({field:'property',source:'proprietate',kind:'unavailable',message:'Contractul nu are o proprietate asociată.'});
   const {data:parties,error:pe}=await db.from('contract_parties').select('id,role,contact_id,full_name,address,cnp_enc').eq('contract_id',c.id).eq('organization_id',c.organization_id);
   if(pe)throw new Error('Părțile contractului nu au putut fi citite.');
   const {decryptPii}=await import('./crypto.server');

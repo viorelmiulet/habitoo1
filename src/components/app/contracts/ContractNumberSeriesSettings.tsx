@@ -7,13 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/sonner";
 import { toastError } from "@/lib/errors";
-import { NUMBERED_CONTRACT_KINDS, printedContractNumber, type NumberedContractKind } from "@/lib/contracts/numbering";
+import { SERIES_CONTRACT_KINDS, printedContractNumber, shortContractNumber, type SeriesContractKind } from "@/lib/contracts/numbering";
 import { getContractNumberSeries, saveContractNumberSeries } from "@/lib/contracts/numbering.functions";
 
-const labels = { commission: "Comision", viewing: "Vizionare", exclusive_representation: "Reprezentare exclusivă" };
+const labels: Record<SeriesContractKind, string> = { commission: "Comision", viewing: "Vizionare", exclusive_representation: "Reprezentare exclusivă", reservation: "Rezervare" };
 
 function SeriesRow({ kind, series, nextNumber, organizationId }: {
-  kind: NumberedContractKind; series: string; nextNumber: number; organizationId: string;
+  kind: SeriesContractKind; series: string; nextNumber: number; organizationId: string;
 }) {
   const [draftSeries, setSeries] = useState(series);
   const [draftNumber, setNumber] = useState(String(nextNumber));
@@ -33,7 +33,7 @@ function SeriesRow({ kind, series, nextNumber, organizationId }: {
       onSubmit={(event) => { event.preventDefault(); mutation.mutate(); }}>
       <div className="min-w-0 space-y-1">
         <h3 className="text-sm font-semibold">{labels[kind]}</h3>
-        <p className="break-words text-xs text-muted-foreground">Următorul contract: {printedContractNumber(draftSeries, Number(draftNumber) >= 1 ? Number(draftNumber) : null) || "—"}</p>
+        <p className="break-words text-xs text-muted-foreground">Următorul contract: {(kind === "reservation" ? shortContractNumber : printedContractNumber)(draftSeries, Number(draftNumber) >= 1 ? Number(draftNumber) : null) || "—"}</p>
       </div>
       <div className="space-y-2"><Label htmlFor={`series-${kind}`}>Seria</Label>
         <Input id={`series-${kind}`} maxLength={20} value={draftSeries} onChange={(event) => setSeries(event.target.value)} /></div>
@@ -54,7 +54,7 @@ export function ContractNumberSeriesSettings({ organizationId }: { organizationI
       <h2 id="contract-number-settings" className="font-display text-lg font-semibold">Numerotare contracte</h2>
       {query.isPending ? <Loader2 className="mt-4 size-5 animate-spin" aria-label="Se încarcă numerotarea" /> : query.isError ?
         <p role="alert" className="mt-4 text-sm text-destructive">Numerotarea contractelor nu a putut fi citită.</p> :
-        NUMBERED_CONTRACT_KINDS.map((kind) => {
+        SERIES_CONTRACT_KINDS.map((kind) => {
           const row = query.data.find((value) => value.kind === kind);
           return <SeriesRow key={kind} kind={kind} series={row?.series ?? ""} nextNumber={row?.next_number ?? 1} organizationId={organizationId} />;
         })}

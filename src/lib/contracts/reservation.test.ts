@@ -1,0 +1,321 @@
+// RZ2A — contractul de rezervare: fiecare opțiune cu textul ei exact, cursul BNR, leii, avertismentele, data actului
+// și reîmprospătarea ciornei. Modul pur, date inventate, fără rețea.
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { agencyDataGaps } from "./agency-readiness";
+import { renderContractBody } from "./bilingual-create";
+import { newContractKinds } from "./new-contract";
+import { NUMBERED_CONTRACT_KINDS, SERIES_CONTRACT_KINDS, contractNumberVariables, shortContractNumber } from "./numbering";
+import {
+  BNR_RATE_UNAVAILABLE, CASH_LIMIT_RON, IBAN_BLANK, RESERVATION_IBAN_MISSING, RESERVATION_PAYMENT_EDITED, RESERVATION_RATE_EDITED, RESERVATION_SIGNATURE_TITLES,
+  RESERVATION_TOO_LONG, expandReservationTemplate, paymentFragment, pickBnrRate, printedRon, rateFragment, readReservation, refreshReservation, reservationDateRefusal,
+  reservationInput, reservationRoleLabel, reservationSendRefusal, reservationVars, reservationWarnings, ronFor,
+  type ReservationInput, type ReservationPeople, type ReservationPrinted,
+} from "./reservation";
+import { RESERVATION_TEMPLATE_BODY, RESERVATION_TEMPLATE_NAME } from "./reservation-template";
+import { CONTRACT_KINDS, contractKindLabels, templateVariables } from "./templates";
+
+const BASE = {
+  stage: "finished", address: "Str. Inventată nr. 7, Orașul Test", apartment: "12", landShare: "later", roadShare: "later",
+  priceEur: 100000, vat: "included", payment: "own", reservationEur: 1500, reservationMethod: "cash", deedDate: "2027-02-10", locality: "Orașul Test",
+} as const;
+const choices = (extra: Record<string, unknown> = {}): ReservationInput => reservationInput.parse({ ...BASE, ...extra });
+const PRINTED: ReservationPrinted = { ron: 8024.1, rate: 5.3494, rateDay: "2027-01-01", iban: null, bankName: null };
+const PEOPLE: ReservationPeople = { agencyEmail: true, agencyPhone: true, buyerEmail: true, buyerPhone: true, buyer2: null };
+const VARS = {
+  "agentie.denumire_legala": "AGENTIA FICTIVA SRL", "agentie.cui": "RO99000170", "agentie.registru": "J40/9999/2020", "agentie.adresa": "București, Str. Sediului nr. 10",
+  "agentie.email": "contact@agentie-fictiva.test", "agentie.telefon": "0700 000 900", "agentie.reprezentant": "Maria Inventată",
+  "client.nume": "Ana Exemplu", "client.adresa": "Str. Fictivă nr. 1", "client.act_tip": "CI", "client.serie": "ZA", "client.numar": "900001",
+  "client.emitent": "SPCLEP Test", "client.data_eliberarii": "11.03.2021", "client.cnp": "2900101123456", "client.email": "ana@exemplu.test", "client.telefon": "0700 000 001",
+  "contract.data": "01.01.2027",
+};
+function text(extra: Record<string, unknown> = {}, options: { printed?: ReservationPrinted; people?: ReservationPeople; vars?: Record<string, string | undefined> } = {}) {
+  const input = choices(extra);
+  const printed = options.printed ?? PRINTED;
+  const body = expandReservationTemplate(RESERVATION_TEMPLATE_BODY, input, options.people ?? PEOPLE, Boolean(printed.bankName));
+  return renderContractBody({ type: "template", body, vars: { ...VARS, ...options.vars, ...reservationVars(input, printed, { representativeTitle: "administrator" }) } });
+}
+
+describe("RZ2A opțiunile: numai varianta aleasă, cu textul exact", () => {
+  it("stadiul: locuință viitoare sau finalizată, la art. 1 și la art. 8", () => {
+    const future = text({ stage: "future", completionDate: "2027-09-30" });
+    expect(future).toContain("\n- locuință viitoare (în construcție), cu termen de finalizare 30.09.2027.\n");
+    expect(future).toContain("să semneze în formă autentică antecontractul (promisiunea bilaterală) de vânzare-cumpărare, după deschiderea cărții funciare individuale a apartamentului și notarea autorizației de construire (denumit în continuare „actul autentic”).");
+    expect(future).not.toContain("locuință finalizată și recepționată");
+    const finished = text();
+    expect(finished).toContain("\n- locuință finalizată și recepționată.\n");
+    expect(finished).toContain("să semneze în formă autentică contractul de vânzare-cumpărare (denumit în continuare „actul autentic”).");
+    expect(finished).not.toContain("locuință viitoare");
+    expect(reservationInput.safeParse({ ...BASE, stage: "future" }).success).toBe(false);
+  });
+
+  it("apartamentul: scara, etajul și camerele lipsă dispar cu tot cu cuvintele lor", () => {
+    expect(text({ staircase: "B", floor: "3", rooms: "2" })).toContain("\n- apartament nr. 12, scara B, etaj 3, compus din 2 camere;\n");
+    expect(text()).toContain("\n- apartament nr. 12;\n");
+    expect(text({ floor: "parter" })).toContain("\n- apartament nr. 12, etaj parter;\n");
+  });
+
+  it("cartea funciară: rândul apare numai când se completează", () => {
+    expect(text({ landBook: "yes", landBookNumber: "123456", cadastralNumber: "654321", uat: "Orașul Test" })).toContain("\n- carte funciară nr. 123456, nr. cadastral 654321, UAT Orașul Test;\n");
+    expect(text()).not.toContain("carte funciară nr.");
+    expect(reservationInput.safeParse({ ...BASE, landBook: "yes" }).success).toBe(false);
+  });
+
+  it("parcarea: inclusă, neinclusă sau fără rând; numărul lipsă dispare", () => {
+    expect(text({ parking: "included", parkingNumber: "14" })).toContain("\n- loc de parcare/boxă nr. 14, inclus în preț;\n");
+    expect(text({ parking: "excluded", parkingNumber: "14" })).toContain("\n- loc de parcare/boxă nr. 14, neinclus în preț;\n");
+    expect(text({ parking: "included" })).toContain("\n- loc de parcare/boxă, inclus în preț;\n");
+    expect(text({ parking: "none" })).not.toContain("loc de parcare");
+  });
+
+  it("cota de teren și cota din drumul de acces", () => {
+    expect(text()).toContain("din terenul aferent imobilului, ce urmează a fi stabilită la finalizarea lucrărilor cadastrale. Odată cu imobilul se va vinde și o cotă indiviză din drumul de acces, ce urmează a fi stabilită la finalizarea lucrărilor cadastrale. Apartamentul va fi branșat");
+    const set = text({ landShare: "proportional", roadShare: "set", roadShareValue: "1/24", roadCadastralNumber: "70001" });
+    expect(set).toContain("din terenul aferent imobilului, calculată proporțional cu suprafața utilă a apartamentului raportată la suprafața utilă totală a unităților din imobil. Odată cu imobilul se va vinde și o cotă indiviză din drumul de acces, de 1/24, aferentă numărului cadastral 70001. Apartamentul");
+    expect(reservationInput.safeParse({ ...BASE, roadShare: "set" }).success).toBe(false);
+  });
+
+  it("prețul și TVA: inclus (cota implicită 21), neinclus cu totalul, neaplicabil", () => {
+    expect(text()).toContain("este de 100.000 EURO, TVA 21% inclus în preț, echivalent în lei conform cursului BNR din ziua plății.");
+    expect(text({ vat: "excluded", vatRate: 9 })).toContain("este de 100.000 EURO fără TVA, la care se adaugă TVA 9%, prețul total cu TVA fiind de 109.000 EURO, echivalent în lei conform cursului BNR din ziua plății.");
+    expect(text({ vat: "none" })).toContain("este de 100.000 EURO, tranzacție pentru care nu se aplică TVA, echivalent în lei conform cursului BNR din ziua plății.");
+  });
+
+  it("plata diferenței: surse proprii, credit cu valoare, credit fără valoare", () => {
+    expect(text()).toContain("prevăzut la art. 8, din surse proprii.\nAcest preț");
+    expect(text({ payment: "credit", creditEur: 70000 })).toContain("prevăzut la art. 8, din credit bancar în valoare de 70.000 EURO.\nAcest preț");
+    expect(text({ payment: "credit" })).toContain("prevăzut la art. 8, din credit bancar.\nAcest preț");
+  });
+
+  it("art. 9: litera d) apare numai la credit, iar ultima literă o urmează", () => {
+    const credit = text({ payment: "credit" });
+    expect(credit).toContain("\nd) În cazul în care nu poate fi obținută finanțarea necesară achitării integrale a prețului,");
+    expect(credit).toContain("\ne) În cazul în care actul autentic nu se încheie în termenul de la art. 12 din orice alt motiv");
+    const own = text();
+    expect(own).not.toContain("nu poate fi obținută finanțarea");
+    expect(own).toContain("părțile vor fi repuse în situația anterioară;\nd) În cazul în care actul autentic nu se încheie în termenul de la art. 12 din orice alt motiv");
+    expect(own).not.toContain("\ne) ");
+  });
+
+  it("suma de rezervare: numerar sau transfer, cu și fără bancă", () => {
+    expect(text()).toContain("cumpărătorul achită suma de 1.500 EUR, echivalentul a 8.024,10 lei la cursul BNR de 5,3494 lei/EUR din 01.01.2027, în numerar, în limita plafonului legal, denumită în continuare „suma de rezervare”.");
+    const bank = { ...PRINTED, iban: "RO49AAAA1B31007593840000", bankName: "Banca Inventată" };
+    expect(text({ reservationMethod: "transfer" }, { printed: bank })).toContain("la cursul BNR de 5,3494 lei/EUR din 01.01.2027, prin transfer bancar în contul agenției, IBAN RO49 AAAA 1B31 0075 9384 0000, deschis la Banca Inventată, denumită în continuare");
+    expect(text({ reservationMethod: "transfer" }, { printed: { ...bank, bankName: null } })).toContain("IBAN RO49 AAAA 1B31 0075 9384 0000, denumită în continuare");
+    expect(text({ reservationMethod: "transfer" })).toContain(`prin transfer bancar în contul agenției, IBAN ${IBAN_BLANK}, denumită în continuare`);
+  });
+
+  it("notariatul și comisionul cumpărătorului, cu valorile implicite", () => {
+    expect(text()).toContain("la notariatul ales de către vânzător, la data agreată de comun acord");
+    expect(text({ notary: "both" })).toContain("la notariatul ales de ambele părți, de comun acord, la data agreată de comun acord");
+    expect(text()).toContain("ori cumpărătorului. Cumpărătorul nu datorează comision intermediarului.\n");
+    expect(text({ buyerCommission: "brokerage" })).toContain("ori cumpărătorului. Comisionul datorat de cumpărător este cel prevăzut în contractul de intermediere încheiat separat.\n");
+  });
+
+  it("antetul, părțile, localitatea, exemplarele și termenul", () => {
+    const body = text();
+    expect(body.split("\n").slice(0, 2)).toEqual(["NR. {{contract.serie_numar_scurt}} / DATA: 01.01.2027", "CONTRACT DE REZERVARE APARTAMENT"]);
+    expect(body).toContain("a) AGENTIA FICTIVA SRL, CUI: RO99000170, nr. de ordine în Registrul Comerțului J40/9999/2020, cu sediul în București, Str. Sediului nr. 10, e-mail contact@agentie-fictiva.test, telefon 0700 000 900, reprezentată de Maria Inventată, în calitate de administrator, în calitate de reprezentant vânzător,\nși\nb) Ana Exemplu, domiciliat(ă) în Str. Fictivă nr. 1, identificat(ă) cu CI seria ZA nr. 900001, eliberat(ă) de SPCLEP Test la data de 11.03.2021, având CNP 2900101123456, e-mail ana@exemplu.test, telefon 0700 000 001, în calitate de cumpărător,\nau convenit");
+    expect(body).toContain("Art. 11 Prezentul contract s-a încheiat la Orașul Test, în 2 (două) exemplare, din care 1 (unul) s-a înmânat fiecărei părți.");
+    expect(body).toContain("este valabil până la data de 10.02.2027, dată stabilită de comun acord");
+    expect(body).toContain("poate contacta reprezentantul vânzătorului la: e-mail contact@agentie-fictiva.test sau telefon 0700 000 900.\n");
+  });
+
+  it("e-mailul și telefonul lipsă se omit cu tot cu cuvintele lor", () => {
+    const body = text({}, { people: { agencyEmail: false, agencyPhone: true, buyerEmail: false, buyerPhone: false, buyer2: null } });
+    expect(body).toContain("cu sediul în București, Str. Sediului nr. 10, telefon 0700 000 900, reprezentată de");
+    expect(body).toContain("având CNP 2900101123456, în calitate de cumpărător,");
+    expect(body).toContain("la: telefon 0700 000 900.\n");
+  });
+
+  it("a doua persoană a cumpărătorului intră pe același rând, fără nicio clauză de solidaritate", () => {
+    const body = text({}, {
+      people: { ...PEOPLE, buyer2: { email: false, phone: true } },
+      vars: { "client2.nume": "Ion Fictiv", "client2.adresa": "Aleea Inventată nr. 2", "client2.act_tip": "CI", "client2.serie": "ZB", "client2.numar": "900002", "client2.emitent": "SPCLEP Test", "client2.data_eliberarii": "12.03.2021", "client2.cnp": "1900202123457", "client2.telefon": "0700 000 002" },
+    });
+    expect(body).toContain("telefon 0700 000 001, și Ion Fictiv, domiciliat(ă) în Aleea Inventată nr. 2, identificat(ă) cu CI seria ZB nr. 900002, eliberat(ă) de SPCLEP Test la data de 12.03.2021, având CNP 1900202123457, telefon 0700 000 002, în calitate de cumpărător,");
+    expect(body).not.toMatch(/solidar/i);
+    expect(body.length - text().length).toBeLessThan(220);
+  });
+
+  it("niciun rând gol în plus, nicio căsuță, nicio variabilă rămasă și nicio bară între variante", () => {
+    const variants = [text(), text({ stage: "future", completionDate: "2027-09-30", payment: "credit", creditEur: 50000, parking: "excluded", landBook: "yes", landBookNumber: "1", cadastralNumber: "2", uat: "X", vat: "excluded", reservationMethod: "transfer", notary: "both", buyerCommission: "brokerage", landShare: "proportional", roadShare: "set", roadShareValue: "1/2", roadCadastralNumber: "3" })];
+    for (const body of variants) {
+      expect(body).not.toMatch(/\n[ \t]*-?[ \t]*\n- /);
+      expect(body).not.toMatch(/\n\n\n/);
+      expect(body).not.toMatch(/[☐☑□▢]|\[ \]|\[x\]/i);
+      expect(body.replace("{{contract.serie_numar_scurt}}", "")).not.toMatch(/\{\{|\}\}/);
+      expect(body).not.toContain(" | ");
+      expect(body.replace(IBAN_BLANK, "")).not.toContain("__________");
+    }
+    expect(text().split("\n").filter((line) => line.startsWith("- ")).slice(0, 2)).toEqual(["- apartament nr. 12;", "- locuință finalizată și recepționată."]);
+  });
+
+  it("șablonul păstrează textul aprobat al articolelor fără opțiuni", () => {
+    for (const sentence of [
+      "Art. 3 La interior, imobilul va dispune de:\n- tencuială, glet, lavabil;\n- instalații electrice, termice și sanitare;\n- întrerupătoare și prize;\n- gresie, faianță în bucătărie, baie, holuri, balcon;\n- parchet;\n- obiecte sanitare în baie;\n- centrală proprie de apartament;\n- uși interioare;\n- tâmplărie PVC cu geam termopan;\n- ușă de intrare.",
+      "Art. 6 Toate taxele notariale, comisioanele și spezele bancare aferente plăților și creditului cumpărătorului și extrasele de informare vor fi suportate de către cumpărător. Costurile radierii ipotecilor și a altor sarcini existente asupra imobilului sunt suportate de vânzător.",
+      "Art. 7 Pe toată durata de valabilitate a prezentului contract, vânzătorul se obligă să nu vândă, să nu promită spre vânzare, să nu rezerve altei persoane, să nu greveze cu sarcini noi și să nu închirieze imobilul.",
+      "Art. 9 În conformitate cu dispozițiile art. 1538-1543 din Codul Civil, părțile inserază următoarele clauze penale și reguli de restituire:",
+      "Prelungirea se face numai prin act adițional scris, iar durata totală, cu tot cu prelungiri, nu poate depăși 60 de zile.",
+      "Art. 14 Declarația vânzătorului\nVânzătorul, prin reprezentant, declară pe propria răspundere că nu există litigii privind imobilul sau terenul și că imobilul nu este rezervat sau promis altei persoane.",
+      "Litigiile se soluționează pe cale amiabilă, iar în lipsa unui acord, de instanțele competente potrivit legii.",
+    ]) expect(text()).toContain(sentence);
+    expect(text().endsWith("de instanțele competente potrivit legii.")).toBe(true);
+  });
+});
+
+describe("RZ2A cursul BNR și leii", () => {
+  const rows = [
+    { day: "2026-12-30", eur_ron: 5.31, source: "BNR" }, { day: "2026-12-31", eur_ron: 5.3494, source: "BNR" },
+    { day: "2027-01-01", eur_ron: 5.9, source: "BCE" }, { day: "2027-01-02", eur_ron: 5.4, source: "BNR" },
+  ];
+  it("ultimul curs BNR cel mult din ziua de azi; BCE nu se folosește niciodată", () => {
+    expect(pickBnrRate(rows, "2027-01-01")).toEqual({ day: "2026-12-31", rate: 5.3494 });
+    expect(pickBnrRate(rows, "2027-01-02")).toEqual({ day: "2027-01-02", rate: 5.4 });
+    expect(pickBnrRate([{ day: "2027-01-01", eur_ron: 5.9, source: "BCE" }], "2027-01-01")).toBeNull();
+    expect(pickBnrRate([], "2027-01-01")).toBeNull();
+  });
+  it("1.500 EUR la 5,3494 dau 8.024,10 lei", () => {
+    expect(ronFor(1500, 5.3494)).toBe(8024.1);
+    expect(printedRon(ronFor(1500, 5.3494))).toBe("8.024,10");
+    expect(printedRon(ronFor(2000, 5))).toBe("10.000,00");
+    expect(rateFragment({ ...PRINTED, ron: ronFor(1500, 5.3494) })).toBe("echivalentul a 8.024,10 lei la cursul BNR de 5,3494 lei/EUR din 01.01.2027");
+  });
+});
+
+describe("RZ2A data actului autentic", () => {
+  const at = (deedDate: string, today = "2027-01-01", contractDay = "2027-01-01") => reservationDateRefusal({ deedDate, contractDay, today });
+  it("60 de zile trec, 61 nu, o dată trecută nu", () => {
+    expect(at("2027-03-02")).toBeNull();
+    expect(at("2027-03-03")).toBe(RESERVATION_TOO_LONG);
+    expect(at("2026-12-31")).toBe(RESERVATION_TOO_LONG);
+    expect(at("2027-01-01")).toBeNull();
+    expect(RESERVATION_TOO_LONG).toBe("Rezervarea poate dura cel mult 60 de zile.");
+  });
+  it("la trimitere, cele 60 de zile se numără de la data contractului, iar data nu poate fi deja trecută", () => {
+    expect(at("2027-03-02", "2027-02-20")).toBeNull();
+    expect(at("2027-02-10", "2027-02-11")).toBe(RESERVATION_TOO_LONG);
+    expect(reservationInput.safeParse({ ...BASE, deedDate: undefined }).success).toBe(false);
+  });
+});
+
+describe("RZ2A avertismentele care nu blochează", () => {
+  it("locuință viitoare: peste 5% din prețul fără TVA, exact la limită nu", () => {
+    const future = { stage: "future", completionDate: "2027-09-30" } as const;
+    expect(reservationWarnings(choices({ ...future, vat: "none", reservationEur: 5000 }), 1)).toEqual([]);
+    expect(reservationWarnings(choices({ ...future, vat: "none", reservationEur: 5000.01 }), 1))
+      .toEqual(["Suma depășește 5% din prețul fără TVA (maximum 5.000 EUR). La locuințele în construcție, rezervarea ar fi nulă."]);
+    // 121.000 EUR cu TVA 21% inclus = 100.000 EUR fără TVA.
+    expect(reservationWarnings(choices({ ...future, priceEur: 121000, reservationEur: 5000 }), 1)).toEqual([]);
+    expect(reservationWarnings(choices({ ...future, priceEur: 121000, reservationEur: 5001 }), 1)[0]).toContain("(maximum 5.000 EUR)");
+    expect(reservationWarnings(choices({ vat: "none", reservationEur: 50000 }), 1)).toEqual([]);
+  });
+  it("numerar: peste 10.000 lei, exact la plafon nu; plafonul este o singură constantă", () => {
+    expect(CASH_LIMIT_RON).toBe(10000);
+    expect(reservationWarnings(choices(), 10000)).toEqual([]);
+    expect(reservationWarnings(choices(), 10000.01)).toEqual(["Suma trece de plafon. O firmă poate încasa cel mult 10.000 lei pe zi în numerar de la o persoană fizică."]);
+    expect(reservationWarnings(choices({ reservationMethod: "transfer" }), 50000)).toEqual([]);
+    expect(text()).not.toMatch(/rezervarea ar fi nulă|trece de plafon/);
+  });
+});
+
+describe("RZ2A ciorna se reîmprospătează, fragmentul schimbat de mână rămâne", () => {
+  const draft = (extra: Record<string, unknown> = {}, printed = PRINTED) => ({ body: text(extra, { printed }), data: { signingDate: "01.01.2027", reservation: { input: choices(extra), printed, contractDay: "2027-01-01" } } });
+  it("cursul nou schimbă leii, cursul și data, numai în fragmentul aplicației", () => {
+    const before = draft();
+    const after = refreshReservation(before, { rate: { day: "2027-01-04", rate: 5.4 } });
+    expect(after.changed).toBe(true);
+    expect(after.body).toContain("echivalentul a 8.100,00 lei la cursul BNR de 5,4000 lei/EUR din 04.01.2027, în numerar");
+    expect(after.body.replace(rateFragment({ ...PRINTED, ron: 8100, rate: 5.4, rateDay: "2027-01-04" }), rateFragment(PRINTED))).toBe(before.body);
+    expect(readReservation(after.data)?.printed).toMatchObject({ ron: 8100, rate: 5.4, rateDay: "2027-01-04" });
+    expect(refreshReservation({ body: after.body, data: after.data }, { rate: { day: "2027-01-04", rate: 5.4 } }).changed).toBe(false);
+  });
+  it("fără curs citit, textul rămâne cum este", () => {
+    const before = draft();
+    expect(refreshReservation(before, {})).toMatchObject({ changed: false, body: before.body, warnings: [] });
+  });
+  it("fragmentul editat de mână rămâne textul agentului, cu avertisment", () => {
+    const before = draft();
+    const edited = { ...before, body: before.body.replace("echivalentul a 8.024,10 lei", "adică 8.000 lei") };
+    const after = refreshReservation(edited, { rate: { day: "2027-01-04", rate: 5.4 } });
+    expect(after).toMatchObject({ changed: false, body: edited.body, warnings: [RESERVATION_RATE_EDITED] });
+  });
+  it("IBAN lipsă, apoi setat: ciorna îl primește singură, cu banca", () => {
+    const before = draft({ reservationMethod: "transfer" });
+    expect(before.body).toContain(`IBAN ${IBAN_BLANK}, denumită`);
+    const after = refreshReservation(before, { bank: { iban: "RO49AAAA1B31007593840000", bankName: "Banca Inventată" } });
+    expect(after.body).toContain("prin transfer bancar în contul agenției, IBAN RO49 AAAA 1B31 0075 9384 0000, deschis la Banca Inventată, denumită în continuare");
+    expect(after.body).not.toContain(IBAN_BLANK);
+    const cleared = refreshReservation({ body: after.body, data: after.data }, { bank: null });
+    expect(cleared.body).toBe(before.body);
+    const edited = { ...before, body: before.body.replace(`IBAN ${IBAN_BLANK}`, "IBAN comunicat separat") };
+    expect(refreshReservation(edited, { bank: { iban: "RO49AAAA1B31007593840000", bankName: null } })).toMatchObject({ changed: false, warnings: [RESERVATION_PAYMENT_EDITED] });
+    // La numerar, contul bancar nu intră niciodată în text.
+    expect(refreshReservation(draft(), { bank: { iban: "RO49AAAA1B31007593840000", bankName: "Banca Inventată" } }).changed).toBe(false);
+  });
+  it("trimiterea la semnat: data, cursul și IBAN-ul se verifică pe server", () => {
+    const snapshot = readReservation(draft({ reservationMethod: "transfer" }).data)!;
+    const rate = { day: "2027-01-04", rate: 5.4 };
+    const bank = { iban: "RO49AAAA1B31007593840000", bankName: null };
+    expect(reservationSendRefusal({ snapshot, today: "2027-01-04", rate, bank: null })).toBe(RESERVATION_IBAN_MISSING);
+    expect(RESERVATION_IBAN_MISSING).toBe("IBAN-ul agenției nu este setat. Completează-l în Setări → Agenție.");
+    expect(reservationSendRefusal({ snapshot, today: "2027-01-04", rate, bank })).toBeNull();
+    expect(reservationSendRefusal({ snapshot, today: "2027-01-04", rate: null, bank })).toBe(BNR_RATE_UNAVAILABLE);
+    expect(BNR_RATE_UNAVAILABLE).toBe("Cursul BNR nu este disponibil acum. Încearcă din nou în câteva minute.");
+    expect(reservationSendRefusal({ snapshot, today: "2027-02-11", rate, bank })).toBe(RESERVATION_TOO_LONG);
+    expect(reservationSendRefusal({ snapshot: readReservation(draft().data)!, today: "2027-01-04", rate, bank: null })).toBeNull();
+  });
+  it("bilingv: valorile se schimbă în ambele coloane, fără traducere nouă", () => {
+    const before = draft({ reservationMethod: "transfer" });
+    const rows = before.body.split("\n").map((ro) => ({ ro, translated: ro.replace(/[a-zăâîșț]+/gi, (word) => `${word}~`), ...(ro.includes("8.024,10") ? { values: ["1.500", "8.024,10", "5,3494", "01.01.2027", IBAN_BLANK] } : {}) }));
+    const translation = { language: "en", promptVersion: 1, labels: {}, body: { ro: before.body, translated: rows.map((row) => row.translated).join("\n"), paragraphs: rows } };
+    const after = refreshReservation({ body: before.body, data: { ...before.data, secondLanguage: "en", translation, translationReview: { verifiedBy: "x" } } },
+      { rate: { day: "2027-01-04", rate: 5.4 }, bank: { iban: "RO49AAAA1B31007593840000", bankName: "Banca Inventată" } });
+    const row = (after.data["translation"] as typeof translation).body.paragraphs.find((item) => item.ro.startsWith("Art. 5"))!;
+    expect(row.ro).toContain("echivalentul a 8.100,00 lei la cursul BNR de 5,4000 lei/EUR din 04.01.2027, prin transfer bancar în contul agenției, IBAN RO49 AAAA 1B31 0075 9384 0000, deschis la Banca Inventată,");
+    expect(row.translated).toContain("8.100,00 lei~ la~ cursul~ BNR~ de~ 5,4000 lei~/EUR~ din~ 04.01.2027");
+    expect(row.translated).toContain("IBAN~ RO49 AAAA 1B31 0075 9384 0000, Banca Inventată,");
+    expect(row.translated).not.toMatch(/8\.024,10|5,3494|_{5}/);
+    expect(row.values).toEqual(["1.500", "8.100,00", "5,4000", "04.01.2027", "RO49 AAAA 1B31 0075 9384 0000", "Banca Inventată"]);
+    expect((after.data["translation"] as typeof translation).body.ro).toBe(after.body);
+    // Verificarea traducerii rămâne: nu s-a schimbat niciun cuvânt, doar valorile.
+    expect(after.data["translationReview"]).toEqual({ verifiedBy: "x" });
+    // Rând tradus corectat de mână: nu se schimbă nimic în nicio coloană.
+    const spoiled = { ...translation, body: { ...translation.body, paragraphs: rows.map((item) => ({ ...item, translated: item.translated.replace("8.024,10", "about eight thousand") })) } };
+    expect(refreshReservation({ body: before.body, data: { ...before.data, translation: spoiled } }, { rate: { day: "2027-01-04", rate: 5.4 } }))
+      .toMatchObject({ changed: false, body: before.body, warnings: [RESERVATION_RATE_EDITED] });
+  });
+});
+
+describe("RZ2A tipul: serie proprie, semnături, date cerute agenției, invizibil până la RZ2B", () => {
+  it("are serie proprie în Setări → Numerotare contracte și numărul scurt în antet", () => {
+    expect(SERIES_CONTRACT_KINDS).toEqual(["commission", "viewing", "exclusive_representation", "reservation"]);
+    expect(contractNumberVariables("reservation")["contract.serie_numar"]).toBe("{{contract.serie_numar}}");
+    expect(shortContractNumber("RZ", 12)).toBe("RZ 12");
+    expect(shortContractNumber("", 12)).toBe("12");
+    expect(templateVariables(RESERVATION_TEMPLATE_BODY)).toContain("contract.serie_numar_scurt");
+  });
+  it("blocul de semnături și eticheta cumpărătorului", () => {
+    expect(RESERVATION_SIGNATURE_TITLES).toEqual({ agent: "Vânzător (prin reprezentant)", client: "Cumpărător (în nume propriu)" });
+    expect(reservationRoleLabel("reservation", "client", "Client")).toBe("Cumpărător");
+    expect(reservationRoleLabel("commission", "client", "Client")).toBe("Client");
+    expect(contractKindLabels["reservation"]).toBe("Contract de rezervare");
+  });
+  it("cere denumirea legală, CUI-ul, registrul, sediul, reprezentantul și funcția lui; e-mailul și telefonul nu", () => {
+    expect(agencyDataGaps({ kind: "reservation", org: {}, templateBody: RESERVATION_TEMPLATE_BODY }))
+      .toEqual(["denumirea legală", "CUI-ul", "numărul de la Registrul Comerțului", "sediul", "reprezentantul legal", "funcția reprezentantului legal"]);
+    expect(agencyDataGaps({ kind: "reservation", templateBody: RESERVATION_TEMPLATE_BODY, org: { legal_name: "X SRL", cui: "1", trade_registry_number: "J1", registered_seat: "Str. X", legal_representative: "A B", legal_representative_title: "administrator" } })).toEqual([]);
+  });
+  it("nu apare în formular, pe telefon sau în lista tipurilor; șablonul din migrare este inactiv și identic cu cel din cod", () => {
+    expect(CONTRACT_KINDS).toEqual(["rent_agreement", "exclusive_representation", "commission", "loan_for_use", "viewing"]);
+    expect(NUMBERED_CONTRACT_KINDS).toEqual(["commission", "viewing", "exclusive_representation"]);
+    expect(newContractKinds().map((item) => item.kind)).not.toContain("reservation");
+    const migration = readFileSync("drizzle/migrations/0495_rz2a_reservation_contract.sql", "utf8");
+    expect(migration).toContain(`SELECT NULL, 'reservation', '${RESERVATION_TEMPLATE_NAME}', $rz2a$${RESERVATION_TEMPLATE_BODY}$rz2a$, false,`);
+    expect(migration).toContain("REVOKE ALL ON FUNCTION public.save_contract_number_series(text, text, integer) FROM PUBLIC, anon, authenticated;");
+    for (const file of ["expo/lib/api-contract.json", "src/lib/mobile-contracts.ts", "src/lib/mobile-contract-new.ts", "src/lib/ai/tools/habi.server.ts", "src/components/app/contracts/NewContractDialog.tsx"]) {
+      expect(readFileSync(file, "utf8")).not.toMatch(/reservation|rezervare/i);
+    }
+  });
+});

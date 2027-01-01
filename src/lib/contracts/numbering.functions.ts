@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { NUMBERED_CONTRACT_KINDS } from "./numbering";
+import { SERIES_CONTRACT_KINDS } from "./numbering";
 
 export const getContractNumberSeries = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -14,7 +14,7 @@ export const getContractNumberSeries = createServerFn({ method: "GET" })
 export const saveContractNumberSeries = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({
-    kind: z.enum(NUMBERED_CONTRACT_KINDS),
+    kind: z.enum(SERIES_CONTRACT_KINDS),
     series: z.string().trim().max(20).refine((s) => !/[\x00-\x1f\x7f]/.test(s), "Seria conține caractere nepermise."),
     nextNumber: z.number().int().min(1).max(2147483646),
   }).parse(input))

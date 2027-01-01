@@ -57,6 +57,8 @@ describe("RZ1 IBAN-ul nu ajunge în afara ecranului de setări", () => {
     "src/lib/agency-bank.test.ts",
     "src/lib/agency-bank-db.test.ts",
     "src/components/app/AgencyBankAccountCard.tsx",
+    // RZ2A: contractul de rezervare citește contul pe server, numai pentru agenția contractului.
+    "src/lib/contracts/reservation.server.ts",
     "src/integrations/supabase/types.ts",
     "drizzle/migrations/0494_rz1_organization_bank_account.sql",
   ]);

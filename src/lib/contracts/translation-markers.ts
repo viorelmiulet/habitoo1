@@ -115,7 +115,7 @@ export function markedExclusiveRepresentation(input: ExclusiveRepresentationValu
 /** Variabilele de șablon fără date personale, care se traduc. */
 const TRANSLATED_VARIABLES = new Set([
   "contract.calitate_client", "contract.tip_tranzactie", "proprietate.tip", "contract.scop_folosinta",
-  "contract.durata_text", "contract.comision", "contract.moment_plata_comision",
+  "contract.durata_text", "contract.comision", "contract.moment_plata_comision", "agentie.functie",
 ]);
 const translatedVariable = (key: string) => TRANSLATED_VARIABLES.has(key) || /\.(act_tip|cetatenie)$/.test(key);
 const nameVariable = (key: string) => /\.(nume|denumire|denumire_legala|reprezentant)$/.test(key);

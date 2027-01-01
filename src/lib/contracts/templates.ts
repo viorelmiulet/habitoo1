@@ -21,6 +21,8 @@ export const contractKindLabels: Record<string, string> = {
   commission: "Contract de comision",
   loan_for_use: "Contract de comodat",
   viewing: "Contract de vizionare",
+  // RZ2A: tipul nu este în `CONTRACT_KINDS` (formular, telefon, filtre) până la RZ2B; aici este doar numele lui.
+  reservation: "Contract de rezervare",
 };
 
 export const CONTRACT_STATUSES = [

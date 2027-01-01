@@ -20,6 +20,8 @@ const FIELD_ORDER = Object.keys(FIELD_LABELS) as Field[];
 const VARIABLE_FIELDS: Record<string, Field> = {
   "agentie.denumire_legala": "legalName", "agentie.cui": "cui", "agentie.registru": "registry", "agentie.adresa": "seat",
   "agentie.reprezentant": "representative",
+  // RZ2A: funcția reprezentantului, tipărită de contractul de rezervare.
+  "agentie.functie": "representativeTitle",
 };
 const EXCLUSIVE_FIELDS: Field[] = ["legalName", "seat", "registry", "cui", "representative", "representativeTitle"];
 const filled = (value: string | null | undefined) => typeof value === "string" && value.trim() !== "";

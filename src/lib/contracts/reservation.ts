@@ -1,0 +1,428 @@
+/**
+ * RZ2A: contractul de rezervare. Modul pur, folosit de server și (din RZ2B) de formular:
+ * alegerile validate, textul fiecărei variante, valorile tipărite, cursul BNR, avertismentele
+ * și reîmprospătarea fragmentelor scrise de aplicație cât contractul este ciornă.
+ * Tipul nu face parte din `CONTRACT_KINDS`: până la RZ2B nu apare în formular sau pe telefon.
+ */
+import { z } from "zod";
+import { formatIban } from "@/lib/iban";
+import { partyInput } from "./create-input";
+import { CONTRACT_LANGUAGE_CODES } from "./languages";
+import { roAmount, roDate } from "./printed";
+import { renderTemplate, type TemplateVars } from "./templates";
+
+export const RESERVATION_KIND = "reservation" as const;
+export const RESERVATION_KIND_LABEL = "Contract de rezervare";
+export const isReservation = (kind: string | null | undefined) => kind === RESERVATION_KIND;
+
+export const RESERVATION_MAX_DAYS = 60;
+/** Plafonul zilnic de încasare în numerar de la o persoană fizică, în lei. */
+export const CASH_LIMIT_RON = 10_000;
+export const FUTURE_HOME_MAX_SHARE = 0.05;
+export const DEFAULT_VAT_RATE = 21;
+export const IBAN_BLANK = "________________________";
+
+export const BNR_RATE_UNAVAILABLE = "Cursul BNR nu este disponibil acum. Încearcă din nou în câteva minute.";
+export const RESERVATION_IBAN_MISSING = "IBAN-ul agenției nu este setat. Completează-l în Setări → Agenție.";
+export const RESERVATION_TOO_LONG = "Rezervarea poate dura cel mult 60 de zile.";
+export const RESERVATION_PARTIES_MISSING = "Contractul de rezervare necesită agentul și cumpărătorul.";
+export const RESERVATION_RATE_EDITED = "Suma în lei și cursul au fost modificate de mână în text, de aceea nu se mai actualizează automat. Verifică-le înainte de semnare.";
+export const RESERVATION_PAYMENT_EDITED = "Contul bancar a fost modificat de mână în text, de aceea nu se mai actualizează automat. Verifică-l înainte de semnare.";
+
+/** Blocul de semnături și eticheta cumpărătorului în ecrane. */
+export const RESERVATION_SIGNATURE_TITLES = { agent: "Vânzător (prin reprezentant)", client: "Cumpărător (în nume propriu)" } as const;
+export const RESERVATION_ROLE_LABELS: Record<string, string> = { client: "Cumpărător" };
+export const reservationRoleLabel = (kind: string, role: string, fallback: string) =>
+  isReservation(kind) ? RESERVATION_ROLE_LABELS[role] ?? fallback : fallback;
+
+/* ------------------------------------------------------------------ */
+/* Alegerile                                                           */
+/* ------------------------------------------------------------------ */
+
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => !Number.isNaN(Date.parse(`${value}T00:00:00Z`)), "Dată invalidă.");
+const short = (max: number) => z.string().trim().max(max).optional();
+const money = z.number().positive().max(1_000_000_000);
+
+export const reservationInput = z.object({
+  stage: z.enum(["future", "finished"]),
+  /** Termenul de finalizare; numai la locuința viitoare. */
+  completionDate: isoDay.optional(),
+  address: z.string().trim().min(3).max(300),
+  apartment: z.string().trim().min(1).max(20),
+  staircase: short(20), floor: short(20), rooms: short(20),
+  landBook: z.enum(["no", "yes"]).default("no"),
+  landBookNumber: short(60), cadastralNumber: short(60), uat: short(120),
+  parking: z.enum(["included", "excluded", "none"]).default("none"),
+  parkingNumber: short(20),
+  landShare: z.enum(["later", "proportional"]),
+  roadShare: z.enum(["later", "set"]),
+  roadShareValue: short(60), roadCadastralNumber: short(60),
+  priceEur: money,
+  vat: z.enum(["included", "excluded", "none"]),
+  vatRate: z.number().positive().max(100).default(DEFAULT_VAT_RATE),
+  payment: z.enum(["own", "credit"]),
+  creditEur: money.optional(),
+  reservationEur: money,
+  reservationMethod: z.enum(["cash", "transfer"]),
+  notary: z.enum(["seller", "both"]).default("seller"),
+  deedDate: isoDay,
+  buyerCommission: z.enum(["none", "brokerage"]).default("none"),
+  locality: z.string().trim().min(2).max(120),
+}).superRefine((value, ctx) => {
+  const need = (ok: unknown, path: string, message: string) => { if (!ok) ctx.addIssue({ code: "custom", path: [path], message }); };
+  need(value.stage !== "future" || value.completionDate, "completionDate", "Completează termenul de finalizare.");
+  if (value.landBook === "yes") {
+    need(value.landBookNumber, "landBookNumber", "Completează numărul cărții funciare.");
+    need(value.cadastralNumber, "cadastralNumber", "Completează numărul cadastral.");
+    need(value.uat, "uat", "Completează UAT-ul.");
+  }
+  if (value.roadShare === "set") {
+    need(value.roadShareValue, "roadShareValue", "Completează cota din drumul de acces.");
+    need(value.roadCadastralNumber, "roadCadastralNumber", "Completează numărul cadastral al drumului de acces.");
+  }
+  need(value.reservationEur <= value.priceEur, "reservationEur", "Suma de rezervare nu poate depăși prețul.");
+});
+export type ReservationInput = z.infer<typeof reservationInput>;
+
+const uuid = z.string().uuid();
+/** Cererea de creare: părțile ca la celelalte tipuri (agentul și cumpărătorul), plus alegerile rezervării. */
+export const createReservationInput = z.object({
+  templateId: uuid,
+  propertyId: uuid.optional(),
+  contactId: uuid.optional(),
+  leadId: uuid.optional(),
+  parties: z.array(partyInput).min(2).max(3),
+  secondLanguage: z.enum(CONTRACT_LANGUAGE_CODES).optional(),
+  requestId: uuid.optional(),
+  reservation: reservationInput,
+});
+export type CreateReservationInput = z.infer<typeof createReservationInput>;
+
+
+/* ------------------------------------------------------------------ */
+/* Date, sume, curs                                                    */
+/* ------------------------------------------------------------------ */
+
+/** „2027-01-16”, ziua de pe ora României. */
+export function roIsoDay(date: Date = new Date()): string {
+  const [day = "", month = "", year = ""] = roDate(date).split(".");
+  return `${year}-${month}-${day}`;
+}
+/** „2027-01-16” → „16.01.2027”. */
+export const printedDay = (iso: string) => { const [year = "", month = "", day = ""] = iso.split("-"); return `${day}.${month}.${year}`; };
+const printedToIso = (printed: string) => { const [day = "", month = "", year = ""] = printed.split("."); return `${year}-${month}-${day}`; };
+const dayNumber = (iso: string) => Math.round(Date.parse(`${iso}T00:00:00Z`) / 86_400_000);
+
+/** Data actului autentic: nu în trecut și cel mult la 60 de zile de la data contractului. `null` = în regulă. */
+export function reservationDateRefusal(input: { deedDate: string; contractDay: string; today: string }): string | null {
+  const deed = dayNumber(input.deedDate);
+  if (Number.isNaN(deed)) return RESERVATION_TOO_LONG;
+  return deed < dayNumber(input.today) || deed - dayNumber(input.contractDay) > RESERVATION_MAX_DAYS ? RESERVATION_TOO_LONG : null;
+}
+
+export type BnrRate = { day: string; rate: number };
+/** Ultimul curs BNR cel mult din ziua dată. Rândurile cu altă sursă (BCE) nu se folosesc niciodată aici. */
+export function pickBnrRate(rows: readonly { day: string; eur_ron: number | string; source: string }[], today: string): BnrRate | null {
+  const found = rows.filter((row) => row.source === "BNR" && row.day <= today && Number(row.eur_ron) > 0).sort((a, b) => (a.day < b.day ? 1 : -1))[0];
+  return found ? { day: found.day, rate: Number(found.eur_ron) } : null;
+}
+
+/** Echivalentul în lei, rotunjit la ban: 1.500 EUR la 5,3494 = 8.024,10 lei. */
+export const ronFor = (eur: number, rate: number) => Math.round(Math.round(eur * 100) * Math.round(rate * 10_000) / 10_000) / 100;
+/** Leii se tipăresc mereu cu doi bani: „8.024,10”. */
+export function printedRon(value: number): string {
+  const [whole = "0", cents = "00"] = value.toFixed(2).split(".");
+  return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${cents}`;
+}
+export const printedRate = (rate: number) => rate.toFixed(4).replace(".", ",");
+const printedNumber = (value: number) => String(value).replace(".", ",");
+const netPrice = (input: Pick<ReservationInput, "priceEur" | "vat" | "vatRate">) =>
+  input.vat === "included" ? input.priceEur / (1 + input.vatRate / 100) : input.priceEur;
+
+/**
+ * Avertismentele care nu blochează și nu apar în document. `ron` lipsește cât nu există curs;
+ * atunci avertismentul de numerar nu se poate calcula.
+ */
+export function reservationWarnings(input: Pick<ReservationInput, "stage" | "priceEur" | "vat" | "vatRate" | "reservationEur" | "reservationMethod">, ron: number | null): string[] {
+  const out: string[] = [];
+  const max = Math.round(netPrice(input) * FUTURE_HOME_MAX_SHARE * 100) / 100;
+  if (input.stage === "future" && input.reservationEur > max) {
+    out.push(`Suma depășește 5% din prețul fără TVA (maximum ${roAmount(max)} EUR). La locuințele în construcție, rezervarea ar fi nulă.`);
+  }
+  if (input.reservationMethod === "cash" && ron !== null && ron > CASH_LIMIT_RON) {
+    out.push(`Suma trece de plafon. O firmă poate încasa cel mult ${roAmount(CASH_LIMIT_RON)} lei pe zi în numerar de la o persoană fizică.`);
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Textul: opțiuni și valori                                           */
+/* ------------------------------------------------------------------ */
+
+/** Ce este tipărit acum în fragmentele scrise de aplicație. */
+export type ReservationPrinted = { ron: number; rate: number; rateDay: string; iban: string | null; bankName: string | null };
+export type ReservationBank = { iban: string | null; bankName: string | null };
+
+const RATE_FRAGMENT = "echivalentul a {{rezervare.lei}} lei la cursul BNR de {{rezervare.curs}} lei/EUR din {{rezervare.data_curs}}";
+const CASH_FRAGMENT = "în numerar, în limita plafonului legal";
+const TRANSFER_FRAGMENT = "prin transfer bancar în contul agenției, IBAN {{rezervare.iban}}";
+const BANK_FRAGMENT = ", deschis la {{rezervare.banca}}";
+const filled = (value: string | null | undefined): value is string => typeof value === "string" && value.trim() !== "";
+
+function printedVars(printed: ReservationPrinted): TemplateVars {
+  return {
+    "rezervare.lei": printedRon(printed.ron), "rezervare.curs": printedRate(printed.rate), "rezervare.data_curs": printedDay(printed.rateDay),
+    "rezervare.iban": filled(printed.iban) ? formatIban(printed.iban) : IBAN_BLANK, "rezervare.banca": printed.bankName,
+  };
+}
+const paymentTemplate = (method: ReservationInput["reservationMethod"], hasBank: boolean) =>
+  method === "cash" ? CASH_FRAGMENT : `${TRANSFER_FRAGMENT}${hasBank ? BANK_FRAGMENT : ""}`;
+
+/** „echivalentul a 8.024,10 lei la cursul BNR de 5,3494 lei/EUR din 01.01.2027” */
+export const rateFragment = (printed: ReservationPrinted) => renderTemplate(RATE_FRAGMENT, printedVars(printed));
+/** „în numerar, în limita plafonului legal” sau „prin transfer bancar în contul agenției, IBAN …, deschis la …”. */
+export const paymentFragment = (method: ReservationInput["reservationMethod"], printed: ReservationPrinted) =>
+  renderTemplate(paymentTemplate(method, filled(printed.bankName)), printedVars(printed));
+
+export type ReservationPeople = {
+  agencyEmail: boolean; agencyPhone: boolean; buyerEmail: boolean; buyerPhone: boolean;
+  /** A doua persoană a cumpărătorului, dacă există. */
+  buyer2: { email: boolean; phone: boolean } | null;
+};
+
+const contact = (prefix: string, email: boolean, phone: boolean) => `${email ? `, e-mail {{${prefix}.email}}` : ""}${phone ? `, telefon {{${prefix}.telefon}}` : ""}`;
+
+/** Textul fiecărei opțiuni, cu valorile ei ca variabile; `""` = nimic de tipărit (rândul gol dispare). */
+function optionFragments(input: ReservationInput, people: ReservationPeople, hasBank: boolean): Record<string, string> {
+  const credit = input.payment === "credit";
+  const parkingNumber = filled(input.parkingNumber) ? " nr. {{rezervare.parcare_nr}}" : "";
+  return {
+    "rezervare.agentie_contact": contact("agentie", people.agencyEmail, people.agencyPhone),
+    "rezervare.cumparator_contact": contact("client", people.buyerEmail, people.buyerPhone),
+    "rezervare.cumparator2_contact": people.buyer2 ? contact("client2", people.buyer2.email, people.buyer2.phone) : "",
+    "rezervare.agentie_contact_gdpr": people.agencyEmail && people.agencyPhone ? "e-mail {{agentie.email}} sau telefon {{agentie.telefon}}"
+      : people.agencyEmail ? "e-mail {{agentie.email}}" : people.agencyPhone ? "telefon {{agentie.telefon}}" : "{{agentie.email}}",
+    "rezervare.rand_apartament": `apartament nr. {{rezervare.apartament}}${filled(input.staircase) ? ", scara {{rezervare.scara}}" : ""}${filled(input.floor) ? ", etaj {{rezervare.etaj}}" : ""}${filled(input.rooms) ? ", compus din {{rezervare.camere}} camere" : ""};`,
+    "rezervare.rand_carte_funciara": input.landBook === "yes" ? "carte funciară nr. {{rezervare.cf}}, nr. cadastral {{rezervare.cadastral}}, UAT {{rezervare.uat}};" : "",
+    "rezervare.rand_parcare": input.parking === "included" ? `loc de parcare/boxă${parkingNumber}, inclus în preț;`
+      : input.parking === "excluded" ? `loc de parcare/boxă${parkingNumber}, neinclus în preț;` : "",
+    "rezervare.rand_stadiu": input.stage === "future" ? "locuință viitoare (în construcție), cu termen de finalizare {{rezervare.termen_finalizare}}." : "locuință finalizată și recepționată.",
+    "rezervare.cota_teren": input.landShare === "later" ? "ce urmează a fi stabilită la finalizarea lucrărilor cadastrale"
+      : "calculată proporțional cu suprafața utilă a apartamentului raportată la suprafața utilă totală a unităților din imobil",
+    "rezervare.cota_drum": input.roadShare === "later" ? "ce urmează a fi stabilită la finalizarea lucrărilor cadastrale"
+      : "de {{rezervare.cota_drum_valoare}}, aferentă numărului cadastral {{rezervare.cadastral_drum}}",
+    "rezervare.tva": input.vat === "included" ? ", TVA {{rezervare.tva_cota}}% inclus în preț"
+      : input.vat === "excluded" ? " fără TVA, la care se adaugă TVA {{rezervare.tva_cota}}%, prețul total cu TVA fiind de {{rezervare.pret_total}} EURO"
+        : ", tranzacție pentru care nu se aplică TVA",
+    "rezervare.sursa_plata": !credit ? "surse proprii" : input.creditEur ? "credit bancar în valoare de {{rezervare.credit}} EURO" : "credit bancar",
+    "rezervare.echivalent_lei": RATE_FRAGMENT,
+    "rezervare.plata_suma": paymentTemplate(input.reservationMethod, hasBank),
+    "rezervare.notariat": input.notary === "seller" ? "de către vânzător" : "de ambele părți, de comun acord",
+    "rezervare.act_autentic": input.stage === "future"
+      ? "antecontractul (promisiunea bilaterală) de vânzare-cumpărare, după deschiderea cărții funciare individuale a apartamentului și notarea autorizației de construire"
+      : "contractul de vânzare-cumpărare",
+    "rezervare.clauza_credit": credit
+      ? "d) În cazul în care nu poate fi obținută finanțarea necesară achitării integrale a prețului, iar cumpărătorul dovedește acest lucru printr-un refuz scris al băncii, comunicat vânzătorului până la data expirării contractului de rezervare, prevăzută la art. 12, prezentul înscris rămâne fără efect, iar vânzătorul va fi îndreptățit să înstrăineze imobilul către orice terță persoană, fiind totodată obligat la restituirea integrală către cumpărător/cumpărătoare a sumei de rezervare, în cel mult 30 de zile;"
+      : "",
+    "rezervare.litera_finala": credit ? "e" : "d",
+    "rezervare.comision_cumparator": input.buyerCommission === "none" ? "Cumpărătorul nu datorează comision intermediarului."
+      : "Comisionul datorat de cumpărător este cel prevăzut în contractul de intermediere încheiat separat.",
+  };
+}
+/** Variabilele de tip opțiune, pentru editorul de șabloane (RZ2B). */
+export const RESERVATION_OPTION_VARIABLES = [
+  "rezervare.agentie_contact", "rezervare.cumparator_contact", "rezervare.agentie_contact_gdpr", "rezervare.rand_apartament", "rezervare.rand_carte_funciara",
+  "rezervare.rand_parcare", "rezervare.rand_stadiu", "rezervare.cota_teren", "rezervare.cota_drum", "rezervare.tva", "rezervare.sursa_plata", "rezervare.echivalent_lei",
+  "rezervare.plata_suma", "rezervare.notariat", "rezervare.act_autentic", "rezervare.clauza_credit", "rezervare.litera_finala", "rezervare.comision_cumparator",
+] as const;
+
+const OPTION = /\{\{\s*(rezervare\.[a-z0-9_]+)\s*\}\}/gi;
+const QUALITY = /,\s+[iî]n calitate de\s/i;
+const LIST_MARK = /^\s*(?:[-–•]\s*)?(?:[a-z]\)\s*)?$/i;
+
+/**
+ * Șablonul (al Habitoo sau copia agenției) cu opțiunile înlocuite de varianta aleasă. Rămâne un șablon obișnuit,
+ * cu valorile ca variabile, deci trece prin aceeași randare și aceeași traducere ca celelalte tipuri.
+ * Rândul care conținea o opțiune și a rămas gol dispare; a doua persoană a cumpărătorului intră pe rândul primei,
+ * cu aceleași date, fără nicio clauză adăugată.
+ */
+export function expandReservationTemplate(body: string, input: ReservationInput, people: ReservationPeople, hasBank: boolean): string {
+  const fragments = optionFragments(input, people, hasBank);
+  const lines = body.replace(/\r\n/g, "\n").split("\n");
+  if (people.buyer2) {
+    const index = lines.findIndex((line) => /\{\{\s*client\.nume\s*\}\}/i.test(line));
+    if (index >= 0) {
+      const line = lines[index]!;
+      const cut = line.search(QUALITY);
+      const head = cut >= 0 ? line.slice(0, cut) : line.replace(/[,;.\s]+$/, "");
+      const second = head.replace(/^\s*[a-z]\)\s+/i, "").replace(/\{\{\s*client\./gi, "{{client2.").replace(/\{\{\s*rezervare\.cumparator_contact\s*\}\}/gi, "{{rezervare.cumparator2_contact}}");
+      lines[index] = `${head}, și ${second}${line.slice(head.length)}`;
+    }
+  }
+  const out: string[] = [];
+  for (const line of lines) {
+    let touched = false;
+    const next = line.replace(OPTION, (all, name: string) => {
+      const fragment = fragments[name.toLowerCase()];
+      if (fragment === undefined) return all;
+      touched = true;
+      return fragment;
+    });
+    if (touched && LIST_MARK.test(next)) continue;
+    out.push(next);
+  }
+  return out.join("\n");
+}
+
+/** Valorile contractului de rezervare, adăugate peste variabilele comune ale șabloanelor. */
+export function reservationVars(input: ReservationInput, printed: ReservationPrinted, agency: { representativeTitle?: string | null | undefined }): TemplateVars {
+  return {
+    "contract.serie_numar_scurt": "{{contract.serie_numar_scurt}}",
+    "agentie.functie": agency.representativeTitle,
+    "rezervare.adresa": input.address, "rezervare.apartament": input.apartment, "rezervare.scara": input.staircase, "rezervare.etaj": input.floor,
+    "rezervare.camere": input.rooms, "rezervare.cf": input.landBookNumber, "rezervare.cadastral": input.cadastralNumber, "rezervare.uat": input.uat,
+    "rezervare.parcare_nr": input.parkingNumber,
+    "rezervare.termen_finalizare": input.completionDate ? printedDay(input.completionDate) : undefined,
+    "rezervare.cota_drum_valoare": input.roadShareValue, "rezervare.cadastral_drum": input.roadCadastralNumber,
+    "rezervare.pret": roAmount(input.priceEur), "rezervare.tva_cota": printedNumber(input.vatRate),
+    "rezervare.pret_total": roAmount(Math.round(input.priceEur * (1 + input.vatRate / 100) * 100) / 100),
+    "rezervare.credit": input.creditEur ? roAmount(input.creditEur) : undefined,
+    "rezervare.suma": roAmount(input.reservationEur),
+    "rezervare.data_act": printedDay(input.deedDate), "rezervare.localitate": input.locality,
+    ...printedVars(printed),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Ce se păstrează pe contract și reîmprospătarea ciornei              */
+/* ------------------------------------------------------------------ */
+
+export type ReservationSnapshot = {
+  input: ReservationInput;
+  printed: ReservationPrinted;
+  /** Ziua contractului (ora României), de la care se numără cele 60 de zile. */
+  contractDay: string;
+  /** Titlurile din blocul de semnături în a doua limbă, la contractele bilingve. */
+  signatureTitles?: { agent: string; client: string } | null;
+  /** Ultima recalculare, făcută la „Trimite la semnat”. */
+  lockedAt?: string | null;
+};
+
+const record = (value: unknown): Record<string, unknown> => (value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {});
+
+/** Datele rezervării de pe contract; `null` dacă lipsesc sau nu mai au forma așteptată. */
+export function readReservation(data: unknown): ReservationSnapshot | null {
+  const raw = record(record(data)["reservation"]);
+  const input = reservationInput.safeParse(raw["input"]);
+  const printed = record(raw["printed"]);
+  if (!input.success || typeof printed["ron"] !== "number" || typeof printed["rate"] !== "number" || typeof printed["rateDay"] !== "string") return null;
+  const titles = record(raw["signatureTitles"]);
+  return {
+    input: input.data,
+    printed: {
+      ron: printed["ron"], rate: printed["rate"], rateDay: printed["rateDay"],
+      iban: typeof printed["iban"] === "string" ? printed["iban"] : null, bankName: typeof printed["bankName"] === "string" ? printed["bankName"] : null,
+    },
+    contractDay: typeof raw["contractDay"] === "string" ? raw["contractDay"] : printedToIso(String(record(data)["signingDate"] ?? "")),
+    signatureTitles: typeof titles["agent"] === "string" && typeof titles["client"] === "string" ? { agent: titles["agent"], client: titles["client"] } : null,
+    lockedAt: typeof raw["lockedAt"] === "string" ? raw["lockedAt"] : null,
+  };
+}
+
+type Paragraph = { ro: string; translated: string; values?: string[] };
+const replaceAll = (text: string, from: string, to: string) => text.split(from).join(to);
+
+/** Înlocuiește valorile în rândul tradus; `null` dacă o valoare veche nu mai este acolo (rând corectat de mână). */
+function swapValues(text: string, pairs: readonly (readonly [string, string])[]): string | null {
+  let out = text;
+  for (const [from, to] of pairs) {
+    if (from === to) continue;
+    if (!out.includes(from)) return null;
+    out = replaceAll(out, from, to);
+  }
+  return out;
+}
+
+export type ReservationRefresh = { body: string; data: Record<string, unknown>; changed: boolean; warnings: string[] };
+
+/**
+ * Reîmprospătează fragmentele scrise de aplicație (leii, cursul și data lui; contul bancar) într-o ciornă.
+ * Se înlocuiește numai fragmentul exact tipărit înainte: dacă agentul l-a schimbat de mână, textul lui rămâne și
+ * se întoarce un avertisment. La contractele bilingve valorile se înlocuiesc în ambele coloane, fără traducere nouă.
+ * `rate`/`bank` `undefined` = nu s-au putut citi acum; partea lor rămâne cum este.
+ */
+export function refreshReservation(
+  contract: { body: string; data: unknown },
+  fresh: { rate?: BnrRate | null | undefined; bank?: ReservationBank | null | undefined },
+): ReservationRefresh {
+  const data = record(contract.data);
+  const saved = readReservation(data);
+  if (!saved) return { body: contract.body, data, changed: false, warnings: [] };
+  const { input } = saved;
+  let printed = saved.printed;
+  let body = contract.body;
+  const warnings: string[] = [];
+  const translation = record(data["translation"]);
+  const translatedBody = record(translation["body"]);
+  let rows = Array.isArray(translatedBody["paragraphs"]) ? translatedBody["paragraphs"] as Paragraph[] : null;
+
+  const apply = (from: string, to: string, next: ReservationPrinted, pairs: readonly (readonly [string, string])[], insert: { after: string; text: string } | null, warning: string) => {
+    if (from === to) { printed = next; return; }
+    if (!body.includes(from)) { warnings.push(warning); return; }
+    if (rows) {
+      const updated: Paragraph[] = [];
+      for (const row of rows) {
+        if (!row.ro.includes(from)) { updated.push(row); continue; }
+        let translated = swapValues(row.translated, pairs);
+        if (translated !== null && insert) translated = translated.includes(insert.after) ? translated.replace(insert.after, `${insert.after}${insert.text}`) : null;
+        if (translated === null) { warnings.push(warning); return; }
+        const swap = new Map(pairs);
+        const values = row.values?.map((value) => swap.get(value) ?? value);
+        updated.push({ ...row, ro: replaceAll(row.ro, from, to), translated, ...(values ? { values: insert ? [...values, insert.text.replace(/^, /, "")] : values } : {}) });
+      }
+      rows = updated;
+    }
+    body = replaceAll(body, from, to);
+    printed = next;
+  };
+
+  if (fresh.rate) {
+    const next: ReservationPrinted = { ...printed, ron: ronFor(input.reservationEur, fresh.rate.rate), rate: fresh.rate.rate, rateDay: fresh.rate.day };
+    apply(rateFragment(printed), rateFragment(next), next, [
+      [printedRon(printed.ron), printedRon(next.ron)], [printedRate(printed.rate), printedRate(next.rate)], [printedDay(printed.rateDay), printedDay(next.rateDay)],
+    ], null, RESERVATION_RATE_EDITED);
+  }
+  if (fresh.bank !== undefined && input.reservationMethod === "transfer") {
+    const bank = fresh.bank ?? { iban: null, bankName: null };
+    const next: ReservationPrinted = { ...printed, iban: filled(bank.iban) ? bank.iban : null, bankName: filled(bank.bankName) ? bank.bankName.trim() : null };
+    const vars = (value: ReservationPrinted) => String(printedVars(value)["rezervare.iban"]);
+    const hadBank = filled(printed.bankName), hasBank = filled(next.bankName);
+    const pairs: (readonly [string, string])[] = [[vars(printed), vars(next)]];
+    if (hadBank && hasBank) pairs.push([printed.bankName!, next.bankName!]);
+    // Banca apărută după crearea unui contract bilingv: în a doua coloană intră numele ei, după IBAN, fără cuvinte de tradus.
+    const insert = !hadBank && hasBank ? { after: vars(next), text: `, ${next.bankName}` } : null;
+    // Banca ștearsă după creare nu se poate scoate din rândul tradus fără traducere: rămâne textul, cu avertisment.
+    if (rows && hadBank && !hasBank && paymentFragment("transfer", printed) !== paymentFragment("transfer", next)) warnings.push(RESERVATION_PAYMENT_EDITED);
+    else apply(paymentFragment("transfer", printed), paymentFragment("transfer", next), next, pairs, insert, RESERVATION_PAYMENT_EDITED);
+  }
+
+  const changed = body !== contract.body || JSON.stringify(printed) !== JSON.stringify(saved.printed);
+  if (!changed) return { body, data, changed, warnings };
+  const nextData: Record<string, unknown> = { ...data, reservation: { ...record(data["reservation"]), printed } };
+  if (rows && body !== contract.body) {
+    nextData["translation"] = {
+      ...translation,
+      body: { ...translatedBody, ro: rows.map((row) => row.ro).join("\n"), translated: rows.map((row) => row.translated).join("\n"), paragraphs: rows },
+    };
+  }
+  return { body, data: nextData, changed, warnings };
+}
+
+/** Ce oprește trimiterea la semnat a unei ciorne de rezervare; `null` = poate pleca. */
+export function reservationSendRefusal(input: { snapshot: ReservationSnapshot; today: string; rate: BnrRate | null; bank: ReservationBank | null }): string | null {
+  const date = reservationDateRefusal({ deedDate: input.snapshot.input.deedDate, contractDay: input.snapshot.contractDay, today: input.today });
+  if (date) return date;
+  if (!input.rate) return BNR_RATE_UNAVAILABLE;
+  if (input.snapshot.input.reservationMethod === "transfer" && !filled(input.bank?.iban)) return RESERVATION_IBAN_MISSING;
+  return null;
+}
