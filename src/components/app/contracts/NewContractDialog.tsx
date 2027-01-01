@@ -35,7 +35,7 @@ import {
   getReservationFormContext,
   listTemplates,
 } from "@/lib/contracts.functions";
-import { RESERVATION_KIND, RESERVATION_KIND_LABEL, RESERVATION_ROLE_LABELS, RESERVATION_SECOND_BUYER, roIsoDay } from "@/lib/contracts/reservation";
+import { RESERVATION_DOC_TYPES, RESERVATION_KIND, RESERVATION_KIND_LABEL, RESERVATION_ROLE_LABELS, RESERVATION_SECOND_BUYER, reservationBuyerDocType, roIsoDay, type ReservationDocType } from "@/lib/contracts/reservation";
 import {
   checkReservationForm, emptyReservationForm, fillReservationFromProperty, reservationDeedDateProblem, reservationPreviewText,
   type ReservationField, type ReservationFill, type ReservationForm,
@@ -51,7 +51,7 @@ import {
   type IdFormKey,
   type PartyIdState,
 } from "@/lib/contracts/id/form-state";
-import type { ScanResult } from "@/lib/contracts/id/scan";
+import { SCAN_DOC_TYPE_LABELS, type ScanResult } from "@/lib/contracts/id/scan";
 import { IdScanPanel } from "./IdScanPanel";
 import { useCurrentUser } from "@/hooks/use-session";
 import { InventoryEditor } from "./InventoryEditor";
@@ -152,6 +152,8 @@ export function NewContractDialog({
   const [reservationTab, setReservationTab] = useState<"form" | "contract">("form");
   const reservationFill = useRef<ReservationFill>({});
   const [masked, setMasked] = useState<Partial<Record<PartyTarget, MaskedIdentity>>>({});
+  /** RZ2C: tipul actului ales de agent la cumpărător; câștigă în fața scanării și a fișei clientului. */
+  const [buyerDocChoice, setBuyerDocChoice] = useState<Partial<Record<"client" | "client2", ReservationDocType>>>({});
   const [c5Form, setC5Form] = useState<C5Form>(() => defaultC5Form(displayLocality(currentUser?.organization?.city)));
   const [c5Parties, setC5Parties] = useState<Record<C5Target, PartyForm>>({
     client: emptyParty("client"),
@@ -418,9 +420,16 @@ export function NewContractDialog({
     citizenship: party.citizenship.trim() || undefined,
   });
   /** Cumpărătorul (și a doua persoană) așa cum pleacă la creare. */
+  const buyerDocType = (target: "client" | "client2") =>
+    reservationBuyerDocType(buyerDocChoice[target], partyFor(target).docType, masked[target]?.docType);
+  /** Câmpul „Tip act” al cumpărătorului, numai la rezervare. */
+  const buyerDocField = (target: "client" | "client2") => isReservation
+    ? { value: buyerDocType(target), onChange: (value: ReservationDocType) => setBuyerDocChoice((current) => ({ ...current, [target]: value })) }
+    : undefined;
+  /** Cumpărătorul (și a doua persoană) așa cum pleacă la creare; fără alegere și fără scanare, tipul actului îl hotărăște serverul. */
   const reservationBuyers = () => [
-    { ...partyPayload(c5Parties.client), ...identityMeta("client") },
-    ...(second.client ? [{ ...partyPayload(second.client), ...identityMeta("client2") }] : []),
+    { ...partyPayload(c5Parties.client), docType: buyerDocChoice.client ?? c5Parties.client.docType, ...identityMeta("client") },
+    ...(second.client ? [{ ...partyPayload(second.client), docType: buyerDocChoice.client2 ?? second.client.docType, ...identityMeta("client2") }] : []),
   ];
   const reservationToday = reservationContext.data?.today ?? roIsoDay();
   /** Alegerile validate sau mesajul fiecărui câmp care lipsește, cu tot cu cumpărător. */
@@ -451,7 +460,7 @@ export function NewContractDialog({
     const template = kindTemplates.find((item) => item.id === activeTemplate);
     if (!template) return "";
     const shown = (party: PartyForm, target: PartyTarget) => partyPayload({
-      ...party, docType: party.docType ?? masked[target]?.docType, cnp: party.cnp || masked[target]?.cnp || "", idSeries: party.idSeries || masked[target]?.idSeries || "", idNumber: party.idNumber || masked[target]?.idNumber || "",
+      ...party, docType: target === "client" || target === "client2" ? buyerDocType(target) : party.docType ?? masked[target]?.docType, cnp: party.cnp || masked[target]?.cnp || "", idSeries: party.idSeries || masked[target]?.idSeries || "", idNumber: party.idNumber || masked[target]?.idNumber || "",
     });
     const context = reservationContext.data;
     return reservationPreviewText({
@@ -715,6 +724,7 @@ export function NewContractDialog({
     setIdStates((current) => ({ ...current, [target]: emptyPartyIdState }));
     setSaveIdentity((current) => ({ ...current, [target]: false }));
     setMasked((current) => ({ ...current, [target]: undefined }));
+    if (target === "client2") setBuyerDocChoice((current) => ({ ...current, client2: undefined }));
   };
   /** Sub fiecare parte: butonul de adăugare sau a doua persoană, cu aceleași câmpuri ca prima. */
   const secondPerson = (base: BaseTarget) => {
@@ -765,6 +775,7 @@ export function NewContractDialog({
           onConfirm={() => patchIdState(target, confirmPendingFields)}
           saveIdentity={saveIdentity[target]}
           onSaveIdentity={(v) => setSaveIdentity((c) => ({ ...c, [target]: v }))}
+          docType={target === "client2" ? buyerDocField("client2") : undefined}
         />
         <Button type="button" variant="ghost" size="sm" className="min-h-10 w-full sm:w-auto" onClick={() => dropSecond(base)}>
           <UserMinus className="size-4" /> Renunță la a doua persoană
@@ -1076,6 +1087,7 @@ export function NewContractDialog({
                   onConfirm={() => patchIdState("client", confirmPendingFields)}
                   saveIdentity={saveIdentity.client}
                   onSaveIdentity={(v) => setSaveIdentity((c) => ({ ...c, client: v }))}
+                  docType={buyerDocField("client")}
                 />
                 {secondPerson("client")}
               </>
@@ -1303,6 +1315,7 @@ function PartySection({
   onConfirm,
   saveIdentity,
   onSaveIdentity,
+  docType,
 }: {
   title: string;
   party: PartyForm;
@@ -1314,6 +1327,8 @@ function PartySection({
   onConfirm: () => void;
   saveIdentity: boolean;
   onSaveIdentity: (value: boolean) => void;
+  /** RZ2C: „Tip act”, numai unde formularul îl cere (cumpărătorul din contractul de rezervare). */
+  docType?: { value: ReservationDocType; onChange: (value: ReservationDocType) => void } | undefined;
 }) {
   const set = (key: keyof PartyForm, value: string) => onChange({ ...party, [key]: value });
   const badge = (key: IdFormKey) =>
@@ -1349,6 +1364,17 @@ function PartySection({
           badge={badge("cnp")} warning={warningFor("cnp")} />
         <Field label="Cetățenie" value={party.citizenship} onChange={(value) => set("citizenship", value)}
           badge={badge("citizenship")} warning={warningFor("citizenship")} />
+        {docType ? (
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor={`party-${target}-act`}>Tip act</Label>
+            <Select value={docType.value} onValueChange={(value) => docType.onChange(value as ReservationDocType)}>
+              <SelectTrigger id={`party-${target}-act`} className="min-h-11"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {RESERVATION_DOC_TYPES.map((type) => <SelectItem key={type} value={type}>{SCAN_DOC_TYPE_LABELS[type]}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
         <Field label="Serie act" value={party.idSeries} onChange={(value) => set("idSeries", value)}
           badge={badge("idSeries")} warning={warningFor("idSeries")} />
         <Field label="Număr act" value={party.idNumber} onChange={(value) => set("idNumber", value)}

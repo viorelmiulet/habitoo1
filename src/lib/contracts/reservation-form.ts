@@ -6,7 +6,7 @@
 import { commaDiacriticsDeep, printedCommission } from "./printed";
 import {
   DEFAULT_VAT_RATE, RESERVATION_KIND, RESERVATION_MAX_DAYS, expandReservationTemplate, printedDay, printedRate, printedRon, reservationDateRefusal,
-  reservationInput, reservationPeople, reservationVars, reservationWarnings, ronFor,
+  reservationInput, reservationPeople, reservationVars, reservationWarnings, ronFor, withReservationDocTypes,
   type BnrRate, type ReservationBank, type ReservationInput, type ReservationPrinted,
 } from "./reservation";
 import { contractTemplateVars } from "./template-vars";
@@ -257,7 +257,7 @@ function unchosen(form: ReservationForm): string[] {
  * nealese apar ca linie; numărul contractului, pus de baza de date la creare, la fel.
  */
 export function reservationPreviewText(input: ReservationPreviewInput): string {
-  const clean = commaDiacriticsDeep({ form: input.form, parties: input.parties, org: input.org, profile: input.profile, property: input.property ?? null });
+  const clean = commaDiacriticsDeep({ form: input.form, parties: withReservationDocTypes(input.parties), org: input.org, profile: input.profile, property: input.property ?? null });
   const draft = candidate(clean.form);
   const eur = draft.reservationEur;
   const transfer = draft.reservationMethod === "transfer";

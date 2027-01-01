@@ -4,6 +4,9 @@ import { describe, expect, it } from "vitest";
 import { ContractSummary } from "@/lib/api-schemas/mobile";
 import { mobileContractChoices, mobileContractFilters, toMobileContractSummary } from "@/lib/mobile-contracts";
 import { renderContractBody } from "./bilingual-create";
+import { documentLabels } from "./c3-fields";
+import { partyInput } from "./create-input";
+import { RESERVATION_DEFAULT_DOC_TYPE, RESERVATION_DOC_TYPES, reservationBuyerDocType, withReservationDocTypes } from "./reservation";
 import { newContractKinds } from "./new-contract";
 import {
   RESERVATION_OPTION_VARIABLES, RESERVATION_TEMPLATE_VARIABLES, expandReservationTemplate, reservationInput, reservationPeople, reservationVars,
@@ -264,5 +267,48 @@ describe("RZ2B editorul de șabloane și aplicația de telefon", () => {
     } as never);
     expect(summary).toMatchObject({ kind: "reservation", kindLabel: "Contract de rezervare", statusLabel: "Ciornă" });
     expect(ContractSummary.safeParse(summary).success).toBe(true);
+  });
+});
+
+describe("RZ2C tipul actului la cumpărător", () => {
+  const LINE = (text: string) => text.split("\n").find((line) => line.startsWith("b) "))!;
+  const manual = (docType?: string) => ({ ...BUYER, ...(docType ? { docType } : { docType: undefined as unknown as string }) });
+
+  it("variantele sunt exact cele acceptate de server, iar implicit este cartea de identitate", () => {
+    expect([...RESERVATION_DOC_TYPES]).toEqual(partyInput.shape.docType.unwrap().options);
+    expect(Object.keys(documentLabels)).toEqual([...RESERVATION_DOC_TYPES]);
+    expect(RESERVATION_DEFAULT_DOC_TYPE).toBe("ci");
+  });
+
+  it("alegerea agentului câștigă; apoi actul scanat, apoi cel de pe fișa clientului, apoi cartea de identitate", () => {
+    expect(reservationBuyerDocType(undefined, undefined, undefined)).toBe("ci");
+    expect(reservationBuyerDocType(undefined, undefined, "pasaport")).toBe("pasaport");
+    expect(reservationBuyerDocType(undefined, "cei", "pasaport")).toBe("cei");
+    expect(reservationBuyerDocType("permis_sedere", "cei", "pasaport")).toBe("permis_sedere");
+    expect(reservationBuyerDocType("necunoscut", null, "")).toBe("ci");
+  });
+
+  it("fără tip de act, cumpărătorul primește cartea de identitate; agentul și un tip existent rămân neatinși", () => {
+    const agent = { role: "agent", fullName: "Andrei Agent" };
+    const second = { role: "client", fullName: "Ion Fictiv", docType: "pasaport" };
+    const out = withReservationDocTypes([agent, { role: "client", fullName: "Ana Exemplu" }, second, { role: "client", fullName: "Dan Imaginar", docType: null }]);
+    expect(out[0]).toBe(agent);
+    expect(out[2]).toBe(second);
+    expect(out.map((party) => (party as { docType?: string | null }).docType)).toEqual([undefined, "ci", "pasaport", "ci"]);
+  });
+
+  it("previzualizarea tipărește tipul ales cu denumirile existente, la ambii cumpărători; fără tip, „CI”, niciodată linie", () => {
+    expect(LINE(preview(form(), { parties: [manual()] }))).toContain("identificat(ă) cu CI seria ZA nr. 900001,");
+    for (const [type, label] of Object.entries(documentLabels))
+      expect(LINE(preview(form(), { parties: [manual(type)] }))).toContain(`identificat(ă) cu ${label} seria ZA nr. 900001,`);
+    const two = preview(form(), { parties: [manual("cei"), { ...BUYER, fullName: "Ion Fictiv", cnp: "1900101123457", docType: "permis_sedere" }] });
+    expect(two).toContain("Ana Exemplu, domiciliat(ă) în Str. Fictivă nr. 1, identificat(ă) cu carte electronică de identitate seria ZA nr. 900001,");
+    expect(two).toContain("Ion Fictiv, domiciliat(ă) în Str. Fictivă nr. 1, identificat(ă) cu permis de ședere seria ZA nr. 900001,");
+    expect(two).not.toMatch(/identificat\(ă\) cu _+/);
+  });
+
+  it("act fără serie (pașaport): rândul rămâne cel din șablon, cu seria ca linie", () => {
+    expect(LINE(preview(form(), { parties: [{ ...manual("pasaport"), idSeries: "", idNumber: "058812345" }] })))
+      .toContain("identificat(ă) cu pașaport seria __________ nr. 058812345, eliberat(ă) de SPCLEP Test");
   });
 });

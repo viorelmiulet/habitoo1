@@ -14,7 +14,7 @@ import { agencySnapshot } from "@/lib/contracts/agency-snapshot";
 import { orgPrintedCui } from "@/lib/company-vat";
 import { agencySeat, commaDiacriticsDeep, commissionIsSum, fullPropertyAddress, printedCommission, roAmount, roDate } from "@/lib/contracts/printed";
 import { contractTemplateVars, mergeStoredIdentity } from "@/lib/contracts/template-vars";
-import { RESERVATION_KIND, RESERVATION_KIND_LABEL, RESERVATION_PARTIES_MISSING } from "@/lib/contracts/reservation";
+import { RESERVATION_KIND, RESERVATION_KIND_LABEL, RESERVATION_PARTIES_MISSING, withReservationDocTypes } from "@/lib/contracts/reservation";
 import { contractKindLabels, type TemplateVars } from "@/lib/contracts/templates";
 import type { ContractTranslation, TranslationDeps } from "@/lib/contracts/translation";
 import { contractDataAfter, retranslateInventory } from "@/lib/contracts/translation-edit";
@@ -79,7 +79,8 @@ export async function createContractCore(ctx: ContractCtx, input: ContractCreate
     // C6: valorile din fereastră câștigă; identitatea salvată completează doar câmpurile goale.
     return { ...mergeStoredIdentity(p, { ...identityPartyValues(identity), docType: identity.doc_type }), contactId } as typeof p & { contactId: string };
   }));
-  const parties = commaDiacriticsDeep(mergedParties);
+  // RZ2C: la rezervare, cumpărătorul fără tip de act (nici trimis, nici pe fișa clientului) primește cartea de identitate.
+  const parties = commaDiacriticsDeep(data.kind === RESERVATION_KIND ? withReservationDocTypes(mergedParties) : mergedParties);
   // DP1: același CNP nu poate apărea de două ori în contract, nici completat din fișa clientului. Mesajul nu îl arată.
   if (repeatedCnp(parties)) throw new Error(DUPLICATE_CNP);
 

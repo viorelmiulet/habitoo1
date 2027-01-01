@@ -8,6 +8,7 @@
 import { z } from "zod";
 import { formatIban } from "@/lib/iban";
 import { partyInput } from "./create-input";
+import { SCAN_DOC_TYPES, type ScanDocType } from "./id/scan";
 import { CONTRACT_LANGUAGE_CODES } from "./languages";
 import { roAmount, roDate } from "./printed";
 import { partyRoleLabels, renderTemplate, type TemplateVars } from "./templates";
@@ -203,6 +204,23 @@ export type ReservationPeople = {
   /** A doua persoană a cumpărătorului, dacă există. */
   buyer2: { email: boolean; phone: boolean } | null;
 };
+
+/** RZ2C: tipul actului cumpărătorului. Variantele sunt cele acceptate de server (`docType`); implicit, cartea de identitate. */
+export type ReservationDocType = ScanDocType;
+export const RESERVATION_DOC_TYPES = SCAN_DOC_TYPES;
+export const RESERVATION_DEFAULT_DOC_TYPE: ReservationDocType = "ci";
+const docTypeOf = (value: string | null | undefined): ReservationDocType | undefined =>
+  RESERVATION_DOC_TYPES.find((type) => type === value);
+/** Alegerea agentului câștigă; apoi actul scanat, apoi cel salvat pe fișa clientului, apoi cartea de identitate. */
+export function reservationBuyerDocType(
+  chosen: string | null | undefined, scanned: string | null | undefined, stored: string | null | undefined,
+): ReservationDocType {
+  return docTypeOf(chosen) ?? docTypeOf(scanned) ?? docTypeOf(stored) ?? RESERVATION_DEFAULT_DOC_TYPE;
+}
+/** Nicio cale nu lasă „identificat(ă) cu ____”: cumpărătorul fără tip de act primește cartea de identitate. */
+export function withReservationDocTypes<P extends { role: string; docType?: string | null | undefined }>(parties: readonly P[]): P[] {
+  return parties.map((party) => (party.role === "agent" || docTypeOf(party.docType) ? party : { ...party, docType: RESERVATION_DEFAULT_DOC_TYPE }));
+}
 
 const present = (value: string | null | undefined) => typeof value === "string" && value.trim() !== "";
 /** Ce date de contact există, deci ce se tipărește la art. 1 și la art. 13: aceeași regulă la creare și în previzualizare. */

@@ -20,6 +20,7 @@ const mock = vi.hoisted(() => ({
   contextOptions: null as null | Record<string, unknown>,
   context: null as unknown,
   templateBody: "",
+  scan: {} as Record<string, (result: unknown) => void>,
 }));
 mock.mutation.mutate = vi.fn();
 mock.createReservation = vi.fn(async () => ({ id: "contract-1", identityWarning: null, companyWarning: null }));
@@ -89,7 +90,7 @@ vi.mock("@/components/ui/select", () => ({
   SelectContent: ({ children }: { children: ReactNode }) => <>{children}</>,
   SelectItem: ({ value, children }: { value: string; children: ReactNode }) => <option value={value}>{children}</option>,
 }));
-vi.mock("./IdScanPanel", () => ({ IdScanPanel: () => null }));
+vi.mock("./IdScanPanel", () => ({ IdScanPanel: (props: { idPrefix: string; onResult: (result: unknown) => void }) => { mock.scan[props.idPrefix] = props.onResult; return null; } }));
 vi.mock("./InventoryEditor", () => ({ InventoryEditor: () => null }));
 vi.mock("./C5Fields", () => ({ C5Fields: () => null }));
 vi.mock("./ContractLanguageSelect", () => ({ ContractLanguageSelect: () => null }));
@@ -326,5 +327,98 @@ describe("RZ2B „Contract de rezervare” în Document nou", () => {
       .toEqual(["Str. Inventată nr. 7, Orașul Test", "12", "100000", "1500", "2027-02-10", "Ana Exemplu"]);
     expect(radio("Numerar").getAttribute("aria-checked")).toBe("true");
     expect(createButton().disabled).toBe(false);
+  });
+});
+
+describe("RZ2C „Tip act” la cumpărător", () => {
+  const docSelects = () => selects().filter((node) => [...node.options].some((option) => option.value === "permis_sedere"));
+  const sent = async () => {
+    (mock.createReservation as ReturnType<typeof vi.fn>).mockClear();
+    await mock.mutationFn!();
+    return ((mock.createReservation as ReturnType<typeof vi.fn>).mock.calls[0]![0] as { data: { parties: { role: string; fullName: string; docType?: string }[] } }).data.parties.filter((party) => party.role === "client");
+  };
+  const scanned = (docType: string) => ({
+    docType, mrz: { present: false, valid: false, failures: [] }, warnings: [], expired: false, needsAddressSource: false, addressSource: null,
+    fields: Object.fromEntries(["last_name", "first_name", "cnp", "birth_date", "birth_place", "sex", "nationality", "doc_series", "doc_number", "issued_by", "issued_at", "expires_at", "address"]
+      .map((name) => [name, { value: null, confidence: null, source: "ocr", flags: [] }])),
+  });
+  const idLine = () => previewText().split("\n").filter((line) => line.includes("identificat(ă) cu"));
+
+  it("scris de mână: implicit carte de identitate, cu variantele serverului; alegerea se tipărește și pleacă la creare", async () => {
+    await renderDialog();
+    await toReservation();
+    await fillRequired();
+    expect(docSelects()).toHaveLength(1);
+    expect([...docSelects()[0]!.options].map((option) => [option.value, option.textContent])).toEqual([
+      ["ci", "Carte de identitate (CI)"], ["cei", "Carte electronică de identitate (CEI)"], ["pasaport", "Pașaport"], ["permis_sedere", "Permis de ședere"], ["altul", "Alt act"],
+    ]);
+    expect(host!.textContent).toContain("Tip act");
+    expect(docSelects()[0]!.value).toBe("ci");
+    expect(idLine()[0]).toContain("identificat(ă) cu CI seria __________ nr. __________,");
+    // Fără alegere și fără scanare, tipul îl hotărăște serverul (fișa clientului, apoi cartea de identitate).
+    expect((await sent())[0]!.docType).toBeUndefined();
+    await choose(docSelects()[0]!, "pasaport");
+    expect(idLine()[0]).toContain("identificat(ă) cu pașaport seria __________ nr. __________,");
+    expect((await sent())[0]!.docType).toBe("pasaport");
+  });
+
+  it("scanarea completează tipul; alegerea agentului câștigă, și în fața unei scanări ulterioare", async () => {
+    await renderDialog();
+    await toReservation();
+    await fillRequired();
+    await act(async () => mock.scan["party-client"]!(scanned("cei")));
+    expect(docSelects()[0]!.value).toBe("cei");
+    expect(idLine()[0]).toContain("identificat(ă) cu carte electronică de identitate seria");
+    expect((await sent())[0]!.docType).toBe("cei");
+    await choose(docSelects()[0]!, "permis_sedere");
+    await act(async () => mock.scan["party-client"]!(scanned("ci")));
+    expect(docSelects()[0]!.value).toBe("permis_sedere");
+    expect(idLine()[0]).toContain("identificat(ă) cu permis de ședere seria");
+    expect((await sent())[0]!.docType).toBe("permis_sedere");
+  });
+
+  it("din fișa clientului: tipul salvat apare în câmp și în text, rămâne al serverului la creare; alegerea agentului câștigă", async () => {
+    (mock.identity as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+      canAccessIdentity: true,
+      identity: { doc_type: "pasaport", full_name: "Ana Exemplu", address: "Str. Fictivă nr. 1", citizenship: "română", id_issuer: "SPCLEP Test", id_issued_on: "11.03.2021", birth_date: "01.01.1990", cnp: "2•••••••••456", idSeries: "••", idNumber: "•••001" },
+    });
+    await renderDialog();
+    await toReservation();
+    await fillRequired();
+    await choose(selectWith(CONTACT_ID), CONTACT_ID);
+    expect(docSelects()[0]!.value).toBe("pasaport");
+    expect(idLine()[0]).toContain("identificat(ă) cu pașaport seria •• nr. •••001,");
+    expect((await sent())[0]!.docType).toBeUndefined();
+    await choose(docSelects()[0]!, "ci");
+    expect(idLine()[0]).toContain("identificat(ă) cu CI seria •• nr. •••001,");
+    expect((await sent())[0]!.docType).toBe("ci");
+  });
+
+  it("a doua persoană are câmpul ei, cu aceeași regulă; renunțarea la ea uită alegerea", async () => {
+    await renderDialog();
+    await toReservation();
+    await fillRequired();
+    const button = (label: string) => [...host!.querySelectorAll("button")].find((node) => node.textContent?.includes(label))!;
+    await act(async () => button("Adaugă al doilea cumpărător").click());
+    expect(docSelects()).toHaveLength(2);
+    expect(docSelects()[1]!.value).toBe("ci");
+    const secondName = [...host!.querySelectorAll("section")].find((node) => node.querySelector("h3")?.textContent === "Al doilea cumpărător")!.querySelector("input")!;
+    await type(secondName, "Ion Fictiv");
+    await choose(docSelects()[1]!, "permis_sedere");
+    expect(previewText()).toContain("Ana Exemplu, domiciliat(ă) în __________, identificat(ă) cu CI seria");
+    expect(previewText()).toContain("Ion Fictiv, domiciliat(ă) în __________, identificat(ă) cu permis de ședere seria");
+    expect((await sent()).map((party) => party.docType)).toEqual([undefined, "permis_sedere"]);
+    await act(async () => button("Renunță la a doua persoană").click());
+    await act(async () => button("Adaugă al doilea cumpărător").click());
+    expect(docSelects()[1]!.value).toBe("ci");
+  });
+
+  it("celelalte tipuri de document nu primesc câmpul „Tip act”", async () => {
+    await renderDialog();
+    expect(docSelects()).toHaveLength(0);
+    for (const kind of [...selectWith("reservation").options].map((option) => option.value).filter((value) => value !== "reservation")) {
+      await choose(selectWith("reservation"), kind);
+      expect(docSelects()).toHaveLength(0);
+    }
   });
 });

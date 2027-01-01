@@ -10,10 +10,11 @@ import { useReservationDeps, type ReservationFormContext } from "../reservation.
 import { checkReservationForm, emptyReservationForm, reservationPreviewText, type ReservationForm } from "../reservation-form";
 import { RESERVATION_TEMPLATE_BODY } from "../reservation-template";
 import { roDate } from "../printed";
+import { encryptPii } from "../crypto.server";
 import { openLink, refusal, reviewTranslation, send, sign } from "./life";
 import { simulatedTranslator } from "./translator";
 import { cv0, db } from "./state";
-import { ADMIN_A, ADMIN_B, AGENT_A, AGENT_PARTY, ANA, COLLEAGUE_A, ION, ORG_A, ORG_B, actAs, contract, flat, keepPdf, partiesOf, pdfOf, seed, useWorld, works } from "./world";
+import { ADMIN_A, ADMIN_B, AGENT_A, AGENT_PARTY, ANA, C_ANA, COLLEAGUE_A, ION, ORG_A, ORG_B, actAs, contract, flat, keepPdf, partiesOf, pdfOf, seed, useWorld, works } from "./world";
 
 useWorld("16-rezervare");
 const AREA = "16 Rezervare";
@@ -325,4 +326,51 @@ works(AREA, "RZ2B: pe telefon, contractul apare în listă și în fișă cu num
   const refused = await mobile.mobileContractSignHere(supabase, AGENT_A, id, detail.parties.find((party) => party.roleLabel === "Cumpărător")!.id).catch((problem: unknown) => problem);
   expect(refused).toMatchObject({ status: 409, message: RESERVATION_IBAN_MISSING });
   expect((await contract(id)).status).toBe("draft");
+});
+
+works(AREA, "RZ2C: tipul actului cumpărătorului — scris de mână, ales, de pe fișa clientului, a doua persoană; fără `docType`, carte de identitate", async (say) => {
+  const { docType: _ana, ...anaManual } = ANA;
+  const { docType: _ion, ...ionManual } = ION;
+  const buyerLine = (body: string, name: string) => body.split("\n").find((line) => line.includes(`${name}, domiciliat(ă)`))!;
+  const docTypes = async (id: string) => (await db().sql<{ doc_type: string | null }>("select doc_type from contract_parties where contract_id = $1 and role = 'client' order by sign_order", [id])).map((row) => row.doc_type);
+  const form: ReservationForm = {
+    ...emptyReservationForm("București"), stage: "finished", address: CHOICES.address, apartment: "12", floor: "3", rooms: "2", priceEur: "100000", vat: "included", payment: "own",
+    reservationEur: "1500", reservationMethod: "cash", deedDate: "2027-02-10",
+  };
+  const context = await (async () => { actAs(AGENT_A); const { getReservationFormContext } = await import("@/lib/contracts.functions"); return (getReservationFormContext as unknown as () => Promise<ReservationFormContext>)(); })();
+  const same = (body: string, parties: unknown[]) =>
+    expect(reservationPreviewText({ templateBody: RESERVATION_TEMPLATE_BODY, form, rate: context.rate, bank: context.bank, org: context.org, profile: context.profile, parties: parties as never }).split("\n").slice(1))
+      .toEqual(body.split("\n").slice(1));
+
+  // Scris de mână, fără `docType` în cerere: serverul pune cartea de identitate, în text și pe partea salvată.
+  const manualParties = [AGENT_PARTY, buyer(anaManual as typeof ANA)];
+  const manualId = await create(AGENT_A, { ...(await request()), parties: manualParties });
+  const manual = await contract(manualId);
+  expect(buyerLine(manual.body, ANA.fullName)).toContain(`identificat(ă) cu CI seria ${ANA.idSeries} nr. ${ANA.idNumber},`);
+  expect(await docTypes(manualId)).toEqual(["ci"]);
+  same(manual.body, manualParties);
+
+  // Tipul ales de agent, la ambii cumpărători; pașaportul fără serie lasă seria ca linie (textul șablonului nu se schimbă).
+  const chosenParties = [AGENT_PARTY, buyer({ ...anaManual, idSeries: "", docType: "pasaport" } as unknown as typeof ANA), buyer({ ...ionManual, docType: "permis_sedere" } as unknown as typeof ANA)];
+  const chosenId = await create(AGENT_A, { ...(await request()), parties: chosenParties });
+  const chosen = await contract(chosenId);
+  expect(buyerLine(chosen.body, ANA.fullName)).toContain(`identificat(ă) cu pașaport seria __________ nr. ${ANA.idNumber},`);
+  expect(buyerLine(chosen.body, ION.fullName)).toContain(`identificat(ă) cu permis de ședere seria ${ION.idSeries} nr. ${ION.idNumber},`);
+  expect(await docTypes(chosenId)).toEqual(["pasaport", "permis_sedere"]);
+  same(chosen.body, chosenParties);
+  say(`Pașaport fără serie: „${buyerLine(chosen.body, ANA.fullName).match(/identificat\(ă\) cu [^,]+/)![0]}”.`);
+
+  // Din fișa clientului: actul salvat completează tipul lipsă; alegerea agentului câștigă în fața lui.
+  const { error } = await db().admin.from("contact_identities").insert({
+    contact_id: C_ANA, doc_type: "cei", full_name: ANA.fullName, birth_date: "1990-01-01", citizenship: "română", id_issuer: ANA.idIssuer, id_issued_on: "2021-03-11",
+    address: ANA.address, address_source: "act", extracted_at: "2026-12-01T10:00:00Z", confirmed_by: AGENT_A,
+    cnp_enc: encryptPii(ANA.cnp), id_series_enc: encryptPii(ANA.idSeries), id_number_enc: encryptPii(ANA.idNumber),
+  } as never);
+  if (error) throw new Error(error.message);
+  const fromCard = [AGENT_PARTY, { role: "client", fullName: ANA.fullName, email: ANA.email }];
+  const stored = await contract(await create(AGENT_A, { ...(await request()), parties: fromCard, contactId: C_ANA }));
+  expect(buyerLine(stored.body, ANA.fullName)).toContain(`identificat(ă) cu carte electronică de identitate seria ${ANA.idSeries} nr. ${ANA.idNumber},`);
+  const overridden = await contract(await create(AGENT_A, { ...(await request()), parties: [AGENT_PARTY, { ...fromCard[1], docType: "pasaport" }], contactId: C_ANA }));
+  expect(buyerLine(overridden.body, ANA.fullName)).toContain(`identificat(ă) cu pașaport seria ${ANA.idSeries} nr. ${ANA.idNumber},`);
+  for (const made of [manual, chosen, stored, overridden]) expect(made.body).not.toMatch(/identificat\(ă\) cu _+/);
 });
