@@ -264,6 +264,7 @@ import { Route as ApiPublicExtensionV1TaxonomiesRouteImport } from './routes/api
 import { Route as ApiPublicExtensionV1TokenRouteImport } from './routes/api/public/extension/v1/token'
 import { Route as ApiPublicFeedPortalLogoRouteImport } from './routes/api/public/feed/$portal/logo'
 import { Route as ApiPublicFeedProperstarAgencyKeyRouteImport } from './routes/api/public/feed/properstar/$agencyKey'
+import { Route as ApiPublicGoogleBusinessOauthCallbackRouteImport } from './routes/api/public/google-business/oauth.callback'
 import { Route as ApiPublicHomepitchV1PropertiesRouteImport } from './routes/api/public/homepitch/v1/properties'
 import { Route as ApiPublicListingsMediaIdRouteImport } from './routes/api/public/listings/media.$id'
 import { Route as ApiPublicMetaOauthCallbackRouteImport } from './routes/api/public/meta/oauth.callback'
@@ -1861,6 +1862,12 @@ const ApiPublicFeedProperstarAgencyKeyRoute =
     path: '/api/public/feed/properstar/$agencyKey',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicGoogleBusinessOauthCallbackRoute =
+  ApiPublicGoogleBusinessOauthCallbackRouteImport.update({
+    id: '/api/public/google-business/oauth/callback',
+    path: '/api/public/google-business/oauth/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHomepitchV1PropertiesRoute =
   ApiPublicHomepitchV1PropertiesRouteImport.update({
     id: '/api/public/homepitch/v1/properties',
@@ -3169,6 +3176,7 @@ export interface FileRoutesByFullPath {
   '/api/public/extension/v1/token': typeof ApiPublicExtensionV1TokenRoute
   '/api/public/feed/$portal/logo': typeof ApiPublicFeedPortalLogoRoute
   '/api/public/feed/properstar/$agencyKey': typeof ApiPublicFeedProperstarAgencyKeyRoute
+  '/api/public/google-business/oauth/callback': typeof ApiPublicGoogleBusinessOauthCallbackRoute
   '/api/public/homepitch/v1/properties': typeof ApiPublicHomepitchV1PropertiesRouteWithChildren
   '/api/public/listings/media/$id': typeof ApiPublicListingsMediaIdRoute
   '/api/public/meta/oauth/callback': typeof ApiPublicMetaOauthCallbackRoute
@@ -3599,6 +3607,7 @@ export interface FileRoutesByTo {
   '/api/public/extension/v1/token': typeof ApiPublicExtensionV1TokenRoute
   '/api/public/feed/$portal/logo': typeof ApiPublicFeedPortalLogoRoute
   '/api/public/feed/properstar/$agencyKey': typeof ApiPublicFeedProperstarAgencyKeyRoute
+  '/api/public/google-business/oauth/callback': typeof ApiPublicGoogleBusinessOauthCallbackRoute
   '/api/public/homepitch/v1/properties': typeof ApiPublicHomepitchV1PropertiesRouteWithChildren
   '/api/public/listings/media/$id': typeof ApiPublicListingsMediaIdRoute
   '/api/public/meta/oauth/callback': typeof ApiPublicMetaOauthCallbackRoute
@@ -4035,6 +4044,7 @@ export interface FileRoutesById {
   '/api/public/extension/v1/token': typeof ApiPublicExtensionV1TokenRoute
   '/api/public/feed/$portal/logo': typeof ApiPublicFeedPortalLogoRoute
   '/api/public/feed/properstar/$agencyKey': typeof ApiPublicFeedProperstarAgencyKeyRoute
+  '/api/public/google-business/oauth/callback': typeof ApiPublicGoogleBusinessOauthCallbackRoute
   '/api/public/homepitch/v1/properties': typeof ApiPublicHomepitchV1PropertiesRouteWithChildren
   '/api/public/listings/media/$id': typeof ApiPublicListingsMediaIdRoute
   '/api/public/meta/oauth/callback': typeof ApiPublicMetaOauthCallbackRoute
@@ -4471,6 +4481,7 @@ export interface FileRouteTypes {
     | '/api/public/extension/v1/token'
     | '/api/public/feed/$portal/logo'
     | '/api/public/feed/properstar/$agencyKey'
+    | '/api/public/google-business/oauth/callback'
     | '/api/public/homepitch/v1/properties'
     | '/api/public/listings/media/$id'
     | '/api/public/meta/oauth/callback'
@@ -4901,6 +4912,7 @@ export interface FileRouteTypes {
     | '/api/public/extension/v1/token'
     | '/api/public/feed/$portal/logo'
     | '/api/public/feed/properstar/$agencyKey'
+    | '/api/public/google-business/oauth/callback'
     | '/api/public/homepitch/v1/properties'
     | '/api/public/listings/media/$id'
     | '/api/public/meta/oauth/callback'
@@ -5336,6 +5348,7 @@ export interface FileRouteTypes {
     | '/api/public/extension/v1/token'
     | '/api/public/feed/$portal/logo'
     | '/api/public/feed/properstar/$agencyKey'
+    | '/api/public/google-business/oauth/callback'
     | '/api/public/homepitch/v1/properties'
     | '/api/public/listings/media/$id'
     | '/api/public/meta/oauth/callback'
@@ -5688,6 +5701,7 @@ export interface RootRouteChildren {
   ApiPublicExtensionV1TokenRoute: typeof ApiPublicExtensionV1TokenRoute
   ApiPublicFeedPortalLogoRoute: typeof ApiPublicFeedPortalLogoRoute
   ApiPublicFeedProperstarAgencyKeyRoute: typeof ApiPublicFeedProperstarAgencyKeyRoute
+  ApiPublicGoogleBusinessOauthCallbackRoute: typeof ApiPublicGoogleBusinessOauthCallbackRoute
   ApiPublicHomepitchV1PropertiesRoute: typeof ApiPublicHomepitchV1PropertiesRouteWithChildren
   ApiPublicListingsMediaIdRoute: typeof ApiPublicListingsMediaIdRoute
   ApiPublicMetaOauthCallbackRoute: typeof ApiPublicMetaOauthCallbackRoute
@@ -7536,6 +7550,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/feed/properstar/$agencyKey'
       fullPath: '/api/public/feed/properstar/$agencyKey'
       preLoaderRoute: typeof ApiPublicFeedProperstarAgencyKeyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/google-business/oauth/callback': {
+      id: '/api/public/google-business/oauth/callback'
+      path: '/api/public/google-business/oauth/callback'
+      fullPath: '/api/public/google-business/oauth/callback'
+      preLoaderRoute: typeof ApiPublicGoogleBusinessOauthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/homepitch/v1/properties': {
@@ -10233,6 +10254,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicExtensionV1TokenRoute: ApiPublicExtensionV1TokenRoute,
   ApiPublicFeedPortalLogoRoute: ApiPublicFeedPortalLogoRoute,
   ApiPublicFeedProperstarAgencyKeyRoute: ApiPublicFeedProperstarAgencyKeyRoute,
+  ApiPublicGoogleBusinessOauthCallbackRoute:
+    ApiPublicGoogleBusinessOauthCallbackRoute,
   ApiPublicHomepitchV1PropertiesRoute:
     ApiPublicHomepitchV1PropertiesRouteWithChildren,
   ApiPublicListingsMediaIdRoute: ApiPublicListingsMediaIdRoute,

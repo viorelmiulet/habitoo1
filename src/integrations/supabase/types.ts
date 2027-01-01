@@ -5345,6 +5345,66 @@ export type Database = {
           },
         ]
       }
+      google_business_connections: {
+        Row: {
+          account_id: string | null
+          connected_at: string | null
+          connected_by: string | null
+          created_at: string
+          disconnected_at: string | null
+          id: string
+          location_address: string | null
+          location_id: string | null
+          location_name: string | null
+          location_phone: string | null
+          organization_id: string
+          refresh_token_enc: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id?: string | null
+          connected_at?: string | null
+          connected_by?: string | null
+          created_at?: string
+          disconnected_at?: string | null
+          id?: string
+          location_address?: string | null
+          location_id?: string | null
+          location_name?: string | null
+          location_phone?: string | null
+          organization_id: string
+          refresh_token_enc?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string | null
+          connected_at?: string | null
+          connected_by?: string | null
+          created_at?: string
+          disconnected_at?: string | null
+          id?: string
+          location_address?: string | null
+          location_id?: string | null
+          location_name?: string | null
+          location_phone?: string | null
+          organization_id?: string
+          refresh_token_enc?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "google_business_connections_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       habitoo_news: {
         Row: {
           body: string

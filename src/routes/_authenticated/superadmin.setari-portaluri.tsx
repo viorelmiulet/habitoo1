@@ -20,6 +20,7 @@ import { StoriaBlockedCard } from "@/components/superadmin/StoriaBlockedCard";
 import { ImospotSettingsCard } from "@/components/superadmin/ImospotSettingsCard";
 import { ActivationNoticeSettingsCard } from "@/components/superadmin/ActivationNoticeSettingsCard";
 import { PortalRelayCard } from "@/components/superadmin/PortalRelayCard";
+import { GooglePostsSettingCard } from "@/components/superadmin/GooglePostsSettingCard";
 import { LaCheieCard } from "@/components/superadmin/LaCheieCard";
 import { PortalOrgSelector } from "@/components/superadmin/PortalOrgSelector";
 import { PropertyPortalsCard } from "@/components/app/PropertyPortalsCard";
@@ -96,6 +97,10 @@ function PortalSettingsPage() {
           void navigate({ search: { org: v }, replace: true });
         }}
       />
+
+      <div className="mt-6">
+        <GooglePostsSettingCard />
+      </div>
 
       <div className="mt-6">
         <PortalRelayCard />

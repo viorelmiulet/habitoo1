@@ -3,6 +3,7 @@ import { StatusButton } from "@/components/motion";
 import { AGENCY_COMMISSION_MAX_LENGTH, agencyCommissionDefaultsPatch } from "@/lib/property-commission";
 import { COMMISSION_VAT_OPTIONS, commissionVatChoice, commissionVatPatch } from "@/lib/agency-commission-vat";
 import { MetaConnectionCard } from "@/components/app/MetaConnectionCard";
+import { GoogleBusinessCard } from "@/components/app/GoogleBusinessCard";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -753,6 +754,7 @@ function SettingsPage() {
           {user?.isAdmin ? (
             <TabsContent data-tour="settings-promotion" value="promotion" className="mt-0">
               <div className="space-y-6">
+                <GoogleBusinessCard />
                 <MetaConnectionCard />
                 <FacebookCatalogCard />
               </div>
