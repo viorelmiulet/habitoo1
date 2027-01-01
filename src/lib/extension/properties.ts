@@ -58,6 +58,24 @@ export function normalizeSourceUrl(raw: string): string | null {
   return `https://${host}${path}${qs ? `?${qs}` : ""}`;
 }
 
+/** EX2 — domenii de la care nu se importă (cu toate subdomeniile). Singurul loc în care se trec. */
+export const BLOCKED_IMPORT_DOMAINS: readonly string[] = ["imox.ro"];
+export const BLOCKED_IMPORT_MESSAGE = "Anunțurile de pe acest site nu se pot importa în Habitoo.";
+/** Domeniul real dintr-o adresă sau dintr-un nume de site: litere mici, fără port, cale sau punct final. */
+function hostOf(raw: string): string | null {
+  const s = raw.trim().toLowerCase();
+  if (!s) return null;
+  let host = s;
+  try { host = new URL(/^[a-z][a-z0-9+.-]*:\/\//.test(s) ? s : `https://${s}`).hostname; } catch { /* rămâne textul primit */ }
+  return host.replace(/\.+$/, "") || null;
+}
+export function isBlockedImportSource(...values: (string | null | undefined)[]): boolean {
+  return values.some((v) => {
+    const host = v ? hostOf(v) : null;
+    return !!host && BLOCKED_IMPORT_DOMAINS.some((d) => host === d || host.endsWith(`.${d}`));
+  });
+}
+
 const num = z.number().finite().nonnegative().max(1e12).nullable().optional();
 const int = z.number().int().min(-5).max(10000).nullable().optional();
 const str = (max: number) => z.string().trim().max(max).nullable().optional();
@@ -143,6 +161,7 @@ export function createPropertyHandler(request: Request, store: ExtPropertyStore)
     if (!json) return invalid(c, "Corpul cererii trebuie să fie JSON valid.");
     const parsed = createPropertySchema.safeParse(json.body);
     if (!parsed.success) return invalid(c, parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
+    if (isBlockedImportSource(parsed.data.source.url, parsed.data.source.site)) return invalid(c, BLOCKED_IMPORT_MESSAGE);
     const payload = toPropertyPayload(parsed.data);
     if (!payload.source.normalized_url) return invalid(c, "source.url trebuie să fie o adresă http(s).");
     const res = await store.createProperty({ user: c.token.user_id, org: c.token.organization_id, key, hash: await sha256Hex(json.text), ...payload });
@@ -158,6 +177,7 @@ export function checkSourceHandler(request: Request, store: ExtPropertyStore) {
     const url = (json?.body as { url?: unknown } | undefined)?.url;
     const normalized = typeof url === "string" && url.length <= 2048 ? normalizeSourceUrl(url) : null;
     if (!normalized) return invalid(c, "url trebuie să fie o adresă http(s).");
+    if (isBlockedImportSource(normalized)) return invalid(c, BLOCKED_IMPORT_MESSAGE);
     const hit = await store.findSource(c.token.organization_id, normalized);
     return Response.json(hit ? { exists: true, property: { ...hit, url: propertyUrl(hit.id) } } : { exists: false, property: null });
   };

@@ -10,7 +10,7 @@ Actualizat: 17 noiembrie 2026
 
 ### Unde apare butonul de import
 
-Pe aceste portaluri butonul Habitoo apare direct în pagina anunțului: OLX, Storia, Publi24, Imobiliare.ro și orice alt site, cu formular precompletat.
+Pe aceste portaluri butonul Habitoo apare direct în pagina anunțului: OLX, Storia, Publi24, Imobiliare.ro și multe alte site-uri, cu formular precompletat.
 
 ### Postează în grupuri Facebook cu datele tale de contact
 

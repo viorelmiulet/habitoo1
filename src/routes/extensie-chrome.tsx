@@ -30,7 +30,7 @@ function InstallButton() {
   return <a href={b.href} target="_blank" rel="noopener noreferrer" className="sp-gb">{b.label}</a>;
 }
 
-const SITES_TEXT = `Pe aceste portaluri butonul Habitoo apare direct în pagina anunțului: ${extensionSites.join(", ")} și orice alt site, cu formular precompletat.`;
+const SITES_TEXT = `Pe aceste portaluri butonul Habitoo apare direct în pagina anunțului: ${extensionSites.join(", ")} și multe alte site-uri, cu formular precompletat.`;
 const FACEBOOK_TEXT = "Extensia îți arată anunțurile tale active din Habitoo, cu text și poze gata pregătite. La final apar numele, telefonul și WhatsApp-ul tău din profil, nu ale agenției. Tu apeși „Postează”, iar Habitoo notează în fișa anunțului grupul și data, ca să nu postezi de două ori în același grup.";
 
 function ChromeExtensionPage() {

@@ -133,3 +133,76 @@ describe("E2 — import cu extensia Chrome", () => {
     expect(Object.keys(row)).not.toContain("source_url");
   });
 });
+
+describe("EX2 — domenii de la care nu se importă", () => {
+  const MESSAGE = "Anunțurile de pe acest site nu se pot importa în Habitoo.";
+  const BLOCKED = [
+    "https://imox.ro/anunt/apartament-123", "https://www.imox.ro/anunt/123", "HTTPS://WWW.IMOX.RO/Anunt/123", "http://Imox.Ro/anunt/123",
+    "https://m.imox.ro/anunt/123", "https://a.b.imox.ro/x", "https://imox.ro:8443/anunt/123", "https://imox.ro./anunt/123",
+    "https://www.imox.ro.:443/anunt/123?utm_source=fb#poze", "https://user@imox.ro/anunt/123",
+  ];
+  const ALLOWED = [
+    "https://altimox.ro/anunt/123", "https://imox.ro.example.com/anunt/123", "https://example.com/imox.ro/anunt/123",
+    "https://example.com/anunt/123?from=imox.ro&u=https%3A%2F%2Fimox.ro%2Fx", "https://imox.ro@example.com/anunt/9",
+  ];
+  const check = (url: string) => { const r = req("/properties/check-source", { url }); return serveExtension(r, auth, checkSourceHandler(r, store)); };
+  const writes = async () => [await count("properties"), await count("contacts"), await count("activities"), await count("property_capture_sources")].join("/");
+
+  it("POST /properties refuză adresa în toate formele, cu 422 și fără nicio scriere", async () => {
+    const before = await writes();
+    let called = 0;
+    const spy: ExtPropertyStore = { ...store, createProperty: async (a) => { called++; return store.createProperty(a); } };
+    for (const [i, url] of BLOCKED.entries()) {
+      const b = body({ source: { url, site: "olx.ro" } });
+      const res = await serveExtension(req("/properties", b, { "Idempotency-Key": `ex2-b-${i}` }), auth, createPropertyHandler(req("/properties", b, { "Idempotency-Key": `ex2-b-${i}` }), spy));
+      expect(res.status, url).toBe(422);
+      expect(await res.json(), url).toMatchObject({ error: { code: "VALIDATION_ERROR", message: MESSAGE } });
+    }
+    expect(called).toBe(0);
+    expect(await writes()).toBe(before);
+  });
+  it("POST /properties/check-source refuză aceleași adrese, fără să caute", async () => {
+    let looked = 0;
+    const spy: ExtPropertyStore = { ...store, findSource: async (o, n) => { looked++; return store.findSource(o, n); } };
+    for (const url of BLOCKED) {
+      const r = req("/properties/check-source", { url });
+      const res = await serveExtension(r, auth, checkSourceHandler(r, spy));
+      expect(res.status, url).toBe(422);
+      expect(await res.json(), url).toMatchObject({ error: { code: "VALIDATION_ERROR", message: MESSAGE } });
+    }
+    expect(looked).toBe(0);
+  });
+  it("câmpul site urmează aceeași regulă", async () => {
+    const before = await writes();
+    for (const [i, site] of ["imox.ro", "www.imox.ro", "IMOX.RO", "m.imox.ro", "imox.ro.", "imox.ro:443", "https://www.imox.ro/", " Imox.ro "].entries()) {
+      const res = await create(`ex2-s-${i}`, body({ source: { url: "https://example.com/anunt/1", site } }));
+      expect(res.status, site).toBe(422);
+      expect(await res.json(), site).toMatchObject({ error: { message: MESSAGE } });
+    }
+    expect(await writes()).toBe(before);
+    expect((await create("ex2-s-ok", body({ source: { url: "https://example.com/anunt/2", site: "altimox.ro" } }))).status).toBe(201);
+  });
+  it("altimox.ro și imox.ro din cale ori parametri trec", async () => {
+    for (const [i, url] of ALLOWED.entries()) {
+      expect((await check(url)).status, url).toBe(200);
+      expect((await create(`ex2-a-${i}`, body({ source: { url } }))).status, url).toBe(201);
+      expect((await (await check(url)).json() as { exists: boolean }).exists, url).toBe(true);
+    }
+  });
+  it("Storia și Facebook se importă ca înainte", async () => {
+    for (const [key, url, site] of [
+      ["ex2-storia", "https://www.storia.ro/ro/oferta/apartament-3-camere-IDex2.html", "storia.ro"],
+      ["ex2-fb", "https://www.facebook.com/groups/123456/posts/987654/", "facebook.com"],
+    ] as const) {
+      const res = await create(key, body({ owner: { name: "Maria Ene", phone: "0733 000 111" }, source: { url, site } }));
+      expect(res.status, url).toBe(201);
+      const { id } = await res.json() as { id: string };
+      const p = (await pg.query<Record<string, unknown>>("SELECT status, publish_status FROM properties WHERE id=$1", [id])).rows[0];
+      expect(p).toMatchObject({ status: "draft", publish_status: "unpublished" });
+      const a = (await pg.query<{ title: string }>("SELECT title FROM activities WHERE property_id=$1", [id])).rows;
+      expect(a[0]?.title).toBe(`Importat cu extensia Chrome din ${site}`);
+      const j = await (await check(url)).json() as { exists: boolean; property: { id: string } };
+      expect(j).toMatchObject({ exists: true, property: { id } });
+    }
+  });
+});
