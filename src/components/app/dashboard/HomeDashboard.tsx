@@ -34,6 +34,7 @@ import { WhatsappConnectPrompt } from "./WhatsappConnectPrompt";
 import { MobileAppPromoCard } from "./MobileAppPromoCard";
 import { HomeCalculatorCard } from "./HomeCalculatorCard";
 import { HomeNewsStrip } from "./HomeNewsStrip";
+import { HomeOwnersCard } from "./HomeOwnersCard";
 import { tipOfTheDay } from "./daily-tips";
 import { dailyAdditions, leadSourceLabel, monthComparison, relativeTime, sparkPath, SPARK_DAYS, trendLabel } from "./home-stats";
 
@@ -258,10 +259,12 @@ export function HomeDashboard({ organizationId }: { organizationId?: string | nu
             </Stagger>
           </section>
 
-          {/* AC2: cel mai nou anunț necitit, ca rând subțire; apoi „Calculator rapid” în locul noutăților (coloana din dreapta urmează în AC3). */}
+          {/* AC2: cel mai nou anunț necitit, ca rând subțire; apoi „Calculator rapid” și, în dreapta, „Proprietari noi în zona ta” (AC3).
+              Fără drept la „Anunțuri particulari” cardul din dreapta lipsește, iar calculatorul ocupă tot rândul. */}
           <HomeNewsStrip />
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-2 lg:[&>:only-child]:col-span-2" data-testid="home-tools-row">
             <HomeCalculatorCard className={CARD} />
+            <HomeOwnersCard className={CARD} />
           </div>
           {/* 5. Ultimele proprietăți și cereri */}
           <div className="grid gap-4 lg:grid-cols-2">

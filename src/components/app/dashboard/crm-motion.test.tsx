@@ -35,6 +35,7 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: {} } }));
 vi.mock("./DailyNoteCard", () => ({ DailyNoteCard: () => null }));
 vi.mock("./HomeCalculatorCard", () => ({ HomeCalculatorCard: () => null }));
 vi.mock("./HomeNewsStrip", () => ({ HomeNewsStrip: () => null }));
+vi.mock("./HomeOwnersCard", () => ({ HomeOwnersCard: () => null }));
 vi.mock("@/components/ui/sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import { HomeDashboard } from "./HomeDashboard";

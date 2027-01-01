@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight, MapPin, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -22,13 +22,15 @@ type Props = {
   onApply: (value: string) => void;
   loading?: boolean;
   error?: boolean;
+  /** Buton propriu în locul câmpului „Localități și zone” (fără etichetele alegerilor); primește deschiderea ferestrei. */
+  trigger?: (open: () => void) => ReactNode;
 };
 
 const fmt = (n: number) => new Intl.NumberFormat("ro-RO").format(n);
 const INDENT = ["pl-0", "pl-7", "pl-14"] as const;
 
 /** „Localități și zone” pe trei niveluri: Județ → Sector/Localitate → Cartier. Doar pentru Anunțuri particulari. */
-export function OwnerPlacesPicker({ tree, value, onApply, loading = false, error = false }: Props) {
+export function OwnerPlacesPicker({ tree, value, onApply, loading = false, error = false, trigger }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
@@ -87,18 +89,23 @@ export function OwnerPlacesPicker({ tree, value, onApply, loading = false, error
       </div>
     ));
 
+  const openDialog = () => { setPicked(selected); setQuery(""); setOpen(true); };
+  // Fereastra urmează alegerea curentă și dacă arborele sosește după deschidere (butonul propriu îl cere la nevoie).
+  const selectedKey = selected.join("|");
+  useEffect(() => { if (open && trigger) setPicked(selected); }, [selectedKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
-    <div className="min-w-0 space-y-2">
-      <Button
+    <div className={trigger ? "contents" : "min-w-0 space-y-2"}>
+      {trigger ? trigger(openDialog) : <Button
         type="button" variant="outline" aria-label="Localități și zone" aria-haspopup="dialog"
         className="w-full justify-start font-normal"
-        onClick={() => { setPicked(selected); setQuery(""); setOpen(true); }}
+        onClick={openDialog}
       >
         <MapPin className="size-4 shrink-0" />
         <span className="truncate">Localități și zone</span>
         {selected.length > 0 && <span className="ml-auto text-muted-foreground">{selected.length}</span>}
-      </Button>
-      {selected.length > 0 && (
+      </Button>}
+      {!trigger && selected.length > 0 && (
         <div className="flex flex-wrap gap-1" aria-label="Localități și zone selectate">
           {selectedChoices.map((choice) => {
             const token = ownerPlaceToken(choice);

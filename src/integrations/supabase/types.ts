@@ -17834,6 +17834,10 @@ export type Database = {
       home_brief_publications: { Args: { _org: string }; Returns: Json }
       home_calculator_config_valid: { Args: { c: Json }; Returns: boolean }
       home_lead_event_summary: { Args: { _org: string }; Returns: Json }
+      home_new_owner_listings: {
+        Args: { _limit?: number; _now?: string; _places: Json }
+        Returns: Json
+      }
       home_price_acp: { Args: { _ids: string[]; _org: string }; Returns: Json }
       home_price_pool: {
         Args: { _city: string; _max_surface: number; _min_surface: number }
