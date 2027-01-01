@@ -32,7 +32,8 @@ import { CountUp, DrawLine, Stagger, rowIn } from "@/components/motion";
 import { ExtensionPromoCard } from "./ExtensionPromoCard";
 import { WhatsappConnectPrompt } from "./WhatsappConnectPrompt";
 import { MobileAppPromoCard } from "./MobileAppPromoCard";
-import { HabitooNewsCard } from "./HabitooNewsCard";
+import { HomeCalculatorCard } from "./HomeCalculatorCard";
+import { HomeNewsStrip } from "./HomeNewsStrip";
 import { tipOfTheDay } from "./daily-tips";
 import { dailyAdditions, leadSourceLabel, monthComparison, relativeTime, sparkPath, SPARK_DAYS, trendLabel } from "./home-stats";
 
@@ -257,8 +258,11 @@ export function HomeDashboard({ organizationId }: { organizationId?: string | nu
             </Stagger>
           </section>
 
-          {/* AC1: „Notița zilei” a urcat în locul graficului; până la AC3 noutățile țin tot rândul. */}
-          <HabitooNewsCard className={cn(CARD, "min-w-0")} />
+          {/* AC2: cel mai nou anunț necitit, ca rând subțire; apoi „Calculator rapid” în locul noutăților (coloana din dreapta urmează în AC3). */}
+          <HomeNewsStrip />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <HomeCalculatorCard className={CARD} />
+          </div>
           {/* 5. Ultimele proprietăți și cereri */}
           <div className="grid gap-4 lg:grid-cols-2">
             <section className={cn(CARD, "min-w-0")}>

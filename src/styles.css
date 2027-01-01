@@ -1163,6 +1163,15 @@ html[data-habi-corner] .hb-view { padding-bottom: calc(var(--habi-bottom) + var(
   [data-app-shell] tbody tr { transition: background-color var(--dur-fast) var(--ease-out); }
   [data-app-shell] tbody tr:hover { background-color: var(--muted); }
 }
+/* „Calculator rapid” (AC2): fila aurie alunecă, conținutul filei intră de jos, moneda se rotește o dată, barele se umplu. */
+.calc-pill { transition: transform var(--dur-base) var(--ease-out); }
+.calc-in { animation: page-in var(--dur-fast) var(--ease-out) both; }
+.calc-coin { animation: calc-coin var(--dur-base) var(--ease-out) 1; }
+@keyframes calc-coin { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
+.calc-bar { position: relative; height: 8px; overflow: hidden; border-radius: 9999px; background: var(--muted); }
+.calc-bar i { position: absolute; inset: 0; transition: transform var(--dur-base) var(--ease-out); }
+.calc-bar i:first-child { transform-origin: left; transform: scaleX(var(--a, 0)); }
+.calc-bar i:last-child { transform-origin: right; transform: scaleX(var(--b, 0)); }
 .status-spin { animation: status-spin var(--dur-slow) linear infinite; }
 @keyframes status-spin { to { transform: rotate(360deg); } }
 /* Confirmarea de succes unică (<SuccessCheck>): bifa se desenează pe contur (stroke-dashoffset, singura excepție aprobată de la „doar transform și opacity”), cercul se extinde o dată. */
@@ -1207,6 +1216,8 @@ html[data-habi-corner] .hb-view { padding-bottom: calc(var(--habi-bottom) + var(
   .voice-wave__bar { transform: scaleY(.5); transition: none; }
   [data-flip-key].flip-from, [data-flip-key].flip-play { transform: none; transition: none; }
   .col-flash::after, .bell-ring { animation: none; }
+  .calc-in, .calc-coin { animation: none; }
+  .calc-pill, .calc-bar i { transition: none; }
   .success-check__path, .success-check__ring { animation: none; }
   .success-check__path { stroke-dashoffset: 0; }
   .row-hover:hover, .row-hover:focus-within { transform: none; }
@@ -1549,6 +1560,8 @@ a.hb-li:hover b { color: var(--gold-dark); }
 /* Cardurile de mai jos de conținutul din model: aceeași formă, fără apariția pe rând. */
 .hb-panel, .hb-lower .panel { border: 0; border-radius: 22px; background: var(--card); box-shadow: var(--hb-sh); }
 .hb-panel { padding: 20px 22px; }
+/* AC2: rândul subțire cu anunțul necitit, deasupra calculatorului. */
+.hb-strip { border-radius: 22px; background: var(--card); box-shadow: var(--hb-sh); }
 @media (max-width: 1180px) {
   .hb-kp { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hb-cols { grid-template-columns: minmax(0, 1fr); }

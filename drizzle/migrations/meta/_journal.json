@@ -3382,6 +3382,13 @@
       "when": 1798745923223,
       "tag": "0482_da5_dealalert_active_description",
       "breakpoints": true
+    },
+    {
+      "idx": 483,
+      "version": "7",
+      "when": 1798794686243,
+      "tag": "0483_ac2_home_calculator_settings",
+      "breakpoints": true
     }
   ]
 }

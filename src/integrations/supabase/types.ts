@@ -5434,6 +5434,28 @@ export type Database = {
         }
         Relationships: []
       }
+      home_calculator_settings: {
+        Row: {
+          config: NonNullable<Json>
+          id: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          config: NonNullable<Json>
+          id?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          config?: NonNullable<Json>
+          id?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       homedirect_listings: {
         Row: {
           external_id: string
@@ -17810,6 +17832,7 @@ export type Database = {
         Returns: Json
       }
       home_brief_publications: { Args: { _org: string }; Returns: Json }
+      home_calculator_config_valid: { Args: { c: Json }; Returns: boolean }
       home_lead_event_summary: { Args: { _org: string }; Returns: Json }
       home_price_acp: { Args: { _ids: string[]; _org: string }; Returns: Json }
       home_price_pool: {

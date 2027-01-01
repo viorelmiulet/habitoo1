@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/app/PageHeader";
+import { HomeCalculatorSettings } from "@/components/app/HomeCalculatorSettings";
 import { InlineLoading } from "@/components/app/LoadingState";
 import { QueryError } from "@/components/app/QueryError";
 import { appHead } from "@/components/app/app-head";
@@ -73,7 +74,7 @@ function SuperadminNewsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Noutăți"
-        description="Noutățile publicate apar pe Acasă la toate agențiile (ultimele 3)."
+        description="Cea mai nouă noutate publicată și necitită apare pe Acasă, la toate agențiile, ca un rând deasupra calculatorului."
         actions={<Button onClick={() => setDraft({ title: "", body: "", link_url: "", published_at: today() })}><Plus className="size-4" /> Noutate nouă</Button>}
       />
       {q.isLoading ? <InlineLoading /> : q.error ? <QueryError error={q.error} onRetry={() => q.refetch()} /> : (
@@ -106,6 +107,7 @@ function SuperadminNewsPage() {
           ))}
         </div>
       )}
+      <HomeCalculatorSettings />
       <Dialog open={draft !== null} onOpenChange={(o) => !o && setDraft(null)}>
         <DialogContent>
           <DialogHeader><DialogTitle>{draft?.id ? "Editează noutatea" : "Noutate nouă"}</DialogTitle></DialogHeader>
