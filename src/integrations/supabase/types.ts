@@ -10084,6 +10084,31 @@ export type Database = {
         }
         Relationships: []
       }
+      partner_api_sync_withdrawal_holds: {
+        Row: {
+          first_seen_at: string
+          organization_id: string
+          portal: string
+          seen_at: string
+          withdrawals: number
+        }
+        ComputedFields: never
+        Insert: {
+          first_seen_at?: string
+          organization_id: string
+          portal: string
+          seen_at?: string
+          withdrawals?: number
+        }
+        Update: {
+          first_seen_at?: string
+          organization_id?: string
+          portal?: string
+          seen_at?: string
+          withdrawals?: number
+        }
+        Relationships: []
+      }
       partner_api_test_agencies: {
         Row: {
           organization_id: string
@@ -18573,6 +18598,16 @@ export type Database = {
       partner_api_sync_stale_alert: {
         Args: { _minutes?: number }
         Returns: number
+      }
+      partner_api_sync_withdrawal_hold: {
+        Args: {
+          _gap_minutes?: number
+          _minutes?: number
+          _org: string
+          _portal: string
+          _withdrawals: number
+        }
+        Returns: boolean
       }
       partner_api_take_sync_queue: {
         Args: { _limit: number }

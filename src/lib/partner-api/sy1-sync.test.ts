@@ -11,11 +11,11 @@ import { SANDBOX_AGENCY_ID } from "./sandbox";
 const holder: { db: SyncTestDb | null } = { db: null };
 vi.mock("@/integrations/supabase/client.server", () => ({ get supabaseAdmin() { return holder.db; } }));
 vi.mock("@/lib/dynamic-feed-portals.server", () => ({ resolveIndexPortal: async (slug: string) => ({ slug }) }));
-const { runPartnerSync, supabaseSyncDeps, syncPortalOrganization, SYNC_BUDGET_MS, SYNC_LEASE_SECONDS, SYNC_IMAGE_COLUMNS } = await import("./sync.server");
+const { runPartnerSync, supabaseSyncDeps, syncPortalOrganization, isMassWithdrawal, SYNC_BUDGET_MS, SYNC_LEASE_SECONDS, SYNC_IMAGE_COLUMNS } = await import("./sync.server");
 
 const PORTALS = ["p1", "p2"];
 const MIGRATIONS = "drizzle/migrations";
-const migration = readdirSync(MIGRATIONS).filter(name => /_sy1_partner_sync_queue(_order)?\.sql$/.test(name)).sort().map(name => readFileSync(`${MIGRATIONS}/${name}`, "utf8")).join("\n");
+const migration = readdirSync(MIGRATIONS).filter(name => /_sy1_partner_sync_(queue|queue_order|withdrawal_hold)\.sql$/.test(name)).sort().map(name => readFileSync(`${MIGRATIONS}/${name}`, "utf8")).join("\n");
 let pg: PGlite;
 type Event = { portal: string; type: string; id: string };
 type Row = Record<string, unknown>;
@@ -38,7 +38,7 @@ beforeAll(async () => {
   await pg.exec(migration.replace(/--> statement-breakpoint/g, ""));
 });
 beforeEach(async () => {
-  await pg.exec(`DELETE FROM partner_api_sync_queue; DELETE FROM partner_api_sync_progress; DELETE FROM notifications; DELETE FROM user_roles;
+  await pg.exec(`DELETE FROM partner_api_sync_queue; DELETE FROM partner_api_sync_progress; DELETE FROM partner_api_sync_withdrawal_holds; DELETE FROM notifications; DELETE FROM user_roles;
     DELETE FROM portal_connections; DELETE FROM portal_publications; DELETE FROM organizations; DELETE FROM dynamic_feed_portals; DELETE FROM partner_api_agency_state; DELETE FROM properties;
     UPDATE partner_api_sync_lease SET holder = NULL, expires_at = '-infinity';
     INSERT INTO dynamic_feed_portals VALUES ('p1', true, 'api'), ('p2', true, 'both'), ('vechi', false, 'api');`);
@@ -70,6 +70,7 @@ async function world(agencies: { org: string; listings: number; photos?: number;
       partner_api_sync_lease_release: call("partner_api_sync_lease_release", "$1::uuid"),
       partner_api_sync_stale_alert: call("partner_api_sync_stale_alert", "$1::int"),
       partner_api_sync_queue_due: call("partner_api_sync_queue_due", "$1::int, $2::uuid[]"),
+      partner_api_sync_withdrawal_hold: call("partner_api_sync_withdrawal_hold", "$1::uuid, $2::text, $3::int"),
       partner_api_sync_queue_begin: call("partner_api_sync_queue_begin", "$1::uuid, $2::uuid, $3::int"),
       partner_api_sync_queue_mark: call("partner_api_sync_queue_mark", "$1::uuid, $2::text"),
       partner_api_sync_queue_fail: call("partner_api_sync_queue_fail", "$1::uuid"),
@@ -336,6 +337,60 @@ describe("SY1 — rezultat identic cu cel dinainte", () => {
   });
 });
 
+describe("SY1 — retragerile în masă nu pleacă dintr-o singură citire", () => {
+  it("regula: cel puțin 20 de retrageri care sunt cel puțin jumătate din anunțurile vizibile", () => {
+    expect(isMassWithdrawal(19, 19)).toBe(false);
+    expect(isMassWithdrawal(20, 40)).toBe(true);
+    expect(isMassWithdrawal(20, 41)).toBe(false);
+    expect(isMassWithdrawal(600, 2000)).toBe(false);
+    expect(isMassWithdrawal(2000, 2000)).toBe(true);
+  });
+
+  it("o citire care întoarce dintr-odată zero anunțuri nu retrage nimic; la citirea bună următoare nu apare niciun eveniment", async () => {
+    const w = await world([{ org: ORG(1), listings: 30, seed: 1 }]);
+    await runPartnerSync("queue");
+    const before = w.events.length; const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const pubs = w.tables["portal_publications"]!;
+    // Citire greșită: selecția vine goală pentru ambele portaluri.
+    w.tables["portal_publications"] = []; w.db.touch();
+    await pg.query("SELECT partner_api_enqueue_sync($1::uuid[])", [list([ORG(1)])]);
+    expect(await runPartnerSync("queue")).toMatchObject({ pairs: 2, failed: 0, finished: 1 });
+    expect(w.events.length).toBe(before);
+    expect(w.tables["partner_api_listing_state"]!.filter(r => r["visible"])).toHaveLength(60);
+    expect(await scalar<number>("SELECT count(*)::int AS v FROM partner_api_sync_withdrawal_holds")).toBe(2);
+    // Jurnalul primește doar numere.
+    const held = warn.mock.calls.filter(c => c[0] === "partner_api_sync_mass_withdrawal_held");
+    expect(held.map(c => c.slice(1))).toEqual([["p1", 30, 30, 0, 0, 0, 0], ["p2", 30, 30, 0, 0, 0, 0]]);
+    warn.mockRestore();
+    // Citirea revine la normal: nimic de trimis.
+    w.tables["portal_publications"] = pubs; w.db.touch();
+    await pg.query("SELECT partner_api_enqueue_sync($1::uuid[])", [list([ORG(1)])]);
+    await runPartnerSync("queue");
+    expect(w.events.length).toBe(before);
+    expect(w.applied.at(-1)!.listings.every(l => l.visible)).toBe(true);
+  });
+
+  it("o debifare reală a tuturor anunțurilor pleacă după ce este calculată la fel timp de zece minute", async () => {
+    const w = await world([{ org: ORG(1), listings: 25, seed: 1 }]);
+    await runPartnerSync("queue");
+    const before = w.events.length; vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const row of w.tables["portal_publications"]!) if (row["portal_key"] === "p1") row["enabled"] = false;
+    w.db.touch();
+    const pass = async () => { await pg.query("SELECT partner_api_enqueue_sync($1::uuid[])", [list([ORG(1)])]); await runPartnerSync("queue"); return w.events.length - before; };
+    expect(await pass()).toBe(0);
+    await pg.exec("UPDATE partner_api_sync_withdrawal_holds SET first_seen_at = now() - interval '6 minutes', seen_at = now() - interval '5 minutes'");
+    expect(await pass()).toBe(0);
+    // O pauză mai lungă între două citiri reia așteptarea de la capăt.
+    await pg.exec("UPDATE partner_api_sync_withdrawal_holds SET first_seen_at = now() - interval '30 minutes', seen_at = now() - interval '8 minutes'");
+    expect(await pass()).toBe(0);
+    await pg.exec("UPDATE partner_api_sync_withdrawal_holds SET first_seen_at = now() - interval '11 minutes', seen_at = now() - interval '5 minutes'");
+    expect(await pass()).toBe(25);
+    vi.restoreAllMocks();
+    expect(w.events.slice(before).every(e => e.portal === "p1" && e.type === "listing.withdrawn")).toBe(true);
+    expect(await scalar<number>("SELECT count(*)::int AS v FROM partner_api_sync_withdrawal_holds")).toBe(0);
+  });
+});
+
 describe("SY1 — coada, avertismentul și drepturile din migrare", () => {
   it("agenția de test nu se sincronizează și nu rămâne în coadă", async () => {
     await world([{ org: ORG(1), listings: 1, seed: 1 }]);
@@ -394,7 +449,10 @@ describe("SY1 — coada, avertismentul și drepturile din migrare", () => {
       for (const role of ["anon", "authenticated"]) expect(await scalar<boolean>(`SELECT has_function_privilege('${role}', 'public.${fn}', 'EXECUTE') AS v`)).toBe(false);
       expect(await scalar<boolean>(`SELECT has_function_privilege('service_role', 'public.${fn}', 'EXECUTE') AS v`)).toBe(true);
     }
-    for (const role of ["anon", "authenticated"]) expect(await scalar<boolean>(`SELECT has_table_privilege('${role}', 'public.partner_api_sync_progress', 'SELECT') AS v`)).toBe(false);
+    for (const table of ["partner_api_sync_progress", "partner_api_sync_withdrawal_holds"]) {
+      for (const role of ["anon", "authenticated"]) expect(await scalar<boolean>(`SELECT has_table_privilege('${role}', 'public.${table}', 'SELECT') AS v`)).toBe(false);
+      expect(await scalar<boolean>(`SELECT relrowsecurity AS v FROM pg_class WHERE relname = '${table}'`)).toBe(true);
+    }
     expect(await scalar<boolean>("SELECT relrowsecurity AS v FROM pg_class WHERE relname = 'partner_api_sync_progress'")).toBe(true);
     expect(migration).toMatch(/FROM PUBLIC, anon, authenticated/);
     expect(migration).not.toMatch(/\b(DROP|TRUNCATE)\b/);

@@ -32,9 +32,20 @@ export type SyncDeps = {
   listingExtras?: (portal: string, org: string) => Promise<Record<string, ListingExtras>>;
   /** PI1 — first fill for unchanged listings: no event and no updated_at change. */
   backfillListingExtras?: (portal: string, org: string, rows: ListingExtrasRow[]) => Promise<void>;
+  /**
+   * SY1 — asked only for a mass withdrawal (`isMassWithdrawal`): true = the same result was computed over the
+   * confirmation window and may be applied; false = it waits, and the withdrawals are left out of this batch.
+   */
+  confirmWithdrawals?: (portal: string, org: string, info: { withdrawals: number; visibleBefore: number; current: number }) => Promise<boolean>;
   /** Atomic: activations first, then listings, agents, then deactivations. */
   apply: (portal: string, batch: SyncBatch) => Promise<void>;
 };
+
+export const MASS_WITHDRAWAL_MIN = 20;
+/** At least 20 withdrawals that are at least half of what the portal sees for the agency: never applied on one reading. */
+export function isMassWithdrawal(withdrawals: number, visibleBefore: number): boolean {
+  return withdrawals >= MASS_WITHDRAWAL_MIN && withdrawals * 2 >= visibleBefore;
+}
 
 export async function syncPortalOrganization(portal: string, org: string, deps: SyncDeps, hash: (v: string) => string = digest) {
   const [active, previousAgency, previousListings, previousAgents] = await Promise.all([
@@ -53,6 +64,16 @@ export async function syncPortalOrganization(portal: string, org: string, deps: 
     agents: diffAgents(previousAgents, agents, hash),
     developments: deps.developmentState ? diffDevelopments(previousDevelopments, dev.developments, hash) : [],
   };
+  const withdrawals = batch.listings.filter(l => !l.visible).length;
+  const visibleBefore = previousListings.filter(l => l.visible).length;
+  if (deps.confirmWithdrawals && isMassWithdrawal(withdrawals, visibleBefore)
+    && !(await deps.confirmWithdrawals(portal, org, { withdrawals, visibleBefore, current: listings.length }))) {
+    // Held: nothing that removes data from the portal leaves in this batch; additions and updates still do.
+    batch.listings = batch.listings.filter(l => l.visible);
+    batch.developments = batch.developments.filter(d => d.visible);
+    batch.agencies = batch.agencies.filter(a => a.active);
+    batch.agents = batch.agents.filter(a => !a.deleted);
+  }
   if (batch.agencies.length || batch.listings.length || batch.agents.length || batch.developments.length) await deps.apply(portal, batch);
   if (backfill.length && deps.backfillListingExtras) await deps.backfillListingExtras(portal, org, backfill);
   return { listings: batch.listings.length, agents: batch.agents.length, agencies: batch.agencies.length };
@@ -86,9 +107,20 @@ export function supabaseSyncDeps(db: Admin): SupabaseSyncDeps {
   const orgRows = new Map<string, Map<string, PropertyRow | null>>();
   const orgImages = new Map<string, Map<string, PropertyImageRow[]>>();
   const orgAgents = new Map<string, PartnerAgent[]>();
+  // Sizes of the last eligibility read per pair, for the journal line of a held mass withdrawal.
+  const lastRead = new Map<string, { selected: number; rows: number; eligible: number }>();
   return {
+    async confirmWithdrawals(portal, org, info) {
+      const r = await db.rpc("partner_api_sync_withdrawal_hold", { _org: org, _portal: portal, _withdrawals: info.withdrawals });
+      if (r.error) throw r.error;
+      const read = lastRead.get(`${portal}:${org}`);
+      // Counts only: how many were to be withdrawn, how many the portal saw, and the sizes of the read that led here.
+      console.warn(r.data === true ? "partner_api_sync_mass_withdrawal_applied" : "partner_api_sync_mass_withdrawal_held", portal, info.withdrawals, info.visibleBefore, info.current, read?.selected ?? -1, read?.rows ?? -1, read?.eligible ?? -1);
+      return r.data === true;
+    },
     release(org) {
       orgRows.delete(org); orgImages.delete(org); orgAgents.delete(org);
+      for (const key of [...lastRead.keys()]) if (key.endsWith(`:${org}`)) lastRead.delete(key);
       for (const cache of [unitCache, extrasCache]) for (const key of [...cache.keys()]) if (key.endsWith(`:${org}`)) cache.delete(key);
     },
     async agencyActive(portal, org) {
@@ -131,6 +163,7 @@ export function supabaseSyncDeps(db: Admin): SupabaseSyncDeps {
       const eligible = await hydratePropertyPortalTexts(db, org, portal, rows.filter(isPropertyFeedEligible));
       // Large agencies only: sizes and durations of the three read stages (selection, rows and photos, portal texts).
       if (ids.length >= 500) console.log("partner_api_sync_read", portal, ids.length, missing.length, t1 - t0, t2 - t1, Date.now() - t2);
+      lastRead.set(`${portal}:${org}`, { selected: ids.length, rows: rows.length, eligible: eligible.length });
       unitCache.set(`${portal}:${org}`, eligible);
       extrasCache.set(`${portal}:${org}`, Object.fromEntries(eligible.map(row => [row.id, mapListingExtras(row)])));
       return eligible.map(row => mapPartnerListing(row, photos.get(row.id) ?? []));
