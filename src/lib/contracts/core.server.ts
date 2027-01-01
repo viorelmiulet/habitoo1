@@ -11,9 +11,9 @@ import { contractAudit as audit, loadContract, type ContractCtx } from "@/lib/co
 import { COMPANY_STRUCK_OFF_SEND, companyStruckOff } from "@/lib/contracts/agency-readiness";
 import { readStoredTranslation } from "@/lib/contracts/bilingual";
 import { joinedNames } from "@/lib/contracts/co-parties";
-import { isReservation, reservationRoleLabel } from "@/lib/contracts/reservation";
+import { contractPartyRoleLabel, isReservation, reservationIbanMissing } from "@/lib/contracts/reservation";
 import { FINAL_PDF_PENDING, finalizationDue, statusAfterLinkRequest } from "@/lib/contracts/sign-document";
-import { maskCnp, partyRoleLabels } from "@/lib/contracts/templates";
+import { maskCnp } from "@/lib/contracts/templates";
 import { signatureSendRefusal, translationReview, withoutTranslationReview } from "@/lib/contracts/translation-edit";
 
 export const CONTRACTS_BUCKET = "contract-documents";
@@ -204,7 +204,7 @@ export async function getContractCore(ctx: ContractCtx, data: { id: string; reve
     return {
       id: p.id,
       role: p.role,
-      roleLabel: reservationRoleLabel(contract.kind, p.role, partyRoleLabels[p.role] ?? p.role),
+      roleLabel: contractPartyRoleLabel(contract.kind, p.role),
       fullName: p.full_name,
       email: p.email,
       phone: p.phone,
@@ -229,6 +229,8 @@ export async function getContractCore(ctx: ContractCtx, data: { id: string; reve
   return {
     // RZ2A: fragmentele schimbate de mână într-o ciornă de rezervare, care nu se mai actualizează singure.
     reservationWarnings,
+    // RZ2A-final: ciornă cu plata prin transfer, cât agenția nu are IBAN; dispare după setare, la următoarea deschidere.
+    reservationIbanMissing: reservationIbanMissing(contract),
     // CR6: cererea de ștergere și dreptul apelantului de a șterge.
     deletion,
     contract: {

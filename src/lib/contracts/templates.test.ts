@@ -18,6 +18,8 @@ describe("contract templates", () => {
       "Contract de comision",
       "Contract de comodat",
       "Contract de vizionare",
+      // RZ2A: al șaselea tip are doar numele aici; nu este în `CONTRACT_KINDS` până la formular (RZ2B).
+      "Contract de rezervare",
     ]);
   });
 

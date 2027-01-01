@@ -8,7 +8,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader, getRequestIP } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { CONTRACTS_BUCKET, renderAndStorePdf } from "@/lib/contracts.functions";
-import { contractKindLabels, partyRoleLabels } from "@/lib/contracts/templates";
+import { contractPartyRoleLabel } from "@/lib/contracts/reservation";
+import { contractKindLabels } from "@/lib/contracts/templates";
 import { SIGN_REFUSALS, finalizationDue, signDocumentVersion } from "@/lib/contracts/sign-document";
 import { finalEmailAddress } from "@/lib/contracts/final-email";
 import { realSignDocumentDeps, resolveSignLink, signDocumentUrl } from "@/lib/contracts/sign-document.server";
@@ -68,7 +69,7 @@ export const getSignatureRequest = createServerFn({ method: "POST" })
       contractKind: contractKindLabels[contract.kind] ?? "Document",
       agencyName: org?.name ?? "Agenție imobiliară",
       partyName: party.full_name,
-      partyRole: partyRoleLabels[party.role] ?? party.role,
+      partyRole: contractPartyRoleLabel(contract.kind, party.role),
       hasDocument: version.path !== null,
       final: version.final,
       pendingSignatures: version.pending > 0,

@@ -9,7 +9,7 @@ import {
 import { useReservationDeps } from "../reservation.server";
 import { RESERVATION_TEMPLATE_BODY } from "../reservation-template";
 import { roDate } from "../printed";
-import { refusal, reviewTranslation, send, sign } from "./life";
+import { openLink, refusal, reviewTranslation, send, sign } from "./life";
 import { simulatedTranslator } from "./translator";
 import { cv0, db } from "./state";
 import { ADMIN_A, ADMIN_B, AGENT_A, AGENT_PARTY, ANA, COLLEAGUE_A, ION, ORG_A, ORG_B, actAs, contract, flat, keepPdf, partiesOf, pdfOf, seed, useWorld, works } from "./world";
@@ -22,7 +22,8 @@ let restore = () => {};
 
 beforeAll(async () => {
   // Migrarea reală a tipului, peste baza suitei (celelalte fișiere ale suitei rămân pe lista lor de migrări).
-  await db().pg.exec(readFileSync("drizzle/migrations/0495_rz2a_reservation_contract.sql", "utf8").replaceAll("--> statement-breakpoint", ""));
+  for (const file of ["0495_rz2a_reservation_contract.sql", "0496_rz2a_final_art9.sql"])
+    await db().pg.exec(readFileSync(`drizzle/migrations/${file}`, "utf8").replaceAll("--> statement-breakpoint", ""));
   restore = useReservationDeps({
     today: () => state.today, rate: async () => state.rate,
     bank: async (orgId) => { state.bankAsked.push(orgId); return state.banks.get(orgId) ?? null; },
@@ -51,7 +52,7 @@ async function create(userId: string, input: unknown): Promise<string> {
 async function open(contractId: string, userId = AGENT_A) {
   actAs(userId);
   const { getContract } = await import("@/lib/contracts.functions");
-  return (getContract as unknown as (input: { data: unknown }) => Promise<{ contract: { body: string; kind: string; status: string }; parties: { role: string; roleLabel: string }[]; reservationWarnings: string[] }>)({ data: { id: contractId, revealIdData: false } });
+  return (getContract as unknown as (input: { data: unknown }) => Promise<{ contract: { body: string; kind: string; status: string }; parties: { id: string; role: string; roleLabel: string }[]; reservationWarnings: string[]; reservationIbanMissing: boolean }>)({ data: { id: contractId, revealIdData: false } });
 }
 
 works(AREA, "Șablonul Habitoo există, este cel din cod și rămâne inactiv până la formular", async () => {
@@ -131,6 +132,7 @@ works(AREA, "Ciorna se reîmprospătează la deschidere și la PDF; după trimit
   expect(opened.contract.body).toContain("echivalentul a 8.100,00 lei la cursul BNR de 5,4000 lei/EUR din 05.01.2027");
   expect(opened.reservationWarnings).toEqual([]);
   expect(opened.parties.map((party) => party.roleLabel)).toEqual(["Agent", "Cumpărător"]);
+  expect(opened.reservationIbanMissing).toBe(false);
   state.today = "2027-01-06"; state.rate = { day: "2027-01-06", rate: 5.5 };
   const pdf = await pdfOf(id);
   keepPdf("16-rezervare", pdf.bytes);
@@ -152,6 +154,10 @@ works(AREA, "Ciorna se reîmprospătează la deschidere și la PDF; după trimit
   state.today = "2027-01-08"; state.rate = { day: "2027-01-08", rate: 6 };
   expect((await open(id)).contract.body).toBe(sent.body);
   expect(flat((await pdfOf(id)).text)).toContain("8.400,00 lei la cursul BNR de 5,6000 lei/EUR din 07.01.2027");
+  // RZ2A-final: pe pagina publică de semnare, cumpărătorul este „Cumpărător”.
+  const roles = new Map(opened.parties.map((party) => [party.id, party.role]));
+  const shown = await Promise.all(links.map(async (link) => [roles.get(link.partyId), ((await openLink(link.token)) as { partyRole?: string }).partyRole]));
+  expect(shown).toEqual([["agent", "Agent"], ["client", "Cumpărător"]]);
   for (const [index, link] of links.entries()) await sign(link.token, index + 1);
   const signed = await contract(id);
   expect([signed.status, signed.body]).toEqual(["signed", sent.body]);
@@ -171,11 +177,15 @@ works(AREA, "Fragmentul editat de mână rămâne textul agentului, cu avertisme
 works(AREA, "Transfer fără IBAN: ciornă cu linie de completat, trimitere refuzată; după setare, ciorna îl primește singură", async () => {
   const id = await create(AGENT_A, await request({ reservationMethod: "transfer" }));
   expect((await contract(id)).body).toContain(`prin transfer bancar în contul agenției, IBAN ${IBAN_BLANK}, denumită în continuare`);
+  expect((await open(id)).reservationIbanMissing).toBe(true);
+  expect((await open(id, ADMIN_A)).reservationIbanMissing).toBe(true);
   expect(await refusal(() => send(id, { inPerson: true }))).toBe(RESERVATION_IBAN_MISSING);
   expect((await contract(id)).status).toBe("draft");
   expect((await db().sql("select id from contract_signature_tokens")).length).toBe(0);
   state.banks.set(ORG_A, { iban: IBAN_A, bankName: "Banca Inventată" });
-  expect((await open(id)).contract.body).toContain("prin transfer bancar în contul agenției, IBAN RO49 AAAA 1B31 0075 9384 0000, deschis la Banca Inventată, denumită în continuare");
+  const filled = await open(id);
+  expect(filled.contract.body).toContain("prin transfer bancar în contul agenției, IBAN RO49 AAAA 1B31 0075 9384 0000, deschis la Banca Inventată, denumită în continuare");
+  expect(filled.reservationIbanMissing).toBe(false);
   await send(id, { inPerson: true });
   expect((await contract(id)).status).toBe("pending_signature");
   // Jurnalul nu conține IBAN-ul.
@@ -258,6 +268,10 @@ works(AREA, "Cele cinci tipuri existente se creează cu același text ca înaint
     const made = await contract(await mustCreate(AGENT_A, await requestFor(kind)));
     bodies[kind] = createHash("md5").update(made.body.replace(/\d{2}\.\d{2}\.\d{4}/g, "ZZ.LL.AAAA")).digest("hex");
     expect(made.body).not.toMatch(/serie_numar_scurt|rezervare\./);
+    // RZ2A-final: la celelalte tipuri rolul `client` rămâne „Client”, fără atenționări de rezervare.
+    const seen = await open(made.id);
+    expect(seen.parties.filter((party) => party.role === "client").every((party) => party.roleLabel === "Client")).toBe(true);
+    expect([seen.reservationWarnings, seen.reservationIbanMissing]).toEqual([[], false]);
   }
   expect(bodies).toEqual(JSON.parse(readFileSync("src/lib/contracts/cv0/rz2a-bodies-before.json", "utf8")));
 });

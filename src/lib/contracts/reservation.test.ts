@@ -9,7 +9,7 @@ import { NUMBERED_CONTRACT_KINDS, SERIES_CONTRACT_KINDS, contractNumberVariables
 import {
   BNR_RATE_UNAVAILABLE, CASH_LIMIT_RON, IBAN_BLANK, RESERVATION_IBAN_MISSING, RESERVATION_PAYMENT_EDITED, RESERVATION_RATE_EDITED, RESERVATION_SIGNATURE_TITLES,
   RESERVATION_TOO_LONG, expandReservationTemplate, paymentFragment, pickBnrRate, printedRon, rateFragment, readReservation, refreshReservation, reservationDateRefusal,
-  reservationInput, reservationRoleLabel, reservationSendRefusal, reservationVars, reservationWarnings, ronFor,
+  reservationInput, reservationRoleLabel, contractPartyRoleLabel, reservationIbanMissing, RESERVATION_IBAN_NOTICE, RESERVATION_IBAN_ADMIN_ACTION, RESERVATION_IBAN_AGENT_HINT, reservationSendRefusal, reservationVars, reservationWarnings, ronFor,
   type ReservationInput, type ReservationPeople, type ReservationPrinted,
 } from "./reservation";
 import { RESERVATION_TEMPLATE_BODY, RESERVATION_TEMPLATE_NAME } from "./reservation-template";
@@ -156,7 +156,7 @@ describe("RZ2A opțiunile: numai varianta aleasă, cu textul exact", () => {
       "Art. 3 La interior, imobilul va dispune de:\n- tencuială, glet, lavabil;\n- instalații electrice, termice și sanitare;\n- întrerupătoare și prize;\n- gresie, faianță în bucătărie, baie, holuri, balcon;\n- parchet;\n- obiecte sanitare în baie;\n- centrală proprie de apartament;\n- uși interioare;\n- tâmplărie PVC cu geam termopan;\n- ușă de intrare.",
       "Art. 6 Toate taxele notariale, comisioanele și spezele bancare aferente plăților și creditului cumpărătorului și extrasele de informare vor fi suportate de către cumpărător. Costurile radierii ipotecilor și a altor sarcini existente asupra imobilului sunt suportate de vânzător.",
       "Art. 7 Pe toată durata de valabilitate a prezentului contract, vânzătorul se obligă să nu vândă, să nu promită spre vânzare, să nu rezerve altei persoane, să nu greveze cu sarcini noi și să nu închirieze imobilul.",
-      "Art. 9 În conformitate cu dispozițiile art. 1538-1543 din Codul Civil, părțile inserază următoarele clauze penale și reguli de restituire:",
+      "Art. 9 În conformitate cu dispozițiile art. 1538-1543 din Codul Civil, părțile inserează următoarele clauze penale și reguli de restituire:",
       "Prelungirea se face numai prin act adițional scris, iar durata totală, cu tot cu prelungiri, nu poate depăși 60 de zile.",
       "Art. 14 Declarația vânzătorului\nVânzătorul, prin reprezentant, declară pe propria răspundere că nu există litigii privind imobilul sau terenul și că imobilul nu este rezervat sau promis altei persoane.",
       "Litigiile se soluționează pe cale amiabilă, iar în lipsa unui acord, de instanțele competente potrivit legii.",
@@ -288,6 +288,34 @@ describe("RZ2A ciorna se reîmprospătează, fragmentul schimbat de mână răm�
   });
 });
 
+describe("RZ2A-final rolul părților și atenționarea de IBAN", () => {
+  it("rolul `client` se numește „Cumpărător” numai la rezervare; la celelalte tipuri rămâne „Client”", () => {
+    expect(contractPartyRoleLabel("reservation", "client")).toBe("Cumpărător");
+    expect(contractPartyRoleLabel("reservation", "agent")).toBe("Agent");
+    for (const kind of CONTRACT_KINDS) expect(contractPartyRoleLabel(kind, "client")).toBe("Client");
+    expect(contractPartyRoleLabel("commission", "buyer")).toBe("Cumpărător");
+    expect(contractPartyRoleLabel("rent_agreement", "tenant")).toBe("Chiriaș");
+    expect(contractPartyRoleLabel("viewing", "necunoscut")).toBe("necunoscut");
+  });
+  it("atenționarea apare numai la ciorna cu transfer și fără IBAN și dispare după setare", () => {
+    const data = (method: "cash" | "transfer", iban: string | null) => ({
+      reservation: { input: choices({ reservationMethod: method }), printed: { ...PRINTED, iban, bankName: null }, contractDay: "2027-01-04" },
+    });
+    expect(reservationIbanMissing({ kind: "reservation", status: "draft", data: data("transfer", null) })).toBe(true);
+    expect(reservationIbanMissing({ kind: "reservation", status: "draft", data: data("transfer", "  ") })).toBe(true);
+    expect(reservationIbanMissing({ kind: "reservation", status: "draft", data: data("transfer", "RO49AAAA1B31007593840000") })).toBe(false);
+    expect(reservationIbanMissing({ kind: "reservation", status: "draft", data: data("cash", null) })).toBe(false);
+    expect(reservationIbanMissing({ kind: "reservation", status: "pending_signature", data: data("transfer", null) })).toBe(false);
+    expect(reservationIbanMissing({ kind: "commission", status: "draft", data: data("transfer", null) })).toBe(false);
+    expect(reservationIbanMissing({ kind: "reservation", status: "draft", data: {} })).toBe(false);
+    expect([RESERVATION_IBAN_NOTICE, RESERVATION_IBAN_ADMIN_ACTION, RESERVATION_IBAN_AGENT_HINT]).toEqual([
+      "IBAN-ul agenției nu este setat. Până atunci, contractul nu poate fi trimis la semnat.",
+      "Deschide Setări agenție",
+      "Cere administratorului să îl completeze în Setări → Agenție.",
+    ]);
+  });
+});
+
 describe("RZ2A tipul: serie proprie, semnături, date cerute agenției, invizibil până la RZ2B", () => {
   it("are serie proprie în Setări → Numerotare contracte și numărul scurt în antet", () => {
     expect(SERIES_CONTRACT_KINDS).toEqual(["commission", "viewing", "exclusive_representation", "reservation"]);
@@ -312,7 +340,15 @@ describe("RZ2A tipul: serie proprie, semnături, date cerute agenției, invizibi
     expect(NUMBERED_CONTRACT_KINDS).toEqual(["commission", "viewing", "exclusive_representation"]);
     expect(newContractKinds().map((item) => item.kind)).not.toContain("reservation");
     const migration = readFileSync("drizzle/migrations/0495_rz2a_reservation_contract.sql", "utf8");
-    expect(migration).toContain(`SELECT NULL, 'reservation', '${RESERVATION_TEMPLATE_NAME}', $rz2a$${RESERVATION_TEMPLATE_BODY}$rz2a$, false,`);
+    // RZ2A-final: migrarea de la început are scrierea veche de la art. 9; 0496 o corectează, iar codul are forma corectată.
+    const typo = "părțile inserază următoarele clauze penale", fixed = "părțile inserează următoarele clauze penale";
+    expect(RESERVATION_TEMPLATE_BODY.split(fixed).length).toBe(2);
+    expect(RESERVATION_TEMPLATE_BODY).not.toContain("inserază");
+    expect(migration).toContain(`SELECT NULL, 'reservation', '${RESERVATION_TEMPLATE_NAME}', $rz2a$${RESERVATION_TEMPLATE_BODY.replace(fixed, typo)}$rz2a$, false,`);
+    const correction = readFileSync("drizzle/migrations/0496_rz2a_final_art9.sql", "utf8");
+    expect(correction).toContain(`SET body = replace(body, '${typo}', '${fixed}')`);
+    expect(correction).toContain("WHERE organization_id IS NULL");
+    expect(correction.match(/\bUPDATE\b/g)).toHaveLength(1);
     expect(migration).toContain("REVOKE ALL ON FUNCTION public.save_contract_number_series(text, text, integer) FROM PUBLIC, anon, authenticated;");
     for (const file of ["expo/lib/api-contract.json", "src/lib/mobile-contracts.ts", "src/lib/mobile-contract-new.ts", "src/lib/ai/tools/habi.server.ts", "src/components/app/contracts/NewContractDialog.tsx"]) {
       expect(readFileSync(file, "utf8")).not.toMatch(/reservation|rezervare/i);

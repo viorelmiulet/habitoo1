@@ -26,6 +26,8 @@ import { InventoryEditor } from "@/components/app/contracts/InventoryEditor";
 import { ContractBodyPreview } from "@/components/app/contracts/ContractBodyPreview";
 import { commaDiacritics } from "@/lib/contracts/printed";
 import { ContractCheckPanel } from '@/components/app/contracts/ContractCheckPanel';
+import { ReservationNotices } from "@/components/app/contracts/ReservationNotices";
+import { useCurrentUser } from "@/hooks/use-session";
 import { BilingualText } from "@/components/app/contracts/BilingualText";
 import { ContractInventoryView } from "@/components/app/contracts/ContractInventoryView";
 import { alignText, isBilingualContract, readStoredTranslation } from "@/lib/contracts/bilingual";
@@ -67,6 +69,7 @@ function ContractDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const fetchContract = useServerFn(getContract);
+  const { data: user } = useCurrentUser();
   const runUpdate = useServerFn(updateContractBody);
   const runInventoryUpdate = useServerFn(updateContractInventory);
   const runPdf = useServerFn(generateContractPdf);
@@ -218,7 +221,7 @@ function ContractDetailPage() {
   if (detail.isError || !detail.data)
     return <p className="text-sm text-destructive">Documentul nu a putut fi încărcat.</p>;
 
-  const { contract, parties, documents, deletion } = detail.data;
+  const { contract, parties, documents, deletion, reservationWarnings, reservationIbanMissing } = detail.data;
   const deletionSubject = {
     title: contract.title, number: contract.number, docSeries: contract.docSeries, docNumber: contract.docNumber, status: contract.status,
     partiesSigned: parties.filter((p) => p.signedAt).length, partiesTotal: parties.length,
@@ -271,6 +274,7 @@ function ContractDetailPage() {
   return (
     <div className="space-y-5">
       <ContractCheckPanel key={id} id={id} />
+      <ReservationNotices warnings={reservationWarnings} ibanMissing={reservationIbanMissing} admin={user?.role === "agency_admin"} />
       {contract.finalPending ? (
         <p role="status" className="rounded-[14px] border border-border bg-muted px-4 py-3 text-sm font-medium text-foreground">
           {FINAL_PDF_PENDING}

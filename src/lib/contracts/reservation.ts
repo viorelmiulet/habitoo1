@@ -9,7 +9,7 @@ import { formatIban } from "@/lib/iban";
 import { partyInput } from "./create-input";
 import { CONTRACT_LANGUAGE_CODES } from "./languages";
 import { roAmount, roDate } from "./printed";
-import { renderTemplate, type TemplateVars } from "./templates";
+import { partyRoleLabels, renderTemplate, type TemplateVars } from "./templates";
 
 export const RESERVATION_KIND = "reservation" as const;
 export const RESERVATION_KIND_LABEL = "Contract de rezervare";
@@ -34,6 +34,13 @@ export const RESERVATION_SIGNATURE_TITLES = { agent: "Vânzător (prin reprezent
 export const RESERVATION_ROLE_LABELS: Record<string, string> = { client: "Cumpărător" };
 export const reservationRoleLabel = (kind: string, role: string, fallback: string) =>
   isReservation(kind) ? RESERVATION_ROLE_LABELS[role] ?? fallback : fallback;
+/** Numele rolului unei părți în ecrane, pentru orice tip: „Cumpărător” la rezervare, „Client” la celelalte. */
+export const contractPartyRoleLabel = (kind: string, role: string) => reservationRoleLabel(kind, role, partyRoleLabels[role] ?? role);
+
+/** Atenționarea de pe fișa unei ciorne cu plata prin transfer, cât agenția nu are IBAN. */
+export const RESERVATION_IBAN_NOTICE = "IBAN-ul agenției nu este setat. Până atunci, contractul nu poate fi trimis la semnat.";
+export const RESERVATION_IBAN_ADMIN_ACTION = "Deschide Setări agenție";
+export const RESERVATION_IBAN_AGENT_HINT = "Cere administratorului să îl completeze în Setări → Agenție.";
 
 /* ------------------------------------------------------------------ */
 /* Alegerile                                                           */
@@ -327,6 +334,13 @@ export function readReservation(data: unknown): ReservationSnapshot | null {
     signatureTitles: typeof titles["agent"] === "string" && typeof titles["client"] === "string" ? { agent: titles["agent"], client: titles["client"] } : null,
     lockedAt: typeof raw["lockedAt"] === "string" ? raw["lockedAt"] : null,
   };
+}
+
+/** Ciornă de rezervare cu plata prin transfer, fără IBAN tipărit: nu poate pleca la semnat până la setarea lui. */
+export function reservationIbanMissing(contract: { kind: string; status: string; data: unknown }): boolean {
+  if (!isReservation(contract.kind) || contract.status !== "draft") return false;
+  const saved = readReservation(contract.data);
+  return saved !== null && saved.input.reservationMethod === "transfer" && !saved.printed.iban?.trim();
 }
 
 type Paragraph = { ro: string; translated: string; values?: string[] };
