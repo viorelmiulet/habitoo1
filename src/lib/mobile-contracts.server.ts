@@ -8,6 +8,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { apiError } from "@/lib/api-route";
 import { CONTRACT_DELETED, CONTRACT_NOT_FOUND } from "@/lib/contracts/access";
 import { COMPANY_STRUCK_OFF_SEND } from "@/lib/contracts/agency-readiness";
+import { BNR_RATE_UNAVAILABLE, RESERVATION_IBAN_MISSING, RESERVATION_TOO_LONG } from "@/lib/contracts/reservation";
 import { TRANSLATION_NOT_VERIFIED } from "@/lib/contracts/translation-edit";
 import { assertMobileOrgActive } from "@/lib/mobile-api.server";
 import {
@@ -33,6 +34,8 @@ async function ruled<T>(run: () => Promise<T>): Promise<T> {
     if ([core.CONTRACT_CANCELLED, COMPANY_STRUCK_OFF_SEND, TRANSLATION_NOT_VERIFIED, core.TRANSLATION_REVIEW_LOCKED, core.TRANSLATION_REVIEW_MISSING].includes(message)) throw apiError(409, message);
     // IP4: agenția demonstrativă nu trimite contracte la semnat la distanță; și aplicația instalată primește propoziția.
     if (isReviewDemoRefusal(message)) throw apiError(409, message);
+    // RZ2B: refuzurile contractului de rezervare la „Trimite la semnat” ajung pe telefon cu propoziția lor.
+    if ([RESERVATION_TOO_LONG, BNR_RATE_UNAVAILABLE, RESERVATION_IBAN_MISSING].includes(message)) throw apiError(409, message);
     if (message === core.CONTRACT_DOCUMENT_INVALID) throw apiError(400, message);
     if (message === core.CONTRACTS_UNREADABLE) throw apiError(500, message);
     throw problem;

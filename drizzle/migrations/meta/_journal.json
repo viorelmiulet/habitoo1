@@ -3494,6 +3494,13 @@
       "when": 1798825227108,
       "tag": "0498_pf1_background_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 499,
+      "version": "7",
+      "when": 1798827163217,
+      "tag": "0499_rz2b_reservation_template_active",
+      "breakpoints": true
     }
   ]
 }

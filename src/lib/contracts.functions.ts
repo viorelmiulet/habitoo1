@@ -57,7 +57,7 @@ export const saveTemplate = createServerFn({ method: "POST" })
     z
       .object({
         id: uuid.optional(),
-        kind: z.enum([...CONTRACT_KINDS, "gdpr_notice"]),
+        kind: z.enum([...CONTRACT_KINDS, "gdpr_notice", "reservation"]),
         name: z.string().trim().min(3).max(160),
         body: z.string().min(10),
         copyOf: uuid.optional(),
@@ -183,7 +183,15 @@ export const createContract = createServerFn({ method: "POST" })
     return createContractCore(context as unknown as Ctx, data);
   });
 
-/** RZ2A: crearea unui contract de rezervare. Formularul care o apelează vine în RZ2B. */
+/** RZ2B: cursul BNR, contul bancar și datele tipărite ale agenției, pentru formularul și previzualizarea rezervării. */
+export const getReservationFormContext = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { reservationFormContext } = await import("@/lib/contracts/reservation.server");
+    return reservationFormContext(context as unknown as Ctx);
+  });
+
+/** RZ2A: crearea unui contract de rezervare, apelată de formularul din „Document nou” (RZ2B). */
 export const createReservationContract = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => createReservationInput.parse(data))

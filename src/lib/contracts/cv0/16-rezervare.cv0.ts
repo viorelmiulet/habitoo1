@@ -6,7 +6,8 @@ import { afterAll, beforeAll, beforeEach, expect } from "vitest";
 import {
   BNR_RATE_UNAVAILABLE, IBAN_BLANK, RESERVATION_IBAN_MISSING, RESERVATION_PARTIES_MISSING, RESERVATION_TOO_LONG, readReservation,
 } from "../reservation";
-import { useReservationDeps } from "../reservation.server";
+import { useReservationDeps, type ReservationFormContext } from "../reservation.server";
+import { checkReservationForm, emptyReservationForm, reservationPreviewText, type ReservationForm } from "../reservation-form";
 import { RESERVATION_TEMPLATE_BODY } from "../reservation-template";
 import { roDate } from "../printed";
 import { openLink, refusal, reviewTranslation, send, sign } from "./life";
@@ -22,7 +23,7 @@ let restore = () => {};
 
 beforeAll(async () => {
   // Migrarea reală a tipului, peste baza suitei (celelalte fișiere ale suitei rămân pe lista lor de migrări).
-  for (const file of ["0495_rz2a_reservation_contract.sql", "0496_rz2a_final_art9.sql"])
+  for (const file of ["0495_rz2a_reservation_contract.sql", "0496_rz2a_final_art9.sql", "0499_rz2b_reservation_template_active.sql"])
     await db().pg.exec(readFileSync(`drizzle/migrations/${file}`, "utf8").replaceAll("--> statement-breakpoint", ""));
   restore = useReservationDeps({
     today: () => state.today, rate: async () => state.rate,
@@ -55,13 +56,13 @@ async function open(contractId: string, userId = AGENT_A) {
   return (getContract as unknown as (input: { data: unknown }) => Promise<{ contract: { body: string; kind: string; status: string }; parties: { id: string; role: string; roleLabel: string }[]; reservationWarnings: string[]; reservationIbanMissing: boolean }>)({ data: { id: contractId, revealIdData: false } });
 }
 
-works(AREA, "Șablonul Habitoo există, este cel din cod și rămâne inactiv până la formular", async () => {
+works(AREA, "Șablonul Habitoo există, este cel din cod și, din RZ2B, este activ pe site; formularul de pe telefon nu îl primește", async () => {
   const rows = await db().sql<{ body: string; is_active: boolean; name: string }>("select body, is_active, name from contract_templates where kind = 'reservation'");
-  expect(rows).toEqual([{ body: RESERVATION_TEMPLATE_BODY, is_active: false, name: "Contract de rezervare (șablon Habitoo)" }]);
+  expect(rows).toEqual([{ body: RESERVATION_TEMPLATE_BODY, is_active: true, name: "Contract de rezervare (șablon Habitoo)" }]);
   actAs(AGENT_A);
   const { listTemplates } = await import("@/lib/contracts.functions");
-  const listed = await (listTemplates as unknown as () => Promise<{ kind: string }[]>)();
-  expect(listed.map((item) => item.kind)).not.toContain("reservation");
+  const listed = await (listTemplates as unknown as () => Promise<{ kind: string; isPlatform: boolean }[]>)();
+  expect(listed.filter((item) => item.kind === "reservation")).toMatchObject([{ isPlatform: true }]);
   const { mobileContractForm } = await import("@/lib/mobile-contract-new.server");
   expect(JSON.stringify(await mobileContractForm(cv0.context!.supabase as never, AGENT_A, {}))).not.toMatch(/reservation|rezervare/i);
 });
@@ -274,4 +275,54 @@ works(AREA, "Cele cinci tipuri existente se creează cu același text ca înaint
     expect([seen.reservationWarnings, seen.reservationIbanMissing]).toEqual([[], false]);
   }
   expect(bodies).toEqual(JSON.parse(readFileSync("src/lib/contracts/cv0/rz2a-bodies-before.json", "utf8")));
+});
+
+works(AREA, "RZ2B: previzualizarea formularului este, rând cu rând, textul creat pe server pentru aceleași date", async () => {
+  state.banks.set(ORG_A, { iban: IBAN_A, bankName: "Banca Inventată" });
+  state.banks.set(ORG_B, { iban: "RO09BBBB1B31007593840000", bankName: "Altă Bancă" });
+  actAs(AGENT_A);
+  const { getReservationFormContext } = await import("@/lib/contracts.functions");
+  const context = await (getReservationFormContext as unknown as () => Promise<ReservationFormContext>)();
+  // Formularul primește cursul BNR, contul agenției lui și rolul celui care cere; contul altei agenții nu este citit.
+  expect(context).toMatchObject({ today: "2027-01-04", rate: { day: "2027-01-04", rate: 5.3494 }, bankRead: true, bank: { iban: IBAN_A, bankName: "Banca Inventată" }, isAdmin: false });
+  expect(state.bankAsked).toEqual([ORG_A]);
+  const form: ReservationForm = {
+    ...emptyReservationForm("București"), stage: "future", completionDate: "2027-09-30", address: "Str. Nicăieri nr. 11, Orașul Test", apartment: "12", staircase: "B", floor: "3", rooms: "2",
+    landBook: "yes", landBookNumber: "123456", cadastralNumber: "654321", uat: "Orașul Test", parking: "included", parkingNumber: "14", landShare: "proportional",
+    roadShare: "set", roadShareValue: "1/24", roadCadastralNumber: "777", priceEur: "100.000", vat: "excluded", payment: "credit", creditEur: "70000",
+    reservationEur: "1500", reservationMethod: "transfer", notary: "both", deedDate: "2027-02-10", buyerCommission: "brokerage",
+  };
+  const check = checkReservationForm(form, context.today);
+  expect(check.errors).toEqual({});
+  for (const parties of [[AGENT_PARTY, buyer(ANA)], [AGENT_PARTY, buyer(ANA), buyer(ION)]]) {
+    const made = await contract(await create(AGENT_A, { templateId: await templateId(), parties, reservation: check.input }));
+    const preview = reservationPreviewText({ templateBody: RESERVATION_TEMPLATE_BODY, form, rate: context.rate, bank: context.bank, org: context.org, profile: context.profile, parties }).split("\n");
+    const saved = made.body.split("\n");
+    // Singura diferență: numărul contractului, pus de baza de date la creare.
+    expect(preview[0]).toBe(`NR. __________ / DATA: ${roDate()}`);
+    expect(saved[0]).toMatch(/^NR\. \d+ \/ DATA: /);
+    expect(preview.slice(1)).toEqual(saved.slice(1));
+  }
+  // Administratorul primește rolul lui, ca formularul să îi arate butonul către Setări.
+  actAs(ADMIN_A);
+  expect((await (getReservationFormContext as unknown as () => Promise<ReservationFormContext>)()).isAdmin).toBe(true);
+});
+
+works(AREA, "RZ2B: pe telefon, contractul apare în listă și în fișă cu numele tipului, iar refuzurile la trimitere sosesc cu propoziția lor", async () => {
+  const id = await create(AGENT_A, await request({ reservationMethod: "transfer" }));
+  const mobile = await import("@/lib/mobile-contracts.server");
+  const { ContractDetail, ContractList } = await import("@/lib/api-schemas/mobile");
+  const supabase = cv0.context!.supabase as never;
+  const list = await mobile.mobileContracts(supabase, AGENT_A, {});
+  expect(ContractList.safeParse(list).success).toBe(true);
+  expect(list.contracts.find((item) => item.id === id)).toMatchObject({ kind: "reservation", kindLabel: "Contract de rezervare" });
+  expect(list.kinds.map((item) => item.value)).not.toContain("reservation");
+  const detail = await mobile.mobileContract(supabase, AGENT_A, id);
+  expect(ContractDetail.safeParse(detail).success).toBe(true);
+  expect(detail.parties.map((party) => party.roleLabel)).toEqual(["Agent", "Cumpărător"]);
+  // Fără IBAN, trimiterea este refuzată cu propoziția de pe site și starea 409, nu cu o eroare de server.
+  // („Semnează pe loc” trece prin aceleași verificări ca „Trimite la semnat”, fără e-mail.)
+  const refused = await mobile.mobileContractSignHere(supabase, AGENT_A, id, detail.parties.find((party) => party.roleLabel === "Cumpărător")!.id).catch((problem: unknown) => problem);
+  expect(refused).toMatchObject({ status: 409, message: RESERVATION_IBAN_MISSING });
+  expect((await contract(id)).status).toBe("draft");
 });

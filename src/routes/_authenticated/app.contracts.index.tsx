@@ -22,6 +22,7 @@ import { validateListSearch } from "@/lib/list-state";
 import { useCurrentUser } from "@/hooks/use-session";
 import { appHead } from "@/components/app/app-head";
 import { NewContractDialog } from "@/components/app/contracts/NewContractDialog";
+import { RESERVATION_KIND } from "@/lib/contracts/reservation";
 import { ContractTemplatesDialog } from "@/components/app/contracts/ContractTemplatesDialog";
 import { listContracts } from "@/lib/contracts.functions";
 import {
@@ -116,7 +117,7 @@ function ContractsPage() {
           <SelectTrigger aria-label="Tip contract" className="h-10 w-full rounded-[10px] sm:w-[240px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Toate tipurile</SelectItem>
-            {CONTRACT_KINDS.map((value) => <SelectItem key={value} value={value}>{contractKindLabels[value]}</SelectItem>)}
+            {[...CONTRACT_KINDS, RESERVATION_KIND].map((value) => <SelectItem key={value} value={value}>{contractKindLabels[value]}</SelectItem>)}
           </SelectContent>
         </Select>
         <Button variant="link" className="h-11 justify-start px-1 text-sm font-semibold text-gold-dark sm:h-10" onClick={persisted.reset}><X className="size-4" /> Șterge filtre</Button>

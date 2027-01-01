@@ -1,5 +1,5 @@
 import { displayLocality } from "@/lib/locality-name";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { GDPR_NOTICE_INFO, shouldAttachGdprNotice } from "@/lib/contracts/gdpr-notice";
 import { useServerFn } from "@tanstack/react-start";
@@ -30,9 +30,18 @@ import { supabase } from "@/integrations/supabase/client";
 import { isValidCnp, type InventoryItem, type PartyRole } from "@/lib/contracts/templates";
 import {
   createContract,
+  createReservationContract,
   getContractReadiness,
+  getReservationFormContext,
   listTemplates,
 } from "@/lib/contracts.functions";
+import { RESERVATION_KIND, RESERVATION_KIND_LABEL, RESERVATION_ROLE_LABELS, RESERVATION_SECOND_BUYER, roIsoDay } from "@/lib/contracts/reservation";
+import {
+  checkReservationForm, emptyReservationForm, fillReservationFromProperty, reservationDeedDateProblem, reservationPreviewText,
+  type ReservationField, type ReservationFill, type ReservationForm,
+} from "@/lib/contracts/reservation-form";
+import { ReservationFields, reservationFieldId } from "./ReservationFields";
+import { ReservationLayout, ReservationPreview } from "./ReservationPreview";
 import {
   applyScanResult,
   confirmPendingFields,
@@ -75,7 +84,10 @@ const forEveryTarget = <T,>(value: T) => Object.fromEntries(ALL_TARGETS.map((tar
 const isSecond = (target: PartyTarget): target is SecondTarget => target.endsWith("2");
 const baseOf = (target: SecondTarget) => target.slice(0, -1) as BaseTarget;
 const isC5Target = (target: BaseTarget): target is C5Target => target === "client" || target === "lender" || target === "borrower";
-type DocumentKind = "rent_agreement" | "exclusive_representation" | C5Kind;
+type DocumentKind = "rent_agreement" | "exclusive_representation" | C5Kind | typeof RESERVATION_KIND;
+/** Datele actului din fișa clientului, mascate: se arată în notă și în previzualizarea rezervării, niciodată întregi. */
+type MaskedIdentity = { cnp: string; idSeries: string; idNumber: string; docType?: PartyForm["docType"] };
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type PartyForm = {
   role: PartyRole;
@@ -126,9 +138,20 @@ export function NewContractDialog({
   const fetchNumberSeries = useServerFn(getContractNumberSeries);
   const fetchReadiness = useServerFn(getContractReadiness);
   const runCreate = useServerFn(createContract);
+  const runCreateReservation = useServerFn(createReservationContract);
+  const fetchReservationContext = useServerFn(getReservationFormContext);
   const runIdentity = useServerFn(getContactIdentity);
   const [documentKind, setDocumentKind] = useState<DocumentKind>("rent_agreement");
   const c5Kind = isC5Kind(documentKind) ? documentKind : null;
+  // RZ2B: contractul de rezervare are formularul lui, cu textul contractului alături.
+  const isReservation = documentKind === RESERVATION_KIND;
+  const [reservation, setReservation] = useState<ReservationForm>(() => emptyReservationForm(displayLocality(currentUser?.organization?.city) ?? ""));
+  const [reservationAttempted, setReservationAttempted] = useState(false);
+  const latestReservation = useRef(reservation);
+  latestReservation.current = reservation;
+  const [reservationTab, setReservationTab] = useState<"form" | "contract">("form");
+  const reservationFill = useRef<ReservationFill>({});
+  const [masked, setMasked] = useState<Partial<Record<PartyTarget, MaskedIdentity>>>({});
   const [c5Form, setC5Form] = useState<C5Form>(() => defaultC5Form(displayLocality(currentUser?.organization?.city)));
   const [c5Parties, setC5Parties] = useState<Record<C5Target, PartyForm>>({
     client: emptyParty("client"),
@@ -138,6 +161,7 @@ export function NewContractDialog({
   const agencyCity = displayLocality(currentUser?.organization?.city);
   useEffect(() => {
     if (agencyCity) setC5Form((current) => (current.locality ? current : { ...current, locality: agencyCity }));
+    if (agencyCity) setReservation((current) => (current.locality ? current : { ...current, locality: agencyCity }));
   }, [agencyCity]);
   const [c5Contacts, setC5Contacts] = useState<Record<C5Target, string>>({ client: "", lender: "", borrower: "" });
   const [c5Stored, setC5Stored] = useState<Record<C5Target, string | null>>({ client: null, lender: null, borrower: null });
@@ -154,12 +178,13 @@ export function NewContractDialog({
   const lastRequest = useRef<{ payload: string; id: string } | null>(null);
   type CreateInput = Record<string, unknown>;
   /** Aceeași cerere retrimisă păstrează același identificator, ca serverul să nu creeze două contracte. */
-  const runCreateOnce = ({ data }: { data: CreateInput }) => {
+  const withRequestId = (data: CreateInput) => {
     const full = { ...data, ...(secondLanguage ? { secondLanguage } : {}) };
     const payload = JSON.stringify(full);
     if (lastRequest.current?.payload !== payload) lastRequest.current = { payload, id: crypto.randomUUID() };
-    return runCreate({ data: { ...full, requestId: lastRequest.current.id } });
+    return { ...full, requestId: lastRequest.current.id };
   };
+  const runCreateOnce = ({ data }: { data: CreateInput }) => runCreate({ data: withRequestId(data) });
   const [selectedProperty, setSelectedProperty] = useState(propertyId ?? "");
   const [manualPropertyAddress, setManualPropertyAddress] = useState("");
   const [manualRooms, setManualRooms] = useState("");
@@ -233,7 +258,7 @@ export function NewContractDialog({
         .sort((a, b) => Number(a.isPlatform) - Number(b.isPlatform)),
     [templates.data, documentKind],
   );
-  const kindTemplates = c5Kind
+  const kindTemplates = c5Kind || isReservation
     ? c5Templates
     : documentKind === "rent_agreement"
       ? rentalTemplates
@@ -243,6 +268,14 @@ export function NewContractDialog({
     : kindTemplates[0]?.id || "";
   const agencyProblem = readiness.data?.blocked ?? (activeTemplate ? readiness.data?.templates?.[activeTemplate] : undefined) ?? null;
 
+  // RZ2B: cursul BNR, contul bancar și datele tipărite ale agenției; recitite la revenirea în fereastră.
+  const reservationContext = useQuery({
+    queryKey: ["reservation-form-context", currentUser?.organization?.id],
+    queryFn: () => fetchReservationContext(),
+    enabled: open && isReservation,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+  });
   const properties = useQuery({
     queryKey: ["contract-properties"],
     enabled: open,
@@ -250,7 +283,7 @@ export function NewContractDialog({
       const { data, error } = await supabase
         .from("properties")
         .select(
-          "id,title,reference,address,city,county,street,street_number,rooms,layout,floor,floor_label,comfort,bathrooms,balconies,usable_surface,surface,price,currency,negotiable,commission,owner_contact_id",
+          "id,title,reference,address,city,county,street,street_number,rooms,layout,floor,floor_label,comfort,bathrooms,balconies,usable_surface,surface,price,currency,negotiable,commission,owner_contact_id,property_type",
         )
         .is("archived_at", null)
         .order("created_at", { ascending: false })
@@ -302,7 +335,7 @@ export function NewContractDialog({
   const scanContactFor = (target: PartyTarget) => identityContactId(contactFor(target), identityAccess);
   const contactFor = (target: PartyTarget): string => {
     if (isSecond(target)) return secondContacts[baseOf(target)] ?? "";
-    if (target === "client" || target === "lender" || target === "borrower") return c5Kind ? c5Contacts[target] : "";
+    if (target === "client" || target === "lender" || target === "borrower") return c5Kind || (isReservation && target === "client") ? c5Contacts[target] : "";
     if (target === "tenant") return documentKind === "rent_agreement" ? selectedContact : "";
     if (target === "beneficiary") return documentKind === "exclusive_representation" ? selectedContact : "";
     return "";
@@ -329,6 +362,7 @@ export function NewContractDialog({
     if (target === "client" || target === "lender" || target === "borrower")
       setC5Stored((current) => ({ ...current, [target]: null }));
     if (isSecond(target)) setSecondStored((current) => ({ ...current, [baseOf(target)]: undefined }));
+    setMasked((current) => ({ ...current, [target]: undefined }));
     toast.success(applied.state.pending.length ? "Datele au fost completate. Verifică câmpurile marcate." : "Datele din act au fost completate.");
   };
   const onPartyChange = (target: PartyTarget) => (next: PartyForm) => {
@@ -338,7 +372,11 @@ export function NewContractDialog({
     setterFor(target)(next);
   };
 
-  const firstParties: { label: string; target: BaseTarget }[] = c5Kind
+  /** A doua persoană a unei părți: la rezervare, clientul se numește cumpărător. */
+  const secondConfig = (base: BaseTarget) => (isReservation && base === "client" ? RESERVATION_SECOND_BUYER : SECOND_PERSON[base]);
+  const firstParties: { label: string; target: BaseTarget }[] = isReservation
+    ? [{ label: RESERVATION_ROLE_LABELS["client"] ?? "Cumpărător", target: "client" }]
+    : c5Kind
     ? C5_PARTY_SLOTS[c5Kind].map((slot) => ({ label: slot.label, target: slot.target }))
     : documentKind === "rent_agreement"
       ? [{ label: "Proprietar", target: "landlord" }, { label: "Chiriaș", target: "tenant" }]
@@ -348,7 +386,7 @@ export function NewContractDialog({
     const other = `${first.target}2` as SecondTarget;
     return [
       { ...first, state: idStates[first.target] },
-      ...(second[first.target] ? [{ label: SECOND_PERSON[first.target].label, target: other, state: idStates[other] }] : []),
+      ...(second[first.target] ? [{ label: secondConfig(first.target).label, target: other, state: idStates[other] }] : []),
     ];
   });
   const blockers = idGenerationBlockers(activeParties.map((p) => ({ ...p, address: partyFor(p.target).address })));
@@ -379,9 +417,76 @@ export function NewContractDialog({
     birthDate: party.birthDate.trim() || undefined,
     citizenship: party.citizenship.trim() || undefined,
   });
+  /** Cumpărătorul (și a doua persoană) așa cum pleacă la creare. */
+  const reservationBuyers = () => [
+    { ...partyPayload(c5Parties.client), ...identityMeta("client") },
+    ...(second.client ? [{ ...partyPayload(second.client), ...identityMeta("client2") }] : []),
+  ];
+  const reservationToday = reservationContext.data?.today ?? roIsoDay();
+  /** Alegerile validate sau mesajul fiecărui câmp care lipsește, cu tot cu cumpărător. */
+  const reservationCheck = () => {
+    const check = checkReservationForm(reservation, reservationToday);
+    const buyers = reservationBuyers();
+    const bad = buyers.find((party) => party.fullName.trim().length < 3) ? "Completează numele cumpărătorului."
+      : buyers.find((party) => party.email && !EMAIL.test(party.email)) ? "Adresa de e-mail a cumpărătorului nu este validă."
+      : (() => { const wrong = buyers.find((party) => party.cnp && !isValidCnp(party.cnp)); return wrong ? `CNP-ul pentru ${wrong.fullName} nu este valid.` : null; })()
+        ?? coPartyRefusal(buyers);
+    const errors = { ...check.errors, ...(bad ? { buyer: bad } : {}) };
+    return { input: bad ? null : check.input, errors, buyers };
+  };
+  const reservationProblems = isReservation && reservationAttempted ? reservationCheck().errors : {};
+  const reservationDateProblem = isReservation ? reservationDeedDateProblem(reservation.deedDate, reservationToday) : null;
+  // Proprietatea aleasă completează adresa, etajul, camerele și prețul în EUR, fără să suprascrie ce a scris agentul.
+  useEffect(() => {
+    if (!isReservation) return;
+    const found = properties.data?.find((property) => property.id === selectedProperty);
+    if (!found) return;
+    const filled = fillReservationFromProperty(latestReservation.current, found, reservationFill.current);
+    reservationFill.current = filled.fill;
+    setReservation(filled.form);
+  }, [isReservation, selectedProperty, properties.data]);
+  /** Textul contractului pentru ce este completat acum; datele actului din fișa clientului rămân mascate. */
+  const reservationText = (() => {
+    if (!isReservation) return "";
+    const template = kindTemplates.find((item) => item.id === activeTemplate);
+    if (!template) return "";
+    const shown = (party: PartyForm, target: PartyTarget) => partyPayload({
+      ...party, docType: party.docType ?? masked[target]?.docType, cnp: party.cnp || masked[target]?.cnp || "", idSeries: party.idSeries || masked[target]?.idSeries || "", idNumber: party.idNumber || masked[target]?.idNumber || "",
+    });
+    const context = reservationContext.data;
+    return reservationPreviewText({
+      templateBody: template.body, form: reservation, rate: context?.rate ?? null, bank: context?.bank ?? null, org: context?.org ?? null, profile: context?.profile ?? null,
+      parties: [partyPayload(agentParty()), shown(c5Parties.client, "client"), ...(second.client ? [shown(second.client, "client2")] : [])],
+      property: properties.data?.find((property) => property.id === selectedProperty) ?? null,
+    });
+  })();
+  /** Duce agentul la primul câmp cu problemă, în ordinea din pagină. */
+  const focusFirstReservationProblem = (errors: Partial<Record<ReservationField, string>>) => {
+    setReservationTab("form");
+    requestAnimationFrame(() => {
+      const ids = new Set(Object.keys(errors).map((field) => reservationFieldId(field as ReservationField)));
+      const node = [...document.querySelectorAll<HTMLElement>("[data-reservation-form] [id^='rz-']")].find((item) => ids.has(item.id));
+      const target = node?.getAttribute("role") === "radiogroup" ? node.querySelector<HTMLElement>("[role='radio']") ?? node : node;
+      target?.focus();
+      node?.scrollIntoView?.({ block: "center" });
+    });
+  };
   const create = useMutation({
     mutationFn: async () => {
       if (!activeTemplate) throw new Error("Șablonul documentului nu este disponibil.");
+      if (isReservation) {
+        const { input, buyers } = reservationCheck();
+        if (!input) throw new Error("Completează câmpurile marcate.");
+        return runCreateReservation({
+          data: withRequestId({
+            templateId: activeTemplate,
+            propertyId: selectedProperty || undefined,
+            contactId: c5Contacts.client || undefined,
+            parties: [partyPayload(agentParty()), ...buyers],
+            reservation: input,
+          }),
+        });
+      }
       if (documentKind === "rent_agreement" && !selectedProperty && !manualPropertyAddress.trim()) {
         throw new Error("Completează adresa imobilului.");
       }
@@ -518,6 +623,7 @@ export function NewContractDialog({
     setC5Contacts((current) => ({ ...current, [target]: contactId }));
     setSaveIdentity((current) => ({ ...current, [target]: false }));
     setC5Stored((current) => ({ ...current, [target]: null }));
+    setMasked((current) => ({ ...current, [target]: undefined }));
     const found = contacts.data?.find((contact) => contact.id === contactId);
     if (!found) return;
     c5Setter(target)((previous) => ({
@@ -548,6 +654,7 @@ export function NewContractDialog({
         ...current,
         [target]: `Date din fișa clientului: CNP ${identity.cnp ?? "—"}, seria ${identity.idSeries ?? "—"} nr. ${identity.idNumber ?? "—"}. Se completează automat la creare.`,
       }));
+      setMasked((current) => ({ ...current, [target]: { cnp: identity.cnp ?? "", idSeries: identity.idSeries ?? "", idNumber: identity.idNumber ?? "", docType: identity.doc_type as PartyForm["docType"] } }));
     } catch {
       setIdentityAccess((m) => ({ ...m, [contactId]: false }));
       /* Fără acces la identitate: rămân doar datele de contact. */
@@ -561,6 +668,7 @@ export function NewContractDialog({
     setSecondContacts((current) => ({ ...current, [base]: contactId }));
     setSaveIdentity((current) => ({ ...current, [target]: false }));
     setSecondStored((current) => ({ ...current, [base]: undefined }));
+    setMasked((current) => ({ ...current, [target]: undefined }));
     const found = contacts.data?.find((contact) => contact.id === contactId);
     if (!found) return;
     secondSetter(base)((previous) => ({
@@ -591,12 +699,14 @@ export function NewContractDialog({
         ...current,
         [base]: `Date din fișa clientului: CNP ${identity.cnp ?? "—"}, seria ${identity.idSeries ?? "—"} nr. ${identity.idNumber ?? "—"}. Se completează automat la creare.`,
       }));
+      setMasked((current) => ({ ...current, [target]: { cnp: identity.cnp ?? "", idSeries: identity.idSeries ?? "", idNumber: identity.idNumber ?? "", docType: identity.doc_type as PartyForm["docType"] } }));
     } catch {
       setIdentityAccess((m) => ({ ...m, [contactId]: false }));
     }
   };
   const addSecond = (base: BaseTarget) =>
     setSecond((current) => (current[base] ? current : { ...current, [base]: emptyParty(SECOND_PERSON[base].role) }));
+  /** Fereastra își păstrează starea cât pagina e deschisă: tot ce ține de a doua persoană pleacă odată cu ea. */
   const dropSecond = (base: BaseTarget) => {
     const target = `${base}2` as SecondTarget;
     setSecond((current) => ({ ...current, [base]: undefined }));
@@ -604,10 +714,11 @@ export function NewContractDialog({
     setSecondStored((current) => ({ ...current, [base]: undefined }));
     setIdStates((current) => ({ ...current, [target]: emptyPartyIdState }));
     setSaveIdentity((current) => ({ ...current, [target]: false }));
+    setMasked((current) => ({ ...current, [target]: undefined }));
   };
   /** Sub fiecare parte: butonul de adăugare sau a doua persoană, cu aceleași câmpuri ca prima. */
   const secondPerson = (base: BaseTarget) => {
-    const config = SECOND_PERSON[base];
+    const config = secondConfig(base);
     const target = `${base}2` as SecondTarget;
     const party = second[base];
     if (!party) {
@@ -679,7 +790,7 @@ export function NewContractDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] max-w-5xl overflow-y-auto">
+      <DialogContent className={isReservation ? "max-h-[92vh] max-w-[1400px] overflow-y-auto sm:w-[calc(100vw-2rem)]" : "max-h-[92vh] max-w-5xl overflow-y-auto"}>
         <DialogHeader>
           <DialogTitle>Document nou</DialogTitle>
           <DialogDescription>
@@ -697,7 +808,7 @@ export function NewContractDialog({
             {readiness.data.warning}
           </p>
         ) : null}
-        {(documentKind === "exclusive_representation" || documentKind === "commission" || documentKind === "viewing") && numberSeries.isSuccess && !numberSeries.data.some((row) => row.kind === documentKind && row.series) ? (
+        {(documentKind === "exclusive_representation" || documentKind === "commission" || documentKind === "viewing" || isReservation) && numberSeries.isSuccess && !numberSeries.data.some((row) => row.kind === documentKind && row.series) ? (
           <p className="text-sm text-muted-foreground">Setează seria în Setări → Numerotare contracte</p>
         ) : null}
         {(() => {
@@ -714,6 +825,10 @@ export function NewContractDialog({
           })));
           return attach ? <p className="text-sm text-muted-foreground">{GDPR_NOTICE_INFO}</p> : null;
         })()}
+        {((formBody: ReactNode) => isReservation ? (
+          <ReservationLayout tab={reservationTab} onTab={setReservationTab} form={formBody}
+            preview={<ReservationPreview text={reservationText} className="max-h-[70vh] lg:max-h-[calc(92vh-11rem)]" />} />
+        ) : formBody)(<>
         <div className="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
           <div className="space-y-1.5">
             <Label>Tip document</Label>
@@ -735,6 +850,7 @@ export function NewContractDialog({
                 <SelectItem value="commission">Contract de comision</SelectItem>
                 <SelectItem value="loan_for_use">Contract de comodat</SelectItem>
                 <SelectItem value="viewing">Contract de vizionare</SelectItem>
+                <SelectItem value={RESERVATION_KIND}>{RESERVATION_KIND_LABEL}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -764,7 +880,9 @@ export function NewContractDialog({
               onValueChange={(value) => {
                 setSelectedProperty(value === "none" ? "" : value);
                 const found = properties.data?.find((property) => property.id === value);
-                if (found && c5Kind) {
+                if (isReservation) {
+                  // RZ2B: câmpurile rezervării se completează din efectul de mai sus; proprietarul nu este cumpărătorul.
+                } else if (found && c5Kind) {
                   setC5Form((current) => ({
                     ...current,
                     commission: commissionText(found.commission, current.transactionType) || current.commission,
@@ -842,7 +960,7 @@ export function NewContractDialog({
               </div>
             ) : null}
           </div>
-          {c5Kind ? null : (
+          {c5Kind || isReservation ? null : (
           <div className="space-y-1.5">
             <Label>{documentKind === "rent_agreement" ? "Chiriaș" : "Beneficiar"} din CRM</Label>
             <Select value={selectedContact || "none"} onValueChange={selectContact}>
@@ -860,7 +978,7 @@ export function NewContractDialog({
             </Select>
           </div>
           )}
-          {c5Kind ? null : documentKind === "exclusive_representation" ? (
+          {c5Kind || isReservation ? null : documentKind === "exclusive_representation" ? (
             <>
               <Field label="Comision (%)" value={commission} onChange={setCommission} />
               <Field
@@ -913,7 +1031,57 @@ export function NewContractDialog({
           )}
         </div>
 
-        {c5Kind ? (
+        {isReservation ? (
+          <ReservationFields
+            form={reservation}
+            onChange={setReservation}
+            errors={reservationProblems}
+            today={reservationToday}
+            rate={reservationContext.data?.rate ?? null}
+            rateKnown={reservationContext.isSuccess}
+            ibanMissing={reservation.reservationMethod === "transfer" && reservationContext.data?.bankRead === true && !reservationContext.data.bank?.iban}
+            admin={reservationContext.data?.isAdmin ?? currentUser?.role === "agency_admin"}
+            buyer={
+              <>
+                <div className="space-y-1.5">
+                  <Label>Cumpărător: alege din CRM</Label>
+                  <Select value={c5Contacts.client || "none"} onValueChange={(value) => void selectC5Contact("client", value)}>
+                    <SelectTrigger aria-label="Cumpărător din CRM">
+                      <SelectValue placeholder="Fără contact" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Fără contact</SelectItem>
+                      {contacts.data?.map((contact) => (
+                        <SelectItem key={contact.id} value={contact.id}>
+                          {[contact.first_name, contact.last_name].filter(Boolean).join(" ")}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {c5Stored.client ? (
+                  <p className="flex items-start gap-1.5 rounded-md border border-border bg-muted/40 p-2 text-xs text-muted-foreground">
+                    <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
+                    {c5Stored.client}
+                  </p>
+                ) : null}
+                <PartySection
+                  title="Cumpărător"
+                  party={c5Parties.client}
+                  onChange={onPartyChange("client")}
+                  idState={idStates.client}
+                  target="client"
+                  contactId={scanContactFor("client")}
+                  onScanned={(result) => onScanned("client", result)}
+                  onConfirm={() => patchIdState("client", confirmPendingFields)}
+                  saveIdentity={saveIdentity.client}
+                  onSaveIdentity={(v) => setSaveIdentity((c) => ({ ...c, client: v }))}
+                />
+                {secondPerson("client")}
+              </>
+            }
+          />
+        ) : c5Kind ? (
           <>
             <C5Fields
               kind={c5Kind}
@@ -1088,12 +1256,16 @@ export function NewContractDialog({
             ))}
           </ul>
         ) : null}
-        {create.isError && secondLanguage ? (
+        {create.isError && (secondLanguage || isReservation) ? (
           <p role="alert" className="rounded-[12px] border border-destructive/40 bg-danger-tint p-3 text-sm text-destructive">
             Contractul nu a fost creat. {create.error instanceof Error ? create.error.message : ""} Datele completate au rămas în fereastră.
           </p>
         ) : null}
+        </>)}
         <DialogFooter>
+          {isReservation && reservationDateProblem ? (
+            <p role="status" className="text-xs text-muted-foreground sm:mr-auto sm:self-center">{reservationDateProblem}</p>
+          ) : null}
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Anulează
           </Button>
@@ -1101,10 +1273,15 @@ export function NewContractDialog({
             onClick={() => {
               // O a doua apăsare, cât prima cerere e în lucru, nu pornește nimic.
               if (creating.current) return;
+              if (isReservation) {
+                const { errors } = reservationCheck();
+                setReservationAttempted(true);
+                if (Object.keys(errors).length > 0) { focusFirstReservationProblem(errors); return; }
+              }
               creating.current = true;
               create.mutate(undefined, { onSettled: () => { creating.current = false; } });
             }}
-            disabled={create.isPending || blockers.length > 0 || agencyProblem !== null}
+            disabled={create.isPending || blockers.length > 0 || agencyProblem !== null || reservationDateProblem !== null}
           >
             {create.isPending ? <Loader2 className="size-4 animate-spin" /> : null}
             {create.isPending && secondLanguage ? "Se traduce contractul…" : "Creează contractul"}

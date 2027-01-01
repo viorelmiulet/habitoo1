@@ -53,7 +53,7 @@ vi.mock("@/hooks/use-session", () => ({
     organization: { id: "org-1", name: "Agenție Test" },
   } }),
 }));
-vi.mock("@/lib/contracts.functions", () => ({ createContract: {}, getContractReadiness: {}, listTemplates: {} }));
+vi.mock("@/lib/contracts.functions", () => ({ createContract: {}, createReservationContract: {}, getContractReadiness: {}, getReservationFormContext: {}, listTemplates: {} }));
 vi.mock("@/lib/contracts/numbering.functions", () => ({ getContractNumberSeries: {} }));
 vi.mock("@/lib/contracts/contact-identity.functions", () => ({ getContactIdentity: {} }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));

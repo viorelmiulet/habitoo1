@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { deleteTemplate, listTemplates, saveTemplate } from "@/lib/contracts.functions";
 import { GDPR_NOTICE_KIND } from "@/lib/contracts/gdpr-notice";
+import { RESERVATION_KIND, RESERVATION_OPTIONS_NOTE, RESERVATION_TEMPLATE_VARIABLES } from "@/lib/contracts/reservation";
 import { TEMPLATE_VARIABLES, renderTemplate, unknownVariables, type ContractKind } from "@/lib/contracts/templates";
 import { toast } from "@/components/ui/sonner";
 import { toastError } from "@/lib/errors";
@@ -25,11 +26,15 @@ export function ContractTemplatesDialog({ open, onOpenChange }: { open: boolean;
   const [name, setName] = useState("");
   const [body, setBody] = useState("");
   const item = templates.data?.find((t) => t.id === selected);
-  const unknown = unknownVariables(body);
+  // RZ2B: șablonul de rezervare are în plus variabilele `{{rezervare.*}}`, explicate sub editor.
+  const reservation = item?.kind === RESERVATION_KIND;
+  const variables = reservation ? [...TEMPLATE_VARIABLES, ...RESERVATION_TEMPLATE_VARIABLES] : TEMPLATE_VARIABLES;
+  const extra = new Set(reservation ? RESERVATION_TEMPLATE_VARIABLES.flatMap((group) => group.items.map((value) => value.key)) : []);
+  const unknown = unknownVariables(body).filter((key) => !extra.has(key));
   const mutation = useMutation({
     mutationFn: () => {
       if (!item) throw new Error("Alege șablonul.");
-      return save({ data: { ...(item.isPlatform ? { copyOf: item.id } : { id: item.id }), kind: item.kind as ContractKind | typeof GDPR_NOTICE_KIND, name, body } });
+      return save({ data: { ...(item.isPlatform ? { copyOf: item.id } : { id: item.id }), kind: item.kind as ContractKind | typeof GDPR_NOTICE_KIND | typeof RESERVATION_KIND, name, body } });
     },
     onSuccess: async ({ id }) => {
       await queryClient.invalidateQueries({ queryKey: ["contract-templates"] });
@@ -69,8 +74,22 @@ export function ContractTemplatesDialog({ open, onOpenChange }: { open: boolean;
             <Label htmlFor="contract-template-body">Text șablon</Label><Textarea id="contract-template-body" className="min-h-[360px] font-mono text-xs" value={body} onChange={(e) => setBody(e.target.value)} />
             <Select value="" onValueChange={(key) => setBody((current) => `${current}{{${key}}}`)}>
               <SelectTrigger aria-label="Inserează câmp"><SelectValue placeholder="Inserează câmp" /></SelectTrigger>
-              <SelectContent>{TEMPLATE_VARIABLES.flatMap((g) => g.items.map((v) => <SelectItem key={v.key} value={v.key}>{g.group} · {v.label}</SelectItem>))}</SelectContent>
+              <SelectContent>{variables.flatMap((g) => g.items.map((v) => <SelectItem key={v.key} value={v.key}>{g.group} · {v.label}</SelectItem>))}</SelectContent>
             </Select>
+            {reservation ? (
+              <details className="rounded-[12px] border border-border bg-muted/40 p-3 text-xs text-muted-foreground" data-reservation-variables>
+                <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-semibold text-foreground">Variabilele contractului de rezervare</summary>
+                <p className="pb-2">{RESERVATION_OPTIONS_NOTE}</p>
+                {RESERVATION_TEMPLATE_VARIABLES.map((group) => (
+                  <div key={group.group} className="pb-2">
+                    <p className="font-semibold text-foreground">{group.group}</p>
+                    <ul className="space-y-0.5">
+                      {group.items.map((value) => <li key={value.key} className="break-words"><code className="font-mono">{`{{${value.key}}}`}</code> — {value.label}</li>)}
+                    </ul>
+                  </div>
+                ))}
+              </details>
+            ) : null}
           </div>
           <div className="min-w-0 space-y-3"><h3 className="text-sm font-semibold">Previzualizare</h3><ContractBodyPreview body={renderTemplate(body,{})} /></div>
         </div>

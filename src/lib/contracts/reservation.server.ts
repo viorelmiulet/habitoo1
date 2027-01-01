@@ -7,7 +7,7 @@ import { contractAdmin, contractOrgContext, type ContractCtx } from "@/lib/contr
 import type { ContractWriteDeps } from "@/lib/contracts/create.server";
 import {
   BNR_RATE_UNAVAILABLE, RESERVATION_KIND, RESERVATION_KIND_LABEL, RESERVATION_SIGNATURE_TITLES, expandReservationTemplate, pickBnrRate, readReservation,
-  refreshReservation, reservationDateRefusal, reservationSendRefusal, reservationVars, roIsoDay, ronFor,
+  refreshReservation, reservationDateRefusal, reservationPeople, reservationSendRefusal, reservationVars, roIsoDay, ronFor,
   type BnrRate, type CreateReservationInput, type ReservationBank, type ReservationPrinted, type ReservationSnapshot,
 } from "@/lib/contracts/reservation";
 
@@ -77,7 +77,6 @@ export async function createReservationCore(ctx: ContractCtx, input: CreateReser
       [RESERVATION_SIGNATURE_TITLES.agent, RESERVATION_SIGNATURE_TITLES.client], input.secondLanguage!, write.translation(ctx.userId)));
     signatureTitles = { agent, client };
   }
-  const has = (value: string | null | undefined) => typeof value === "string" && value.trim() !== "";
   return createContractCore(ctx, {
     templateId: input.templateId, kind: RESERVATION_KIND, parties: input.parties, price: choices.priceEur, currency: "EUR",
     title: `${RESERVATION_KIND_LABEL} — ${choices.address}, ap. ${choices.apartment}`.slice(0, 200),
@@ -85,19 +84,42 @@ export async function createReservationCore(ctx: ContractCtx, input: CreateReser
     ...(input.leadId ? { leadId: input.leadId } : {}), ...(input.secondLanguage ? { secondLanguage: input.secondLanguage } : {}),
     ...(input.requestId ? { requestId: input.requestId } : {}),
   }, write, ({ org, parties }) => {
-    const buyers = parties.filter((party) => party.role === "client");
-    const people = {
-      agencyEmail: has(org?.email), agencyPhone: has(org?.phone), buyerEmail: has(buyers[0]?.email), buyerPhone: has(buyers[0]?.phone),
-      buyer2: buyers[1] ? { email: has(buyers[1].email), phone: has(buyers[1].phone) } : null,
-    };
+    const people = reservationPeople(org, parties);
     const snapshot: ReservationSnapshot = { input: choices, printed, contractDay: today, ...(signatureTitles ? { signatureTitles } : {}) };
     return {
-      body: (template) => expandReservationTemplate(template, choices, people, has(printed.bankName)),
+      body: (template) => expandReservationTemplate(template, choices, people, Boolean(printed.bankName)),
       vars: reservationVars(choices, printed, { representativeTitle: org?.legal_representative_title }),
       data: { reservation: snapshot },
     };
   });
 }
+
+/** Coloanele agenției din care se tipăresc variabilele `{{agentie.*}}`; nimic altceva nu ajunge în formular. */
+const FORM_ORG_COLUMNS = "name,legal_name,cui,trade_registry_number,material_address,registered_address,registered_seat,city,county,phone,email,legal_representative,legal_representative_title,company_vat_payer";
+
+/**
+ * RZ2B: ce îi trebuie formularului din „Document nou” ca să arate suma în lei și previzualizarea cu aceleași valori
+ * ca serverul: ziua de azi, cursul BNR, contul bancar al agenției celui care cere și datele ei tipărite. `bankRead`
+ * `false` = contul nu a putut fi citit acum (nu „lipsește”).
+ */
+export async function reservationFormContext(ctx: ContractCtx) {
+  const { orgId, isAdmin } = await contractOrgContext(ctx);
+  const db = await contractAdmin();
+  const today = runtime.deps.today();
+  const [rate, bank, { data: org }, { data: profile }] = await Promise.all([
+    runtime.deps.rate(today).catch(() => null),
+    runtime.deps.bank(orgId).then((found) => ({ read: true as const, found })).catch(() => ({ read: false as const, found: null })),
+    db.from("organizations").select(FORM_ORG_COLUMNS).eq("id", orgId).maybeSingle(),
+    db.from("profiles").select("full_name,phone,email").eq("id", ctx.userId).maybeSingle(),
+  ]);
+  return {
+    today, rate, isAdmin, bankRead: bank.read,
+    bank: bank.found ? { iban: bank.found.iban?.trim() || null, bankName: bank.found.bankName?.trim() || null } : null,
+    org: (org ?? null) as Record<string, string | boolean | null> | null,
+    profile: (profile ?? null) as { full_name: string | null; phone: string | null; email: string | null } | null,
+  };
+}
+export type ReservationFormContext = Awaited<ReturnType<typeof reservationFormContext>>;
 
 type DraftRow = { id: string; organization_id: string; kind: string; status: string; body: string; data: unknown };
 type AdminDb = Awaited<ReturnType<typeof contractAdmin>>;

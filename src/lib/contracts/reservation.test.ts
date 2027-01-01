@@ -335,7 +335,7 @@ describe("RZ2A tipul: serie proprie, semnături, date cerute agenției, invizibi
       .toEqual(["denumirea legală", "CUI-ul", "numărul de la Registrul Comerțului", "sediul", "reprezentantul legal", "funcția reprezentantului legal"]);
     expect(agencyDataGaps({ kind: "reservation", templateBody: RESERVATION_TEMPLATE_BODY, org: { legal_name: "X SRL", cui: "1", trade_registry_number: "J1", registered_seat: "Str. X", legal_representative: "A B", legal_representative_title: "administrator" } })).toEqual([]);
   });
-  it("nu apare în formular, pe telefon sau în lista tipurilor; șablonul din migrare este inactiv și identic cu cel din cod", () => {
+  it("nu apare pe telefon, la Habi sau în lista tipurilor (din RZ2B doar fereastra de pe site îl adaugă); șablonul din migrare este identic cu cel din cod", () => {
     expect(CONTRACT_KINDS).toEqual(["rent_agreement", "exclusive_representation", "commission", "loan_for_use", "viewing"]);
     expect(NUMBERED_CONTRACT_KINDS).toEqual(["commission", "viewing", "exclusive_representation"]);
     expect(newContractKinds().map((item) => item.kind)).not.toContain("reservation");
@@ -350,7 +350,7 @@ describe("RZ2A tipul: serie proprie, semnături, date cerute agenției, invizibi
     expect(correction).toContain("WHERE organization_id IS NULL");
     expect(correction.match(/\bUPDATE\b/g)).toHaveLength(1);
     expect(migration).toContain("REVOKE ALL ON FUNCTION public.save_contract_number_series(text, text, integer) FROM PUBLIC, anon, authenticated;");
-    for (const file of ["expo/lib/api-contract.json", "src/lib/mobile-contracts.ts", "src/lib/mobile-contract-new.ts", "src/lib/ai/tools/habi.server.ts", "src/components/app/contracts/NewContractDialog.tsx"]) {
+    for (const file of ["expo/lib/api-contract.json", "src/lib/mobile-contracts.ts", "src/lib/mobile-contract-new.ts", "src/lib/ai/tools/habi.server.ts"]) {
       expect(readFileSync(file, "utf8")).not.toMatch(/reservation|rezervare/i);
     }
   });

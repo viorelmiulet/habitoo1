@@ -2,7 +2,8 @@
  * RZ2A: contractul de rezervare. Modul pur, folosit de server și (din RZ2B) de formular:
  * alegerile validate, textul fiecărei variante, valorile tipărite, cursul BNR, avertismentele
  * și reîmprospătarea fragmentelor scrise de aplicație cât contractul este ciornă.
- * Tipul nu face parte din `CONTRACT_KINDS`: până la RZ2B nu apare în formular sau pe telefon.
+ * Tipul nu face parte din `CONTRACT_KINDS` (lista formularului de pe telefon, a lui Habi și a traducerilor fixe):
+ * din RZ2B fereastra „Document nou” de pe site îl adaugă ea, cu formularul din `reservation-form.ts`.
  */
 import { z } from "zod";
 import { formatIban } from "@/lib/iban";
@@ -41,6 +42,12 @@ export const contractPartyRoleLabel = (kind: string, role: string) => reservatio
 export const RESERVATION_IBAN_NOTICE = "IBAN-ul agenției nu este setat. Până atunci, contractul nu poate fi trimis la semnat.";
 export const RESERVATION_IBAN_ADMIN_ACTION = "Deschide Setări agenție";
 export const RESERVATION_IBAN_AGENT_HINT = "Cere administratorului să îl completeze în Setări → Agenție.";
+/** RZ2B: atenționarea din formular, la Transfer bancar, cât agenția nu are IBAN. Ciorna se poate crea. */
+export const RESERVATION_FORM_IBAN_TITLE = "IBAN-ul agenției nu este setat.";
+export const RESERVATION_FORM_IBAN_TEXT = "Completează-l în Setări → Agenție. Până atunci, contractul nu poate fi trimis la semnat.";
+export const RESERVATION_FORM_IBAN_AGENT_HINT = "Cere administratorului să îl completeze.";
+/** RZ2B: a doua persoană a cumpărătorului, cu numele rolului de la acest tip. */
+export const RESERVATION_SECOND_BUYER = { role: "client", add: "Adaugă al doilea cumpărător", title: "Al doilea cumpărător", label: "Al doilea cumpărător", linkable: true } as const;
 
 /* ------------------------------------------------------------------ */
 /* Alegerile                                                           */
@@ -197,6 +204,19 @@ export type ReservationPeople = {
   buyer2: { email: boolean; phone: boolean } | null;
 };
 
+const present = (value: string | null | undefined) => typeof value === "string" && value.trim() !== "";
+/** Ce date de contact există, deci ce se tipărește la art. 1 și la art. 13: aceeași regulă la creare și în previzualizare. */
+export function reservationPeople(
+  org: { email?: string | null | undefined; phone?: string | null | undefined } | null | undefined,
+  parties: readonly { role: string; email?: string | null | undefined; phone?: string | null | undefined }[],
+): ReservationPeople {
+  const buyers = parties.filter((party) => party.role === "client");
+  return {
+    agencyEmail: present(org?.email), agencyPhone: present(org?.phone), buyerEmail: present(buyers[0]?.email), buyerPhone: present(buyers[0]?.phone),
+    buyer2: buyers[1] ? { email: present(buyers[1].email), phone: present(buyers[1].phone) } : null,
+  };
+}
+
 const contact = (prefix: string, email: boolean, phone: boolean) => `${email ? `, e-mail {{${prefix}.email}}` : ""}${phone ? `, telefon {{${prefix}.telefon}}` : ""}`;
 
 /** Textul fiecărei opțiuni, cu valorile ei ca variabile; `""` = nimic de tipărit (rândul gol dispare). */
@@ -243,6 +263,68 @@ export const RESERVATION_OPTION_VARIABLES = [
   "rezervare.plata_suma", "rezervare.notariat", "rezervare.act_autentic", "rezervare.clauza_credit", "rezervare.litera_finala", "rezervare.comision_cumparator",
 ] as const;
 
+/** Linia tipărită în locul unei opțiuni nealese încă în formular (numai în previzualizare). */
+export const RESERVATION_OPTION_BLANK = "__________";
+
+/** RZ2B: variabilele acestui tip, cu numele lor, pentru editorul de șabloane din Setări. */
+export const RESERVATION_OPTIONS_NOTE = "Variabilele „Rezervare · opțiune” tipăresc numai varianta aleasă în formular, cu valorile ei. Dacă varianta aleasă nu are text, rândul pe care stă variabila dispare cu totul. Păstrează-le pe rândurile lor.";
+export const RESERVATION_TEMPLATE_VARIABLES: { group: string; items: { key: string; label: string }[] }[] = [
+  {
+    group: "Rezervare · opțiune",
+    items: [
+      { key: "rezervare.rand_apartament", label: "Rândul apartamentului (nr., scară, etaj, camere)" },
+      { key: "rezervare.rand_carte_funciara", label: "Rândul cărții funciare (numai dacă se completează)" },
+      { key: "rezervare.rand_parcare", label: "Rândul parcării / boxei (inclusă sau neinclusă)" },
+      { key: "rezervare.rand_stadiu", label: "Rândul stadiului (în construcție sau finalizat)" },
+      { key: "rezervare.cota_teren", label: "Cota de teren" },
+      { key: "rezervare.cota_drum", label: "Cota din drumul de acces" },
+      { key: "rezervare.tva", label: "TVA (inclus, neinclus sau nu se aplică)" },
+      { key: "rezervare.sursa_plata", label: "Plata diferenței (surse proprii sau credit)" },
+      { key: "rezervare.echivalent_lei", label: "Echivalentul în lei la cursul BNR" },
+      { key: "rezervare.plata_suma", label: "Cum se plătește suma (numerar sau transfer, cu IBAN)" },
+      { key: "rezervare.notariat", label: "Cine alege notarul" },
+      { key: "rezervare.act_autentic", label: "Actul autentic (antecontract sau contract)" },
+      { key: "rezervare.clauza_credit", label: "Clauza de credit (numai la credit bancar)" },
+      { key: "rezervare.litera_finala", label: "Litera ultimei clauze de la art. 9" },
+      { key: "rezervare.comision_cumparator", label: "Comisionul cumpărătorului" },
+      { key: "rezervare.agentie_contact", label: "E-mailul și telefonul agenției, dacă există" },
+      { key: "rezervare.cumparator_contact", label: "E-mailul și telefonul cumpărătorului, dacă există" },
+      { key: "rezervare.agentie_contact_gdpr", label: "Contactul agenției din informarea GDPR" },
+    ],
+  },
+  {
+    group: "Rezervare · valoare",
+    items: [
+      { key: "rezervare.adresa", label: "Adresa imobilului" },
+      { key: "rezervare.apartament", label: "Apartament nr." },
+      { key: "rezervare.scara", label: "Scara" },
+      { key: "rezervare.etaj", label: "Etaj" },
+      { key: "rezervare.camere", label: "Camere" },
+      { key: "rezervare.cf", label: "Carte funciară nr." },
+      { key: "rezervare.cadastral", label: "Nr. cadastral" },
+      { key: "rezervare.uat", label: "UAT" },
+      { key: "rezervare.parcare_nr", label: "Numărul locului de parcare / boxei" },
+      { key: "rezervare.termen_finalizare", label: "Termen de finalizare" },
+      { key: "rezervare.cota_drum_valoare", label: "Cota din drum" },
+      { key: "rezervare.cadastral_drum", label: "Nr. cadastral drum" },
+      { key: "rezervare.pret", label: "Preț (EUR)" },
+      { key: "rezervare.tva_cota", label: "Cota TVA" },
+      { key: "rezervare.pret_total", label: "Preț total cu TVA" },
+      { key: "rezervare.credit", label: "Valoarea creditului" },
+      { key: "rezervare.suma", label: "Suma de rezervare (EUR)" },
+      { key: "rezervare.lei", label: "Suma în lei" },
+      { key: "rezervare.curs", label: "Cursul BNR" },
+      { key: "rezervare.data_curs", label: "Data cursului BNR" },
+      { key: "rezervare.iban", label: "IBAN-ul agenției" },
+      { key: "rezervare.banca", label: "Banca agenției" },
+      { key: "rezervare.data_act", label: "Data stabilită pentru actul autentic" },
+      { key: "rezervare.localitate", label: "Localitatea încheierii" },
+      { key: "contract.serie_numar_scurt", label: "Seria și numărul contractului" },
+      { key: "agentie.functie", label: "Funcția reprezentantului agenției" },
+    ],
+  },
+];
+
 const OPTION = /\{\{\s*(rezervare\.[a-z0-9_]+)\s*\}\}/gi;
 const QUALITY = /,\s+[iî]n calitate de\s/i;
 const LIST_MARK = /^\s*(?:[-–•]\s*)?(?:[a-z]\)\s*)?$/i;
@@ -251,10 +333,12 @@ const LIST_MARK = /^\s*(?:[-–•]\s*)?(?:[a-z]\)\s*)?$/i;
  * Șablonul (al Habitoo sau copia agenției) cu opțiunile înlocuite de varianta aleasă. Rămâne un șablon obișnuit,
  * cu valorile ca variabile, deci trece prin aceeași randare și aceeași traducere ca celelalte tipuri.
  * Rândul care conținea o opțiune și a rămas gol dispare; a doua persoană a cumpărătorului intră pe rândul primei,
- * cu aceleași date, fără nicio clauză adăugată.
+ * cu aceleași date, fără nicio clauză adăugată. `blank` (numai previzualizarea formularului): opțiunile tipărite ca linie.
  */
-export function expandReservationTemplate(body: string, input: ReservationInput, people: ReservationPeople, hasBank: boolean): string {
+export function expandReservationTemplate(body: string, input: ReservationInput, people: ReservationPeople, hasBank: boolean, blank: readonly string[] = []): string {
   const fragments = optionFragments(input, people, hasBank);
+  // RZ2B: în previzualizarea formularului, opțiunile nealese încă apar ca linie. La creare lista este goală.
+  for (const name of blank) fragments[name] = RESERVATION_OPTION_BLANK;
   const lines = body.replace(/\r\n/g, "\n").split("\n");
   if (people.buyer2) {
     const index = lines.findIndex((line) => /\{\{\s*client\.nume\s*\}\}/i.test(line));

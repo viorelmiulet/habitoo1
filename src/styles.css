@@ -2509,3 +2509,13 @@ html[data-habi-tour] .habi-bub, .habi-bub[data-touring="true"] { visibility: hid
 .tr-row-bot { display: grid; width: 40px; height: 40px; flex: none; place-items: center; }
 .tr-row-bot .habi-svg { width: 100%; height: auto; }
 .tr-row .tr-x { top: 50%; translate: 0 -50%; }
+
+/* RZ2B: rândul schimbat din previzualizarea contractului de rezervare. Cu mișcare redusă rămâne evidențiat static. */
+.rz-flash { background-color: var(--gold-tint); box-shadow: -3px 0 0 var(--gold); }
+@media (prefers-reduced-motion: no-preference) {
+  .rz-flash { animation: rz-flash calc(var(--dur-slow) * 2) var(--ease-out) both; }
+}
+@keyframes rz-flash {
+  from, 35% { background-color: var(--gold-tint); box-shadow: -3px 0 0 var(--gold); }
+  to { background-color: transparent; box-shadow: -3px 0 0 transparent; }
+}
