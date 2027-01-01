@@ -133,9 +133,56 @@ describe("RZ2A opțiunile: numai varianta aleasă, cu textul exact", () => {
       people: { ...PEOPLE, buyer2: { email: false, phone: true } },
       vars: { "client2.nume": "Ion Fictiv", "client2.adresa": "Aleea Inventată nr. 2", "client2.act_tip": "CI", "client2.serie": "ZB", "client2.numar": "900002", "client2.emitent": "SPCLEP Test", "client2.data_eliberarii": "12.03.2021", "client2.cnp": "1900202123457", "client2.telefon": "0700 000 002" },
     });
-    expect(body).toContain("telefon 0700 000 001, și Ion Fictiv, domiciliat(ă) în Aleea Inventată nr. 2, identificat(ă) cu CI seria ZB nr. 900002, eliberat(ă) de SPCLEP Test la data de 12.03.2021, având CNP 1900202123457, telefon 0700 000 002, în calitate de cumpărător,");
+    expect(body).toContain("telefon 0700 000 001, și Ion Fictiv, domiciliat(ă) în Aleea Inventată nr. 2, identificat(ă) cu CI seria ZB nr. 900002, eliberat(ă) de SPCLEP Test la data de 12.03.2021, având CNP 1900202123457, telefon 0700 000 002, în calitate de cumpărători,\n");
     expect(body).not.toMatch(/solidar/i);
     expect(body.length - text().length).toBeLessThan(220);
+  });
+
+  describe("RZ4 „în calitate de cumpărători” numai la doi cumpărători", () => {
+    const TWO = { ...PEOPLE, buyer2: { email: false, phone: true } };
+    const SECOND = { "client2.nume": "Ion Fictiv", "client2.adresa": "Aleea Inventată nr. 2", "client2.act_tip": "pașaport", "client2.serie": undefined, "client2.numar": "058812345", "client2.emitent": "SPCLEP Test", "client2.data_eliberarii": "12.03.2021", "client2.cnp": "1900202123457", "client2.telefon": "0700 000 002" };
+    const ONE_LINE = "b) Ana Exemplu, domiciliat(ă) în Str. Fictivă nr. 1, identificat(ă) cu CI seria ZA nr. 900001, eliberat(ă) de SPCLEP Test la data de 11.03.2021, având CNP 2900101123456, e-mail ana@exemplu.test, telefon 0700 000 001, în calitate de cumpărător,";
+    const expand = (body: string, people: ReservationPeople) => expandReservationTemplate(body, choices(), people, false);
+
+    it("un cumpărător: rândul, caracter cu caracter, ca înainte; doi: numai cuvântul de la capătul rândului trece la plural", () => {
+      const one = text().split("\n");
+      const two = text({}, { people: TWO, vars: SECOND }).split("\n");
+      expect(one.filter((line) => line.startsWith("b) Ana Exemplu"))).toEqual([ONE_LINE]);
+      expect(one.join("\n")).not.toContain("cumpărători");
+      const index = one.indexOf(ONE_LINE);
+      expect(two[index]).toBe(`${ONE_LINE.slice(0, -", în calitate de cumpărător,".length)}, și Ion Fictiv, domiciliat(ă) în Aleea Inventată nr. 2, identificat(ă) cu pașaport seria __________ nr. 058812345, eliberat(ă) de SPCLEP Test la data de 12.03.2021, având CNP 1900202123457, telefon 0700 000 002, în calitate de cumpărători,`);
+      // Restul contractului este identic: „cumpărătorul achită” și celelalte rămân la singular, fără nicio clauză în plus.
+      expect(two.length).toBe(one.length);
+      expect(two.filter((_, at) => at !== index)).toEqual(one.filter((_, at) => at !== index));
+      expect(two.join("\n").match(/cumpărători/g)).toHaveLength(1);
+    });
+
+    it("șablonul editat de agenție: fără cuvânt pe rând, sau cu alt cuvânt, textul ei rămâne neatins", () => {
+      const line = RESERVATION_TEMPLATE_BODY.split("\n").find((item) => item.startsWith("b) {{client.nume}}"))!;
+      expect(line.endsWith(", în calitate de cumpărător,")).toBe(true);
+      const head = line.slice(0, -", în calitate de cumpărător,".length);
+      const edited = (tail: string) => RESERVATION_TEMPLATE_BODY.replace(line, head + tail);
+      const row = (body: string) => expandReservationTemplate(body, choices(), TWO, false).split("\n").find((item) => item.startsWith("b) {{client.nume}}"))!;
+      // Rândul celor doi, fără încheiere: același pentru orice încheiere a scris agenția.
+      const both = row(RESERVATION_TEMPLATE_BODY).slice(0, -", în calitate de cumpărători,".length);
+      expect(both).toContain(", și {{client2.nume}}, domiciliat(ă) în {{client2.adresa}}, identificat(ă) cu {{client2.act_tip}} seria {{client2.serie}} nr. {{client2.numar}},");
+      const joined = (tail: string) => both + tail;
+      for (const tail of [",", ", în calitate de promitent-cumpărător,", ", în calitate de cumpărătoare,", ", în calitate de beneficiar al rezervării (cumpărător),"]) {
+        expect(row(edited(tail))).toBe(joined(tail));
+        expect(row(edited(tail))).not.toContain("cumpărători");
+        // Cu un singur cumpărător, șablonul editat trece neschimbat.
+        expect(expand(edited(tail), PEOPLE).split("\n").find((item) => item.startsWith("b) {{client.nume}}"))!.endsWith(tail)).toBe(true);
+        expect(expand(edited(tail), PEOPLE)).not.toContain("client2");
+      }
+      // Fără „în calitate de” pe rând, textul agenției se repetă întocmai pentru a doua persoană, ca înainte de RZ4.
+      expect(row(edited(", denumit în continuare cumpărător,"))).not.toContain("cumpărători");
+      expect(row(edited(", denumit în continuare cumpărător,")).match(/denumit în continuare cumpărător/g)).toHaveLength(2);
+      // Cuvântul păstrat de agenție, cu alt text după el, primește pluralul, iar continuarea ei rămâne.
+      expect(row(edited(", în calitate de cumpărător, denumit mai jos „clientul”,"))).toBe(joined(", în calitate de cumpărători, denumit mai jos „clientul”,"));
+      // Alt rând care spune „în calitate de cumpărător” nu se atinge.
+      const other = `${RESERVATION_TEMPLATE_BODY}\nSemnează, în calitate de cumpărător, persoana de la lit. b).`;
+      expect(expand(other, TWO).split("\n").at(-1)).toBe("Semnează, în calitate de cumpărător, persoana de la lit. b).");
+    });
   });
 
   it("niciun rând gol în plus, nicio căsuță, nicio variabilă rămasă și nicio bară între variante", () => {

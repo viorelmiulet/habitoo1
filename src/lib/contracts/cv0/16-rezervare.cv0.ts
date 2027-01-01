@@ -233,6 +233,16 @@ works(AREA, "Bilingv: cursul nou schimbă valorile în ambele coloane fără nic
   const { id } = await createReservationCore(actAs(AGENT_A), createReservationInput.parse(await request({ reservationMethod: "transfer", payment: "credit", creditEur: 60000 }, { secondLanguage: "en" })), translator);
   const made = await contract(id);
   expect(readReservation(made.data)?.signatureTitles).toBeTruthy();
+  // RZ4: la doi cumpărători, coloana în română a contractului bilingv are pluralul, iar traducerea pornește de la acel rând.
+  const pair = await createReservationCore(actAs(AGENT_A), createReservationInput.parse({ ...(await request({}, { secondLanguage: "en" })), parties: [AGENT_PARTY, buyer(ANA), buyer(ION)] }), translator);
+  const pairRows = ((await contract(pair.id)).data["translation"] as { body: { paragraphs: { ro: string; translated: string }[] } }).body.paragraphs;
+  const pairRow = pairRows.filter((item) => item.ro.startsWith(`b) ${ANA.fullName}`));
+  expect(pairRow).toHaveLength(1);
+  expect(pairRow[0]!.ro.endsWith(", în calitate de cumpărători,")).toBe(true);
+  expect(pairRow[0]!.translated.length).toBeGreaterThan(0);
+  expect(cv0.ai.calls.some((ask) => ask.user.includes("în calitate de cumpărători,"))).toBe(true);
+  const soloRows = (made.data["translation"] as { body: { paragraphs: { ro: string }[] } }).body.paragraphs;
+  expect(soloRows.find((item) => item.ro.startsWith(`b) ${ANA.fullName}`))!.ro.endsWith(", în calitate de cumpărător,")).toBe(true);
   await reviewTranslation(id);
   const calls = cv0.ai.calls.length;
   expect(calls).toBeGreaterThan(0);
@@ -260,6 +270,13 @@ works(AREA, "A doua persoană a cumpărătorului: pe același rând, ambele semn
   expect(made.body).toContain(`telefon ${ANA.phone}, și ${ION.fullName}, domiciliat(ă) în ${ION.address},`);
   expect(made.body).not.toMatch(/solidar/i);
   expect((await partiesOf(id)).map((party) => party.role)).toEqual(["agent", "client", "client"]);
+  // RZ4: rândul se încheie la plural; în PDF la fel, iar restul contractului rămâne la singular.
+  expect(made.body.split("\n").find((line) => line.startsWith(`b) ${ANA.fullName}`))!.endsWith(", în calitate de cumpărători,")).toBe(true);
+  expect(made.body.match(/cumpărători/g)).toHaveLength(1);
+  expect(flat((await pdfOf(id)).text)).toContain("în calitate de cumpărători,");
+  const single = await contract(await create(AGENT_A, { ...(await request()), parties: [AGENT_PARTY, buyer(ANA)] }));
+  expect(single.body).not.toContain("cumpărători");
+  expect(flat((await pdfOf(single.id)).text)).toContain("în calitate de cumpărător,");
 });
 
 works(AREA, "Cele cinci tipuri existente se creează cu același text ca înainte de migrare", async () => {
@@ -303,6 +320,12 @@ works(AREA, "RZ2B: previzualizarea formularului este, rând cu rând, textul cre
     expect(preview[0]).toBe(`NR. __________ / DATA: ${roDate()}`);
     expect(saved[0]).toMatch(/^NR\. \d+ \/ DATA: /);
     expect(preview.slice(1)).toEqual(saved.slice(1));
+    // RZ4: pluralul numai la doi cumpărători, la fel în previzualizare și în textul serverului.
+    const quality = parties.length === 3 ? "în calitate de cumpărători," : "în calitate de cumpărător,";
+    for (const text of [preview, saved]) {
+      expect(text.find((line) => line.startsWith(`b) ${ANA.fullName}`))!.endsWith(`, ${quality}`)).toBe(true);
+      expect(text.join("\n").includes("cumpărători")).toBe(parties.length === 3);
+    }
   }
   // Administratorul primește rolul lui, ca formularul să îi arate butonul către Setări.
   actAs(ADMIN_A);

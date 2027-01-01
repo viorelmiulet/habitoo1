@@ -345,13 +345,14 @@ export const RESERVATION_TEMPLATE_VARIABLES: { group: string; items: { key: stri
 
 const OPTION = /\{\{\s*(rezervare\.[a-z0-9_]+)\s*\}\}/gi;
 const QUALITY = /,\s+[iî]n calitate de\s/i;
+const BUYER_QUALITY = /^(,\s+[iî]n calitate de\s+cumpărător)(?![\p{L}\p{N}])/u;
 const LIST_MARK = /^\s*(?:[-–•]\s*)?(?:[a-z]\)\s*)?$/i;
 
 /**
  * Șablonul (al Habitoo sau copia agenției) cu opțiunile înlocuite de varianta aleasă. Rămâne un șablon obișnuit,
  * cu valorile ca variabile, deci trece prin aceeași randare și aceeași traducere ca celelalte tipuri.
  * Rândul care conținea o opțiune și a rămas gol dispare; a doua persoană a cumpărătorului intră pe rândul primei,
- * cu aceleași date, fără nicio clauză adăugată. `blank` (numai previzualizarea formularului): opțiunile tipărite ca linie.
+ * cu aceleași date, fără nicio clauză adăugată; rândul se încheie atunci cu „în calitate de cumpărători,” (RZ4). `blank` (numai previzualizarea formularului): opțiunile tipărite ca linie.
  */
 export function expandReservationTemplate(body: string, input: ReservationInput, people: ReservationPeople, hasBank: boolean, blank: readonly string[] = []): string {
   const fragments = optionFragments(input, people, hasBank);
@@ -365,7 +366,10 @@ export function expandReservationTemplate(body: string, input: ReservationInput,
       const cut = line.search(QUALITY);
       const head = cut >= 0 ? line.slice(0, cut) : line.replace(/[,;.\s]+$/, "");
       const second = head.replace(/^\s*[a-z]\)\s+/i, "").replace(/\{\{\s*client\./gi, "{{client2.").replace(/\{\{\s*rezervare\.cumparator_contact\s*\}\}/gi, "{{rezervare.cumparator2_contact}}");
-      lines[index] = `${head}, și ${second}${line.slice(head.length)}`;
+      // RZ4: cu doi cumpărători, calitatea de pe acest rând trece la plural. Numai cuvântul scris exact așa, imediat după
+      // „în calitate de”; un rând editat de agenție, fără el, rămâne cum este, iar restul textului nu se atinge.
+      const tail = line.slice(head.length).replace(BUYER_QUALITY, "$1i");
+      lines[index] = `${head}, și ${second}${tail}`;
     }
   }
   const out: string[] = [];
