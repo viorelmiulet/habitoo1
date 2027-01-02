@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FlatList, Linking, Pressable, RefreshControl, useWindowDimensions, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, Linking, Platform, Pressable, RefreshControl, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ConfirmModal, ProgressBar, Warning } from "@/components/app/DevelopmentParts";
@@ -9,6 +9,7 @@ import { Icon } from "@/components/app/Icon";
 import { SectionName } from "@/components/app/OwnerListingParts";
 import { OwnerProblemView } from "@/components/app/OwnerProblemView";
 import { PortalLogos } from "@/components/app/PortalLogos";
+import { PortalSearchEmpty, PortalSearchField } from "@/components/app/PortalSearch";
 import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
@@ -36,6 +37,7 @@ import {
 import { success, tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { portalGrid } from "@/lib/listing";
+import { searchPortals } from "@/lib/portal-search";
 import type { OwnerProblem } from "@/lib/owner-listings";
 import { developmentLoadProblem, ownerActionProblem, useStore } from "@/lib/store";
 import { brand, useThemeColors } from "@/lib/theme";
@@ -60,6 +62,7 @@ export default function DevelopmentPortalsScreen() {
   const [sending, setSending] = useState(false);
   const [ask, setAsk] = useState<Ask | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [query, setQuery] = useState("");
   const lock = useRef(false);
 
   const load = useCallback(
@@ -111,6 +114,8 @@ export default function DevelopmentPortalsScreen() {
       });
   };
 
+  // MA1: the search only hides cards; `changes` below is built from every card.
+  const search = searchPortals(data?.cards ?? [], query);
   const changes = data ? portalChanges(data.cards, draft) : [];
   const save = (confirmed: boolean) =>
     run(async () => {
@@ -195,7 +200,7 @@ export default function DevelopmentPortalsScreen() {
   const pending = portalChangesLine(changes.length);
 
   return (
-    <View className="flex-1 bg-background">
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">
       <TopBar>
         <TopBarTitle>Portaluri</TopBarTitle>
       </TopBar>
@@ -203,7 +208,8 @@ export default function DevelopmentPortalsScreen() {
         <OwnerProblemView problem={problem} onRetry={() => void load(false)} />
       ) : (
         <FlatList
-          data={data?.cards ?? []}
+          data={search.visible}
+          keyboardShouldPersistTaps="handled"
           key={grid.columns}
           numColumns={grid.columns}
           columnWrapperStyle={grid.columns > 1 ? { gap: grid.gap } : undefined}
@@ -237,6 +243,7 @@ export default function DevelopmentPortalsScreen() {
                 {data.notes.map((note) => (
                   <Warning key={note}>{note}</Warning>
                 ))}
+                {search.shown ? <PortalSearchField value={query} onChange={setQuery} /> : null}
               </View>
             ) : (
               <View accessibilityLabel="Se încarcă portalurile" className="flex-row flex-wrap" style={{ gap: grid.gap }}>
@@ -246,7 +253,7 @@ export default function DevelopmentPortalsScreen() {
               </View>
             )
           }
-          ListEmptyComponent={data ? <Empty title="Niciun portal pentru ansambluri" description="Portalurile agenției se activează și se conectează din Setări, pe site. Apoi apar aici." /> : undefined}
+          ListEmptyComponent={!data ? undefined : search.empty ? <PortalSearchEmpty onReset={() => setQuery("")} /> : <Empty title="Niciun portal pentru ansambluri" description="Portalurile agenției se activează și se conectează din Setări, pe site. Apoi apar aici." />}
           renderItem={({ item }) => card(item)}
           ListFooterComponent={
             data ? (
@@ -315,6 +322,6 @@ export default function DevelopmentPortalsScreen() {
         </View>
       ) : null}
       <ConfirmModal question={ask?.question ?? null} confirm={DEVELOPMENT_CONFIRM} busy={sending} onCancel={() => setAsk(null)} onConfirm={() => void ask?.run()} />
-    </View>
+    </KeyboardAvoidingView>
   );
 }

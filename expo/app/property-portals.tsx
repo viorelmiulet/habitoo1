@@ -1,11 +1,12 @@
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { FlatList, Linking, Modal, Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/components/app/Icon";
 import { LoadError } from "@/components/app/LoadError";
 import { PortalLogos } from "@/components/app/PortalLogos";
+import { PortalSearchEmpty, PortalSearchField } from "@/components/app/PortalSearch";
 import { SkeletonRows } from "@/components/app/Skeleton";
 import { Empty } from "@/components/app/Empty";
 import { Button } from "@/components/ui/Button";
@@ -14,6 +15,7 @@ import { useToast, ToastHost } from "@/components/ui/Toast";
 import { success, tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { extraChecks, type Portal, portalActiveLine, portalAnnouncement, portalChecks, portalGrid, portalInitials, portalLock, portalLogos, portalPending, portalPendingLine, portalSlots, portalStateView, portalTicked, portalToggle, type PropertyPortals, type PublishingExtra, publishingExtras, publishSummary } from "@/lib/listing";
+import { searchPortals } from "@/lib/portal-search";
 import { problemText, useStore } from "@/lib/store";
 import { brand, space, useThemeColors, useWaitingTones } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -38,6 +40,7 @@ export default function PropertyPortalsScreen() {
   const [sending, setSending] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [details, setDetails] = useState<{ name: string; text: string; bad: boolean } | null>(null);
+  const [query, setQuery] = useState("");
   const viewport = useWindowDimensions();
   const grid = portalGrid(viewport.width, viewport.fontScale);
   const waiting = useWaitingTones();
@@ -69,6 +72,8 @@ export default function PropertyPortalsScreen() {
   const extras = publishingExtras(data);
   const extraChanges = extraChecks(extras, changed);
   const rows: (Portal | PublishingExtra)[] = [...extras, ...portals];
+  // MA1: the search only hides cards; `checks` and `extraChanges` above are built from the whole list.
+  const search = searchPortals(rows, query, portals.length);
   const anyChange = extraChanges.length > 0 || portals.some((portal) => portalTicked(portal, changed) !== portal.selected);
   const pendingLine = portalPendingLine(portalPending(portals, changed, extras));
   const stopped = anyTicked ? (data?.blocked ?? data?.missing ?? null) : null;
@@ -173,10 +178,11 @@ export default function PropertyPortalsScreen() {
   };
 
   return (
-    <View className="flex-1 bg-background">
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} className="bg-background">
       <Stack.Screen options={{ title: "Publicare" }} />
       <FlatList
-        data={rows}
+        data={search.visible}
+        keyboardShouldPersistTaps="handled"
         key={grid.columns}
         numColumns={grid.columns}
         columnWrapperStyle={grid.columns > 1 ? { gap: grid.gap } : undefined}
@@ -196,6 +202,7 @@ export default function PropertyPortalsScreen() {
           <View className="gap-item">
             {data && rows.length > 0 ? <Text className="font-ms text-[15px] leading-[20px] text-foreground">{portalActiveLine(portals, extras)}</Text> : null}
             {data && rows.length > 0 ? <Text variant="caption" className="text-[15px] leading-[20px]">Bifează portalurile, apoi apasă „Publică”. Un portal debifat retrage anunțul de acolo.</Text> : null}
+            {data && search.shown ? <PortalSearchField value={query} onChange={setQuery} /> : null}
             {loadProblem ? (
               <View className="-mx-margin">
                 <LoadError message={loadProblem} onRetry={() => void load(false)} />
@@ -205,7 +212,7 @@ export default function PropertyPortalsScreen() {
           </View>
         }
         ListEmptyComponent={
-          data ? <Empty title="Niciun portal activat" description="Portalurile agenției se activează și se conectează din Setări, pe site. Apoi apar aici." /> : undefined
+          !data ? undefined : search.empty ? <PortalSearchEmpty onReset={() => setQuery("")} /> : <Empty title="Niciun portal activat" description="Portalurile agenției se activează și se conectează din Setări, pe site. Apoi apar aici." />
         }
         renderItem={({ item }) => card(item)}
         ListFooterComponent={
@@ -254,6 +261,6 @@ export default function PropertyPortalsScreen() {
         {/* Deasupra acestei ferestre, ca mesajele să nu rămână ascunse sub ea. */}
         <ToastHost edge="top" open={details !== null} />
       </Modal>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
