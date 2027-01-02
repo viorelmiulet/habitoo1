@@ -111,6 +111,7 @@ export function emptyFields(): PropertyFields {
     saleCurrency: "EUR",
     rentPrice: null,
     rentCurrency: "EUR",
+    pricePlusVat: false,
     rooms: null,
     bathrooms: null,
     usableSurface: null,
@@ -145,6 +146,13 @@ export function fieldsFromForm(form: PropertyForm): PropertyFields {
     rentCurrency: isCurrency(form.rentCurrency) ? form.rentCurrency : "EUR",
   };
 }
+
+/** MA2: beside which price the „+ TVA” button stands, by the site's rule (`plusVatPlacement`): the rent only for a rent-only offer. */
+export function plusVatPlacement(fields: Pick<PropertyFields, "forSale" | "forRent">): "sale" | "rent" {
+  return fields.forRent && !fields.forSale ? "rent" : "sale";
+}
+export const PLUS_VAT_ON = "La preț se adaugă TVA";
+export const PLUS_VAT_OFF = "Prețul afișat este cel final";
 
 /** "85 000", "85.000", "72,5" or "72.5 mp" → the number; null when there is none. */
 export function parseNumber(text: string): number | null {

@@ -1,9 +1,10 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Choices, Field } from "@/components/app/Choices";
+import { Icon } from "@/components/app/Icon";
 import { LoadError } from "@/components/app/LoadError";
 import { SectionTitle } from "@/components/app/SectionTitle";
 import { SkeletonBlock } from "@/components/app/Skeleton";
@@ -13,7 +14,7 @@ import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { useToast } from "@/components/ui/Toast";
 import type { Contact } from "@/lib/clients";
-import { success } from "@/lib/haptics";
+import { success, tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import {
   cleanFields,
@@ -28,12 +29,17 @@ import {
   type LocalityChoice,
   numberText,
   parseNumber,
+  PLUS_VAT_OFF,
+  PLUS_VAT_ON,
+  plusVatPlacement,
   PROPERTY_TYPES,
   type PropertyFields,
   STREET_SURFACES,
 } from "@/lib/listing";
+import { PLUS_VAT_LABEL } from "@/lib/schedule";
 import { problemText, useStore } from "@/lib/store";
-import { space } from "@/lib/theme";
+import { space, useThemeColors } from "@/lib/theme";
+import { cn } from "@/lib/utils";
 
 const FLOOR_CHOICES = FLOOR_LABELS.map((label) => ({ value: label as string, label }));
 const LAND_CHOICES = LAND_TYPES.map((label) => ({ value: label as string, label }));
@@ -47,6 +53,7 @@ export default function PropertyFormScreen() {
   const store = useStore();
   const toast = useToast();
   const insets = useSafeAreaInsets();
+  const colors = useThemeColors();
   const { fetchPropertyForm, findLocalities, findContacts } = store;
 
   const [fields, setFields] = useState<PropertyFields>(emptyFields);
@@ -119,9 +126,32 @@ export default function PropertyFormScreen() {
     setProblem(null);
   };
 
-  const numberField = (key: NumberKey, label: string, placeholder: string, fieldProblem?: string) => (
+  // MA2: the „+ TVA” button, right beside the price it belongs to. Only the agent presses it.
+  const plusVat = fields.pricePlusVat === true;
+  const vatAt = plusVatPlacement(fields);
+  const vatButton = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={PLUS_VAT_LABEL}
+      accessibilityHint={plusVat ? PLUS_VAT_ON : PLUS_VAT_OFF}
+      accessibilityState={{ selected: plusVat }}
+      aria-pressed={plusVat}
+      className={cn("min-h-[48px] min-w-[48px] flex-row items-center justify-center gap-[4px] rounded-control border px-[14px] active:opacity-70", plusVat ? "border-primary bg-primary" : "border-border bg-card")}
+      onPress={() => {
+        tick();
+        set("pricePlusVat", !plusVat);
+      }}
+    >
+      {plusVat ? <Icon name="check" size={16} weight={2.4} color={colors.primaryForeground} /> : null}
+      <Text className={cn("font-mb text-[15px] leading-[20px]", plusVat ? "text-primary-foreground" : "text-foreground")}>{PLUS_VAT_LABEL}</Text>
+    </Pressable>
+  );
+
+  const numberField = (key: NumberKey, label: string, placeholder: string, fieldProblem?: string, aside?: ReactNode) => (
     <Field label={label} problem={fieldProblem ?? null}>
+      <View className="flex-row items-center gap-stack">
       <Input
+        className="flex-1"
         value={numbers[key] ?? numberText(fields[key])}
         onChangeText={(text) => {
           setNumbers((before) => ({ ...before, [key]: text }));
@@ -132,6 +162,8 @@ export default function PropertyFormScreen() {
         accessibilityLabel={label}
         keyboardType={WHOLE.has(key) ? "number-pad" : "decimal-pad"}
       />
+      {aside}
+      </View>
     </Field>
   );
 
@@ -202,13 +234,13 @@ export default function PropertyFormScreen() {
         {problems.transaction ? <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-destructive">{problems.transaction}</Text> : null}
         {fields.forSale ? (
           <>
-            {numberField("salePrice", fields.forRent ? "Preț vânzare" : "Preț", "De exemplu: 85 000", problems.salePrice)}
+            {numberField("salePrice", fields.forRent ? "Preț vânzare" : "Preț", "De exemplu: 85 000", problems.salePrice, vatAt === "sale" ? vatButton : undefined)}
             <Choices label="Monedă vânzare" options={CURRENCIES} value={fields.saleCurrency} onChange={(value) => set("saleCurrency", value)} />
           </>
         ) : null}
         {fields.forRent ? (
           <>
-            {numberField("rentPrice", fields.forSale ? "Preț închiriere, pe lună" : "Preț, pe lună", "De exemplu: 500", problems.rentPrice)}
+            {numberField("rentPrice", fields.forSale ? "Preț închiriere, pe lună" : "Preț, pe lună", "De exemplu: 500", problems.rentPrice, vatAt === "rent" ? vatButton : undefined)}
             <Choices label="Monedă închiriere" options={CURRENCIES} value={fields.rentCurrency} onChange={(value) => set("rentCurrency", value)} />
           </>
         ) : null}

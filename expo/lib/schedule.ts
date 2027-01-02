@@ -68,12 +68,19 @@ export function longDate(date: Date): string {
 
 const CURRENCY_SIGNS: Record<string, string> = { EUR: "€", USD: "$", RON: "lei", GBP: "£" };
 
-/** 94500 → "94.500 €"; a rent adds "/ lună"; a property without a price says so. */
-export function price(amount: number | null, deal: Deal, currency = "EUR"): string {
+/** The site's words for the pressed „+ TVA” button (`PLUS_VAT_LABEL` in src/lib/price-vat.ts). */
+export const PLUS_VAT_LABEL = "+ TVA";
+
+/**
+ * 94500 → "94.500 €"; a rent adds "/ lună"; a property without a price says so. With the „+ TVA” button pressed
+ * (MA2) the words follow the amount, as on the site: "94.500 € + TVA", "500 € + TVA / lună".
+ */
+export function price(amount: number | null, deal: Deal, currency = "EUR", plusVat: boolean | null | undefined = false): string {
   if (amount === null) return "Preț nesetat";
   const grouped = String(Math.round(amount)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   const sign = CURRENCY_SIGNS[currency.toUpperCase()] ?? currency;
-  return deal === "rent" ? `${grouped} ${sign} / lună` : `${grouped} ${sign}`;
+  const sum = plusVat === true ? `${grouped} ${sign} ${PLUS_VAT_LABEL}` : `${grouped} ${sign}`;
+  return deal === "rent" ? `${sum} / lună` : sum;
 }
 
 /** "Luni, 21 decembrie" for a day in the agenda; "Mâine" for the day after `now`. */

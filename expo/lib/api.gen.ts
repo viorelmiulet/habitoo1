@@ -1393,6 +1393,7 @@ export interface CreateMobilePropertyInput {
   saleCurrency: "EUR" | "RON" | "USD";
   rentPrice: number | null;
   rentCurrency: "EUR" | "RON" | "USD";
+  pricePlusVat?: boolean;
   rooms: number | null;
   bathrooms: number | null;
   usableSurface: number | null;
@@ -3333,6 +3334,7 @@ export interface GetMobileLeadOutput {
     deal: "sale" | "rent" | "__unknown__";
     price: number | null;
     currency: string;
+    pricePlusVat?: boolean;
     rooms: number | null;
     area: number | null;
     status:
@@ -3672,6 +3674,7 @@ export interface GetMobilePropertyOutput {
   deal: "sale" | "rent" | "__unknown__";
   price: number | null;
   currency: string;
+  pricePlusVat?: boolean;
   rooms: number | null;
   area: number | null;
   status: "draft" | "active" | "reserved" | "negotiation" | "sold" | "rented" | "expired" | "archived" | "__unknown__";
@@ -3706,6 +3709,7 @@ export interface GetMobilePropertyFormOutput {
   saleCurrency: string;
   rentPrice: number | null;
   rentCurrency: string;
+  pricePlusVat?: boolean;
   rooms: number | null;
   bathrooms: number | null;
   usableSurface: number | null;
@@ -5052,6 +5056,7 @@ export interface ListMobileMatchesOutput {
       deal: "sale" | "rent" | "__unknown__";
       price: number | null;
       currency: string;
+      pricePlusVat?: boolean;
       rooms: number | null;
       area: number | null;
       status:
@@ -5455,6 +5460,7 @@ export interface ListMobilePropertiesOutput {
     deal: "sale" | "rent" | "__unknown__";
     price: number | null;
     currency: string;
+    pricePlusVat?: boolean;
     rooms: number | null;
     area: number | null;
     status:
@@ -5539,6 +5545,7 @@ export interface ListMobileViewingsOutput {
       deal: "sale" | "rent" | "__unknown__";
       price: number | null;
       currency: string;
+      pricePlusVat?: boolean;
       rooms: number | null;
       area: number | null;
       status:
@@ -7318,6 +7325,7 @@ export interface UpdateMobilePropertyInput {
   saleCurrency: "EUR" | "RON" | "USD";
   rentPrice: number | null;
   rentCurrency: "EUR" | "RON" | "USD";
+  pricePlusVat?: boolean;
   rooms: number | null;
   bathrooms: number | null;
   usableSurface: number | null;

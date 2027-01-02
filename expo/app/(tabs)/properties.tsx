@@ -130,7 +130,7 @@ function PropertyCardSkeletons({ className }: { className?: string }) {
 export function PropertyRow({ property }: { property: PropertyListItem }) {
   const tones = useTagTones();
   const colors = useThemeColors();
-  const cost = price(property.price, property.deal, property.currency);
+  const cost = price(property.price, property.deal, property.currency, property.pricePlusVat);
   const facts = propertyFacts(property);
   const tags = propertyTags(property);
   const reference = property.reference?.trim();

@@ -35,6 +35,8 @@ export const PropertySummary = z.object({
   deal: Deal,
   price: z.number().nullable(),
   currency: z.string(),
+  /** MA2: butonul „+ TVA” este apăsat (la preț se adaugă TVA). Lipsește la un server mai vechi: fără mențiune. */
+  pricePlusVat: z.boolean().optional(),
   rooms: z.number().nullable(),
   area: z.number().nullable(),
   status: PropertyStatus,
@@ -323,6 +325,11 @@ export const PropertyFields = z.object({
   saleCurrency: Currency,
   rentPrice: price,
   rentCurrency: Currency,
+  /**
+   * MA2: butonul „+ TVA” de lângă preț. Opțional: o aplicație instalată dinainte nu îl trimite, iar atunci salvarea
+   * păstrează valoarea din anunț (la un anunț nou rămâne neapăsat).
+   */
+  pricePlusVat: z.boolean().optional(),
   rooms: count,
   bathrooms: count,
   usableSurface: surface,

@@ -6293,6 +6293,9 @@
               "USD"
             ]
           },
+          "pricePlusVat": {
+            "type": "boolean"
+          },
           "rooms": {
             "anyOf": [
               {
@@ -16192,6 +16195,9 @@
                   "currency": {
                     "type": "string"
                   },
+                  "pricePlusVat": {
+                    "type": "boolean"
+                  },
                   "rooms": {
                     "anyOf": [
                       {
@@ -17951,6 +17957,9 @@
           "currency": {
             "type": "string"
           },
+          "pricePlusVat": {
+            "type": "boolean"
+          },
           "rooms": {
             "anyOf": [
               {
@@ -18163,6 +18172,9 @@
           },
           "rentCurrency": {
             "type": "string"
+          },
+          "pricePlusVat": {
+            "type": "boolean"
           },
           "rooms": {
             "anyOf": [
@@ -24867,6 +24879,9 @@
                     "currency": {
                       "type": "string"
                     },
+                    "pricePlusVat": {
+                      "type": "boolean"
+                    },
                     "rooms": {
                       "anyOf": [
                         {
@@ -26905,6 +26920,9 @@
                 "currency": {
                   "type": "string"
                 },
+                "pricePlusVat": {
+                  "type": "boolean"
+                },
                 "rooms": {
                   "anyOf": [
                     {
@@ -27349,6 +27367,9 @@
                         },
                         "currency": {
                           "type": "string"
+                        },
+                        "pricePlusVat": {
+                          "type": "boolean"
                         },
                         "rooms": {
                           "anyOf": [
@@ -35676,6 +35697,9 @@
               "USD"
             ]
           },
+          "pricePlusVat": {
+            "type": "boolean"
+          },
           "rooms": {
             "anyOf": [
               {
@@ -36444,7 +36468,7 @@
     "src/lib/api-schemas/mobile-habi-tour.ts": "sha256:269409d0efb6663e6316842212eefd566811de0f90699ae78c79fa6c54f01dff",
     "src/lib/api-schemas/mobile-platform-admin.ts": "sha256:4deff4cfce2c55e1fbb6955fdf4eaa93ce9340a70f35fede36a4346337683000",
     "src/lib/api-schemas/mobile-platform.ts": "sha256:0e78f995e4375c99ea878066e2e4dc5e2e796f5edea95fb6b51bc6e13c4c7caf",
-    "src/lib/api-schemas/mobile.ts": "sha256:268028e7d0cbbbe2d5e6df4fe3c67c6d84659db9f0f0d95d2d105d2a8570891f",
+    "src/lib/api-schemas/mobile.ts": "sha256:bef6a2de44ec5c5f1d6f82a1cb7f85f747245f9ece43b501ca48d281df50dbf5",
     "src/lib/blog-share-image.ts": "sha256:ba228ccb5fe9f758e7f44485b107fbf08d0ccfe5d3774abec54b9134a6d1185b",
     "src/lib/bucharest-sector.ts": "sha256:7bf1cfe7c8b2422d9374a936d8654ffa4b9cbbdb579f745ae45be0a39e0320a7",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -36524,7 +36548,7 @@
     "src/lib/mobile-admin.ts": "sha256:69e9add6809cb25e74f32f92b1aef7c5fcf20c76c5509c550dcc5f17c91110a8",
     "src/lib/mobile-ai.server.ts": "sha256:77c4b798c909e31dde3fbf09b429bb8083f7caa16af803ffd6b51e2c2981eb76",
     "src/lib/mobile-ai.ts": "sha256:2f16dd4961c2c6ee7df9b148413203fc8ad097b0b9ff44e25cd25c3866161354",
-    "src/lib/mobile-api.server.ts": "sha256:b7336f76728f60a00d998476437b4a2db97b758079c0cdfe396a763027dd11c6",
+    "src/lib/mobile-api.server.ts": "sha256:46ad63e6b58acf82d057d58917f36c002b94b621ba9cef62c9c33e7683afa623",
     "src/lib/mobile-api.ts": "sha256:ee3958eef8a6ca99b955e7533d4812aa3bca7f0761d8ef15b4ae5b3ba3d14dc0",
     "src/lib/mobile-argus.server.ts": "sha256:ddff192a5c09381c2f72c4126edcc18e1cc3cbb4055aad85305f6233ec4f7ebc",
     "src/lib/mobile-autofill.ts": "sha256:e5f775d14cf61c91320d445babc19baeb1a675e7dc446df0dfd8df10f2ef993a",
@@ -36548,7 +36572,7 @@
     "src/lib/mobile-platform.ts": "sha256:64efddbfb85ed31558b9087cbf9f3e1e6c6e568d5cfaf3f5fa1bdda4cdefa533",
     "src/lib/mobile-portals.server.ts": "sha256:77acc94fd6857ab64a90904f7496cf7b4fa1a4bd12dc1d5594f6baad2313cdb7",
     "src/lib/mobile-portals.ts": "sha256:4a5670c46477c22ffccbc32e267c561b3cca540f1618db848f6120347e7192d7",
-    "src/lib/mobile-property.ts": "sha256:102bf7c2a163148bcf0b458cfa3045d2e07ce1f6ba23a7d627623f68111edc15",
+    "src/lib/mobile-property.ts": "sha256:3c2efbeb0f7d4ff791ed910cf11adcd2e4d37cfd24091cc018b420e71a9b0c36",
     "src/lib/mobile-published-portals.server.ts": "sha256:3549d2393bc35466dba550dbfc93f0c7f80ca793252b0e26f73dc29de541abeb",
     "src/lib/mobile-published-portals.ts": "sha256:1da86b6465b2a660785f4588b433a1692e1c779034080858a498fe43140fdbf9",
     "src/lib/mobile-publishing-extras.ts": "sha256:632c6eaf754825407734eef2172bc438132f5d3adb7f877db3a1760906468962",

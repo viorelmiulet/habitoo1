@@ -18,6 +18,8 @@ function transactionOf(fields: MobilePropertyFields): TransactionValue {
     sale_currency: fields.saleCurrency,
     rent_price: fields.rentPrice,
     rent_currency: fields.rentCurrency,
+    // MA2: netrimis de o aplicație mai veche → coloana nu se scrie, deci valoarea din anunț rămâne.
+    ...(typeof fields.pricePlusVat === "boolean" ? { price_plus_vat: fields.pricePlusVat } : {}),
   };
 }
 
@@ -85,6 +87,7 @@ export function propertyFormValues(row: Record<string, unknown>) {
     saleCurrency: text(row["sale_currency"]) || (forSale ? text(row["currency"]) : "") || "EUR",
     rentPrice: number(row["rent_price"]) ?? (forRent && !forSale ? number(row["price"]) : null),
     rentCurrency: text(row["rent_currency"]) || (forRent && !forSale ? text(row["currency"]) : "") || "EUR",
+    pricePlusVat: row["price_plus_vat"] === true,
     rooms: whole(row["rooms"]),
     bathrooms: whole(row["bathrooms"]),
     usableSurface: number(row["usable_surface"]),

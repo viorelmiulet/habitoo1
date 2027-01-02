@@ -9,7 +9,7 @@ import { hasListingDescription, MEDIA_BUCKET_NAME } from "@/lib/mobile-api";
 type Db = SupabaseClient<Database>;
 
 export const PROPERTY_COLUMNS =
-  "id,title,description,district,city,address,street,street_number,transaction_kind,price,currency,rooms,usable_surface,surface,status" as const;
+  "id,title,description,district,city,address,street,street_number,transaction_kind,price,currency,price_plus_vat,rooms,usable_surface,surface,status" as const;
 
 export type PropertyRow = {
   id: string;
@@ -24,6 +24,7 @@ export type PropertyRow = {
   transaction_kind: "sale" | "rent";
   price: number | null;
   currency: string;
+  price_plus_vat?: boolean | null;
   rooms: number | null;
   usable_surface: number | null;
   surface: number | null;
@@ -47,6 +48,7 @@ export function toPropertySummary(row: PropertyRow, photoUrl: string | null) {
     deal: row.transaction_kind,
     price: row.price,
     currency: row.currency || "EUR",
+    pricePlusVat: row.price_plus_vat === true,
     rooms: row.rooms,
     area: row.usable_surface ?? row.surface,
     status: row.status,

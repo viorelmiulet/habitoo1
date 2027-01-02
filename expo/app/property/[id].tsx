@@ -68,7 +68,7 @@ export default function PropertyScreen() {
     );
   }
 
-  const cost = price(property.price, property.deal, property.currency);
+  const cost = price(property.price, property.deal, property.currency, property.pricePlusVat);
   const rooms = roomsLabel(property.rooms);
   const note = statusNote(property.status);
   const matches = store.leads.filter((l) => l.propertyId === property.id);
