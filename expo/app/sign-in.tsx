@@ -100,7 +100,6 @@ export default function SignInScreen() {
               </Text>
               <VersionTag />
             </View>
-            <Text className="font-m text-[15px] leading-[20px] text-on-plate-muted">Intră cu contul de pe site</Text>
           </View>
         </View>
 
