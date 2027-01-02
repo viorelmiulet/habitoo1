@@ -3,15 +3,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { GoogleButton } from "@/components/app/GoogleButton";
 import { Icon } from "@/components/app/Icon";
 import { LoadError } from "@/components/app/LoadError";
 import { TopBar, TopBarTitle } from "@/components/app/TopBar";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
-import { ACCOUNT_DELETION as copy, accountDeletionRequest, canRequestDeletion } from "@/lib/account-deletion";
+import { ACCOUNT_DELETION as copy, accountDeletionRequest, canRequestDeletion, confirmsWithGoogle } from "@/lib/account-deletion";
 import { sendLock } from "@/lib/admin";
 import type { GetMobileAccountDeletionOutput } from "@/lib/api.gen";
+import { GOOGLE_CODE_BUSY, GOOGLE_CODE_BUTTON, GOOGLE_CODE_HINT, GOOGLE_CODE_LABEL } from "@/lib/google-sign-in";
+import { confirmWithGoogle, confirmWithGoogleCode, useGoogleConfirmPending } from "@/lib/google-sign-in-phone";
 import { readable } from "@/lib/layout";
 import { problemText } from "@/lib/problems";
 import { leaveThisPhone } from "@/lib/sign-in-gate";
@@ -19,7 +22,7 @@ import { useStore } from "@/lib/store";
 import { useThemeColors } from "@/lib/theme";
 
 /**
- * „Șterge contul”: what follows, the password again and a confirmation; the only administrator of an agency also
+ * „Șterge contul”: what follows, the password again (or, for an account without a Habitoo password, Google again) and a confirmation; the only administrator of an agency also
  * writes the agency's name. After the CRM confirms, access is closed everywhere and this phone leaves the account.
  */
 export default function DeleteAccountScreen() {
@@ -31,6 +34,12 @@ export default function DeleteAccountScreen() {
   const [password, setPassword] = useState("");
   const [agencyName, setAgencyName] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+  // DA6: the proof of the Google sign-in made again; in memory only, gone when the screen closes.
+  const [reauthToken, setReauthToken] = useState<string | null>(null);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [code, setCode] = useState("");
+  const [codeBusy, setCodeBusy] = useState(false);
+  const codeShown = useGoogleConfirmPending() && Platform.OS !== "web";
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [done, setDone] = useState<{ title: string; message: string } | null>(null);
@@ -47,7 +56,23 @@ export default function DeleteAccountScreen() {
   }, [fetchAccountDeletion]);
   useEffect(load, [load]);
 
-  const form = { password, agencyName, confirmed };
+  const form = { password, agencyName, confirmed, reauthToken };
+  const withGoogle = confirmsWithGoogle(view);
+
+  const proveWithGoogle = (step: () => Promise<{ token: string | null; message: string | null }>, busy: (on: boolean) => void) => {
+    if (sending || googleBusy || codeBusy) return;
+    busy(true);
+    setFailed(null);
+    step()
+      .then((outcome) => {
+        if (outcome.token) {
+          setReauthToken(outcome.token);
+          setCode("");
+        } else if (outcome.message) setFailed(outcome.message);
+      })
+      .catch((error: unknown) => setFailed(problemText(error, copy.failed)))
+      .finally(() => busy(false));
+  };
   const ready = canRequestDeletion(view, form);
 
   const send = () => {
@@ -59,10 +84,13 @@ export default function DeleteAccountScreen() {
       .then((answer) => {
         if (answer.done) {
           setPassword("");
+          setReauthToken(null);
           setDone({ title: answer.title ?? view.title, message: answer.message });
           return;
         }
         lock.free();
+        // A refused proof cannot be sent again: the CRM asks for a new confirmation.
+        setReauthToken(null);
         setFailed(answer.message);
       })
       .catch((error: unknown) => {
@@ -149,22 +177,57 @@ export default function DeleteAccountScreen() {
                 </View>
               ) : null}
 
-              <View className="gap-[6px]">
-                <Text className="font-mb text-[14px] leading-[19px] text-foreground">{view.passwordLabel}</Text>
-                <Input
-                  accessibilityLabel={view.passwordLabel}
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="current-password"
-                  textContentType="password"
-                  editable={!sending}
-                  className="min-h-[52px] bg-card"
-                />
-                <Text className="font-m text-[13px] leading-[18px] text-muted-foreground dark:font-ms">{view.passwordHint}</Text>
-              </View>
+              {withGoogle && view.google ? (
+                <View className="gap-[8px]">
+                  <Text className="font-mb text-[14px] leading-[19px] text-foreground">{view.google.label}</Text>
+                  {reauthToken ? (
+                    <View accessibilityLiveRegion="polite" className="min-h-[52px] flex-row items-center gap-[12px] rounded-[16px] bg-card px-[14px] py-[12px]">
+                      <Icon name="check" size={18} color={colors.foreground} weight={2.6} />
+                      <Text className="flex-1 font-ms text-[15px] leading-[21px] text-foreground">{view.google.done}</Text>
+                    </View>
+                  ) : (
+                    <>
+                      <GoogleButton busy={googleBusy} disabled={sending || googleBusy || codeBusy} onPress={() => proveWithGoogle(confirmWithGoogle, setGoogleBusy)} />
+                      <Text className="font-m text-[13px] leading-[18px] text-muted-foreground dark:font-ms">{view.google.hint}</Text>
+                      {codeShown ? (
+                        <View className="gap-[6px]">
+                          <Text className="font-mb text-[14px] leading-[19px] text-foreground">{GOOGLE_CODE_LABEL}</Text>
+                          <Input
+                            accessibilityLabel={GOOGLE_CODE_LABEL}
+                            value={code}
+                            onChangeText={setCode}
+                            autoCapitalize="characters"
+                            autoCorrect={false}
+                            editable={!codeBusy && !sending}
+                            className="min-h-[52px] bg-card"
+                          />
+                          <Text className="font-m text-[13px] leading-[18px] text-muted-foreground dark:font-ms">{GOOGLE_CODE_HINT}</Text>
+                          <Button className="min-h-[52px]" disabled={codeBusy || googleBusy || sending || !code.trim()} onPress={() => proveWithGoogle(() => confirmWithGoogleCode(code.trim()), setCodeBusy)}>
+                            {codeBusy ? GOOGLE_CODE_BUSY : GOOGLE_CODE_BUTTON}
+                          </Button>
+                        </View>
+                      ) : null}
+                    </>
+                  )}
+                </View>
+              ) : (
+                <View className="gap-[6px]">
+                  <Text className="font-mb text-[14px] leading-[19px] text-foreground">{view.passwordLabel}</Text>
+                  <Input
+                    accessibilityLabel={view.passwordLabel}
+                    value={password}
+                    onChangeText={setPassword}
+                    secureTextEntry
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="current-password"
+                    textContentType="password"
+                    editable={!sending}
+                    className="min-h-[52px] bg-card"
+                  />
+                  <Text className="font-m text-[13px] leading-[18px] text-muted-foreground dark:font-ms">{view.passwordHint}</Text>
+                </View>
+              )}
 
               <Pressable
                 accessibilityRole="checkbox"

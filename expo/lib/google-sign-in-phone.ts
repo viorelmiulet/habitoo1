@@ -12,6 +12,7 @@ import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 import { checkMobileSignIn, getMobileLinks, redeemMobileGoogleSignIn } from "@/lib/api.gen";
 import { createGoogleHandoff, type Pending } from "@/lib/google-handoff";
+import { createGoogleReauth } from "@/lib/google-reauth";
 import { createGoogleSignIn, type GoogleOutcome, type GoogleReturn } from "@/lib/google-sign-in";
 import { holdSignIn, leaveThisPhone } from "@/lib/sign-in-gate";
 
@@ -102,3 +103,27 @@ async function settle(attempt: Promise<GoogleOutcome>): Promise<GoogleOutcome> {
 export const continueWithGoogle = () => settle(google.run());
 export const enterGoogleCode = (code: string) => settle(google.typed(code));
 export const arriveFromGoogle = (link: GoogleReturn) => settle(handoff.restore().then(() => google.arrive(link)));
+
+// DA6 — confirmarea identității cu Google la „Șterge contul”: aceeași pagină și același cod, dar sesiunea ridicată
+// nu se pune pe telefon și secretul nu se păstrează. Regulile: lib/google-reauth.ts.
+const reauth = createGoogleReauth({
+  now: () => Date.now(),
+  newSecret: () => Array.from(Crypto.getRandomBytes(32), (byte) => byte.toString(16).padStart(2, "0")).join(""),
+  digest: (secret) => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, secret),
+  pageUrl: async () => (await getMobileLinks()).googleSignInUrl,
+  browse: async (url) => {
+    const result = await WebBrowser.openAuthSessionAsync(url, returnPrefix());
+    return result.type === "success" ? { type: "link", url: result.url } : { type: "closed" };
+  },
+  redeem: redeemMobileGoogleSignIn,
+  wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+});
+
+export const confirmWithGoogle = () => reauth.confirm();
+export const confirmWithGoogleCode = (code: string) => reauth.typed(code);
+/** Linkul „Înapoi în aplicație” sosit cât o confirmare era în curs: îl primește ea, nu intrarea în cont. */
+export const arriveForGoogleConfirm = (link: GoogleReturn) => reauth.arrive(link);
+/** O confirmare pornită mai așteaptă codul? Atunci ecranul arată câmpul pentru cod. */
+export function useGoogleConfirmPending(): boolean {
+  return useSyncExternalStore(reauth.subscribe, reauth.hasPending, reauth.hasPending);
+}

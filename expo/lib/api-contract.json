@@ -9173,6 +9173,44 @@
           },
           "cancel": {
             "type": "string"
+          },
+          "confirmWith": {
+            "type": "string",
+            "enum": [
+              "password",
+              "google"
+            ]
+          },
+          "google": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "hint": {
+                    "type": "string"
+                  },
+                  "button": {
+                    "type": "string"
+                  },
+                  "done": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "hint",
+                  "button",
+                  "done"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -29500,7 +29538,7 @@
       "method": "POST",
       "path": "/api/public/mobile/account-deletion",
       "file": "src/routes/api/public/mobile/account-deletion.ts",
-      "summary": "Cere ștergerea contului celui conectat, cu parola scrisă din nou. Accesul se închide pe loc; datele se șterg la termen.",
+      "summary": "Cere ștergerea contului celui conectat, cu parola scrisă din nou sau, la contul fără parolă, cu o intrare cu Google făcută din nou. Accesul se închide pe loc; datele se șterg la termen.",
       "public": false,
       "input": {
         "$schema": "http://json-schema.org/draft-07/schema#",
@@ -29516,6 +29554,11 @@
             "minLength": 1,
             "maxLength": 200
           },
+          "reauthToken": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000
+          },
           "agencyName": {
             "type": "string",
             "maxLength": 200
@@ -29527,7 +29570,6 @@
         },
         "required": [
           "requestId",
-          "password",
           "confirmed"
         ]
       },
@@ -36438,7 +36480,7 @@
     "src/integrations/supabase/client.server.ts": "sha256:f864dbdb2bfb0b4ba0e902a5cf7fd04133781082779d5a60652662a00268a43b",
     "src/integrations/supabase/cron-auth.ts": "sha256:e16d7db0dfb60d40733a9fda53b2230828e5f997241d8523eaa5f597ec33d582",
     "src/lib/account-deletion.server.ts": "sha256:6c9281bb95c9586095488d693a92a131b35912947efc90782c1e75dd196b4fac",
-    "src/lib/account-self-deletion.server.ts": "sha256:8eb2e89af679abaed54186a2ea7af480705a9f5fac33d2507f6543ccaaf915eb",
+    "src/lib/account-self-deletion.server.ts": "sha256:009d169beb7b48d52cfc2d819ae945d580fd78d65f722733315d92ba24f0239d",
     "src/lib/acp/complexes.ts": "sha256:1abc0c89c7e92edc1815ddf2f4350dbdeae7b6fb281c345c10ee047377fc3636",
     "src/lib/acp/config.ts": "sha256:9c2caacb56567ed082c225e49b0ec792cdf4fbea8caf719a91e7a4fe59e1c781",
     "src/lib/acp/enrichment.server.ts": "sha256:6464e3dd62e08b28719e60c29ca639d8da5a0e2caf84083c61d7103d73f20d30",
@@ -36877,7 +36919,7 @@
     "src/routes/api/public/meta/data-deletion.ts": "sha256:70fbff523ec8816c11f0eaf26f70a229a87399b7affe541cc9ae921b160378a1",
     "src/routes/api/public/meta/deauthorize.ts": "sha256:b1a8a11638911af15ffc9db9cd6d4d88242976549269a879bb7d0da5607ea64e",
     "src/routes/api/public/meta/oauth.callback.ts": "sha256:cded9ba9fe8533c807a7db11ef07063f43e630ea92ab485e6d200f7a97a93910",
-    "src/routes/api/public/mobile/account-deletion.ts": "sha256:ac40df2c54e1cfd7dc9657d9ed47b279eac31e22297e38f935d3b591bc566dd8",
+    "src/routes/api/public/mobile/account-deletion.ts": "sha256:76d471fcde7d551743cb3a7d22ecca62fa635b25b7f94687cbdf5164f1dd8835",
     "src/routes/api/public/mobile/acp.$id.comparable.ts": "sha256:f412a46d16bedc76dbe626ffa45564ea8f6cd3faa286cb291e5c4368f23a5d07",
     "src/routes/api/public/mobile/acp.$id.reports.ts": "sha256:40b853c59b03cfa27233fa8832102e00b83de4a12037cce25312466b3c1e21df",
     "src/routes/api/public/mobile/acp.$id.review.ts": "sha256:7462fbb2c29e90d8d599910762c961616f11774ce8a01defc4a2530dd83c5fd2",

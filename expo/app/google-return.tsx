@@ -15,7 +15,7 @@ import {
   returnSkipsRedeem,
   type ReturnExit,
 } from "@/lib/google-return";
-import { arriveFromGoogle } from "@/lib/google-sign-in-phone";
+import { arriveForGoogleConfirm, arriveFromGoogle } from "@/lib/google-sign-in-phone";
 import { useSignInGate } from "@/lib/sign-in-gate";
 import { useSession } from "@/lib/supabase-auth";
 
@@ -44,6 +44,11 @@ export default function GoogleReturn() {
     if (!ready || loading || started.current) return;
     started.current = true;
     const link = typeof code === "string" && code ? code : null;
+    // DA6: linkul unei confirmări cu Google („Șterge contul”) merge la fereastra ei; ecranul iese fără să schimbe nimic.
+    if (link && hasSession && !held && arriveForGoogleConfirm({ code: link, ref: typeof r === "string" && r ? r : null })) {
+      setEntered(false);
+      return;
+    }
     if (returnSkipsRedeem({ hasSession, held, code: link }) || !link) {
       setEntered(false);
       return;

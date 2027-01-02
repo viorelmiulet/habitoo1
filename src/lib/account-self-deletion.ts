@@ -10,6 +10,8 @@ export const SELF_DELETION_DEADLINE_DAYS = 30;
 export const SELF_DELETION_EXECUTE_DAYS = 29;
 export const SELF_DELETION_PASSWORD_TRIES = 5;
 export const SELF_DELETION_PASSWORD_WINDOW_SECONDS = 15 * 60;
+/** DA6: cât timp este bună o confirmare cu Google, de la intrarea făcută pentru ea. */
+export const SELF_DELETION_REAUTH_SECONDS = 5 * 60;
 
 export type SelfDeletionKind = "agent" | "sole_admin";
 /** Ce vede ecranul: cele două feluri de cerere, sau de ce nu se poate. */
@@ -25,6 +27,17 @@ export const SELF_DELETION_TEXT = {
   wrongPassword: "Parola nu este corectă.",
   tooManyTries: "Prea multe încercări cu parolă greșită. Așteaptă 15 minute și încearcă din nou.",
   noPassword: "Contul tău nu are o parolă Habitoo. Scrie echipei Habitoo din „Tichete” și ștergem contul la cererea ta.",
+  // DA6: contul care intră numai cu Google, fără parolă Habitoo, își confirmă identitatea intrând din nou cu Google.
+  googleLabel: "Confirmă că ești tu",
+  googleHint: "Contul tău intră cu Google, fără parolă Habitoo. Alege același cont Google, ca să fim siguri că tu faci cererea.",
+  googleButton: "Continuă cu Google",
+  googleDone: "Identitate confirmată cu Google. Confirmarea este valabilă 5 minute.",
+  googleIntro: "De aici îți ștergi contul Habitoo. Citește ce se întâmplă, apoi confirmă cu contul Google.",
+  reauthMissing: "Confirmă întâi cu Google că tu faci cererea.",
+  reauthFailed: "Confirmarea cu Google nu a putut fi verificată. Apasă din nou „Continuă cu Google”.",
+  reauthExpired: "Confirmarea cu Google a expirat. Apasă din nou „Continuă cu Google”.",
+  reauthOtherAccount: "Ai confirmat cu alt cont Google. Alege contul cu care ești conectat în aplicație.",
+  passwordMissing: "Scrie parola contului.",
   agencyMismatch: "Numele agenției nu este scris la fel. Scrie-l exact cum apare mai sus.",
   changed: "Situația contului s-a schimbat între timp. Deschide din nou „Șterge contul”.",
   confirmAgent: "Înțeleg că pierd accesul acum și că ștergerea nu poate fi oprită din aplicație.",
@@ -57,7 +70,54 @@ export type SelfDeletionView = {
   confirm: string;
   button: string;
   cancel: string;
+  /** DA6: cum își confirmă omul identitatea. Lipsă = cu parola (versiunile dinainte). */
+  confirmWith?: "password" | "google";
+  /** DA6: textele confirmării cu Google, numai când `confirmWith` este `google`. */
+  google?: { label: string; hint: string; button: string; done: string } | null;
 };
+
+/** DA6: cu ce poate intra contul. `password` = are parolă Habitoo; `google` = are un cont Google legat. */
+export type SelfDeletionSignIn = { password: boolean; google: boolean };
+
+/**
+ * DA6: confirmarea cu Google se oferă numai contului fără parolă Habitoo, și numai pe Android, unde există
+ * „Continuă cu Google”. Orice alt cont confirmă cu parola, ca pe iPhone.
+ */
+export function selfDeletionConfirmWith(signIn: SelfDeletionSignIn | null | undefined, platform: string | null | undefined): "password" | "google" {
+  return signIn && !signIn.password && signIn.google && platform === "android" ? "google" : "password";
+}
+
+/** Ecranul pentru contul care confirmă cu Google: aceleași urmări, alt fel de confirmare. */
+export function withGoogleConfirm(view: SelfDeletionView): SelfDeletionView {
+  if (view.refusal) return view;
+  const t = SELF_DELETION_TEXT;
+  return {
+    ...view,
+    intro: view.state === "agent" ? t.googleIntro : view.intro,
+    confirmWith: "google",
+    google: { label: t.googleLabel, hint: t.googleHint, button: t.googleButton, done: t.googleDone },
+  };
+}
+
+/** Ce spune un token de acces despre sesiunea lui. Semnătura o verifică serverul de autentificare, nu această citire. */
+export function readAccessToken(token: string | null | undefined): { sessionId: string | null; authenticatedAt: number | null } {
+  try {
+    const part = (token ?? "").split(".")[1] ?? "";
+    const text = atob(part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "="));
+    const claims = JSON.parse(text) as { session_id?: unknown; amr?: unknown };
+    let latest: number | null = null;
+    for (const entry of Array.isArray(claims.amr) ? claims.amr : []) {
+      const method = (entry as { method?: unknown })?.method;
+      const at = (entry as { timestamp?: unknown })?.timestamp;
+      // Reînnoirea sesiunii și sesiunile anonime nu sunt o intrare în cont.
+      if (typeof method !== "string" || method === "token_refresh" || method === "anonymous" || typeof at !== "number") continue;
+      if (latest === null || at > latest) latest = at;
+    }
+    return { sessionId: typeof claims.session_id === "string" ? claims.session_id : null, authenticatedAt: latest };
+  } catch {
+    return { sessionId: null, authenticatedAt: null };
+  }
+}
 
 export function selfDeletionDeadline(now: Date): Date {
   return new Date(now.getTime() + SELF_DELETION_DEADLINE_DAYS * 86_400_000);

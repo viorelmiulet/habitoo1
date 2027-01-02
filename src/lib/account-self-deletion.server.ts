@@ -5,6 +5,11 @@
  */
 import {
   agencyNameMatches,
+  readAccessToken,
+  selfDeletionConfirmWith,
+  SELF_DELETION_REAUTH_SECONDS,
+  withGoogleConfirm,
+  type SelfDeletionSignIn,
   SELF_DELETION_DEADLINE_DAYS,
   SELF_DELETION_EXECUTE_DAYS,
   SELF_DELETION_TEXT,
@@ -48,6 +53,15 @@ export type SelfDeletionPorts = {
   passwordTry(userId: string): Promise<boolean>;
   /** Verifică parola fără să schimbe sesiunea celui care cere. */
   verifyPassword(email: string, password: string): Promise<boolean>;
+  /** DA6: cu ce poate intra contul (parolă Habitoo, Google). */
+  signIn(userId: string): Promise<SelfDeletionSignIn>;
+  /**
+   * DA6: sesiunea unei intrări făcute din nou, verificată de serverul de autentificare: al cui este tokenul și când
+   * s-a făcut intrarea. `null` când tokenul nu este bun.
+   */
+  verifyReauth(token: string): Promise<{ userId: string; authenticatedAt: Date | null; sessionId: string | null } | null>;
+  /** DA6: închide numai sesiunea acelei intrări. */
+  closeSession(token: string): Promise<void>;
   open(input: { id: string; userId: string; kind: SelfDeletionKind; executeDays: number; deadlineDays: number }): Promise<SelfDeletionRequest>;
   /** Închide toate sesiunile contului și oprește intrarea, pe toate dispozitivele. */
   closeAccess(userId: string, accessToken: string | null): Promise<void>;
@@ -65,9 +79,13 @@ export function selfDeletionState(account: SelfDeletionAccount | null): SelfDele
 }
 
 /** Ce arată ecranul „Șterge contul” pentru cel conectat. Doar citire. */
-export async function selfDeletionInfo(ports: SelfDeletionPorts, userId: string): Promise<SelfDeletionView> {
+export async function selfDeletionInfo(ports: SelfDeletionPorts, userId: string, caller: { platform?: string | null } = {}): Promise<SelfDeletionView> {
   const account = await ports.account(userId);
-  return selfDeletionView({ state: selfDeletionState(account), agencyName: account?.agencyName ?? null, now: ports.now() });
+  const view = selfDeletionView({ state: selfDeletionState(account), agencyName: account?.agencyName ?? null, now: ports.now() });
+  if (view.refusal || caller.platform !== "android") return view;
+  // DA6: pe Android, contul fără parolă Habitoo confirmă intrând din nou cu Google. Dacă felul contului nu se poate citi, rămâne parola.
+  const signIn = await ports.signIn(userId).catch(() => null);
+  return selfDeletionConfirmWith(signIn, caller.platform) === "google" ? withGoogleConfirm(view) : { ...view, confirmWith: "password" };
 }
 
 export type SelfDeletionAnswer = { done: true; title: string; message: string } | { done: false; message: string };
@@ -86,15 +104,24 @@ const DB_REFUSALS: Record<string, string> = {
 export async function requestSelfDeletion(
   ports: SelfDeletionPorts,
   userId: string,
-  input: { requestId: string; password: string; agencyName?: string | null | undefined; accessToken?: string | null },
+  input: { requestId: string; password?: string | null | undefined; reauthToken?: string | null | undefined; agencyName?: string | null | undefined; accessToken?: string | null },
 ): Promise<SelfDeletionAnswer> {
   const account = await ports.account(userId);
   const state = selfDeletionState(account);
   if (state !== "agent" && state !== "sole_admin") return { done: false, message: selfDeletionView({ state, agencyName: null, now: ports.now() }).refusal ?? SELF_DELETION_TEXT.unavailable };
   if (state === "sole_admin" && !agencyNameMatches(input.agencyName, account!.agencyName)) return { done: false, message: SELF_DELETION_TEXT.agencyMismatch };
   if (!account!.email) return { done: false, message: SELF_DELETION_TEXT.noPassword };
-  if (!(await ports.passwordTry(userId))) return { done: false, message: SELF_DELETION_TEXT.tooManyTries };
-  if (!(await ports.verifyPassword(account!.email, input.password))) return { done: false, message: SELF_DELETION_TEXT.wrongPassword };
+  // DA6: confirmarea cu Google ține loc de parolă numai la contul care nu are parolă Habitoo. Serverul hotărăște, nu aplicația.
+  const signIn = input.reauthToken ? await ports.signIn(userId) : null;
+  if (input.reauthToken && signIn && !signIn.password && signIn.google) {
+    if (!(await ports.passwordTry(userId))) return { done: false, message: SELF_DELETION_TEXT.tooManyTries };
+    const refusal = await reauthRefusal(ports, userId, input.reauthToken, input.accessToken ?? null);
+    if (refusal) return { done: false, message: refusal };
+  } else {
+    if (!input.password) return { done: false, message: signIn && !signIn.password ? SELF_DELETION_TEXT.reauthMissing : SELF_DELETION_TEXT.passwordMissing };
+    if (!(await ports.passwordTry(userId))) return { done: false, message: SELF_DELETION_TEXT.tooManyTries };
+    if (!(await ports.verifyPassword(account!.email, input.password))) return { done: false, message: SELF_DELETION_TEXT.wrongPassword };
+  }
 
   let request: SelfDeletionRequest;
   try {
@@ -112,6 +139,22 @@ export async function requestSelfDeletion(
     if (sent) await ports.mark(request.id, { confirm_email_at: ports.now().toISOString() }).catch(() => undefined);
   }
   return { done: true, ...selfDeletionDone(request.kind, request.deadline_at) };
+}
+
+/**
+ * DA6: intrarea făcută din nou cu Google este bună numai dacă tokenul ei este viu, este al contului celui conectat
+ * și intrarea s-a făcut în ultimele 5 minute. O intrare refuzată își pierde sesiunea; cea bună se închide odată cu contul.
+ */
+async function reauthRefusal(ports: SelfDeletionPorts, userId: string, token: string, callerToken: string | null): Promise<string | null> {
+  const proof = await ports.verifyReauth(token).catch(() => null);
+  if (!proof) return SELF_DELETION_TEXT.reauthFailed;
+  const age = proof.authenticatedAt ? (ports.now().getTime() - proof.authenticatedAt.getTime()) / 1000 : null;
+  const refusal =
+    proof.userId !== userId ? SELF_DELETION_TEXT.reauthOtherAccount : age === null || age > SELF_DELETION_REAUTH_SECONDS || age < -60 ? SELF_DELETION_TEXT.reauthExpired : null;
+  // Sesiunea celui conectat nu se închide aici, nici dacă a fost trimisă drept confirmare.
+  const own = token === callerToken || (proof.sessionId !== null && proof.sessionId === readAccessToken(callerToken).sessionId);
+  if (refusal && !own) await ports.closeSession(token).catch(() => undefined);
+  return refusal;
 }
 
 // ---------------------------------------------------------------- execuția la termen
@@ -239,6 +282,24 @@ export function realSelfDeletionPorts(admin: Admin): SelfDeletionPorts {
       const client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
       const { data, error } = await client.auth.signInWithPassword({ email, password });
       return !error && Boolean(data.session);
+    },
+    signIn: async (userId) => {
+      const found = await admin.auth.admin.getUserById(userId);
+      if (found.error) throw new Error(found.error.message);
+      const user = found.data?.user;
+      const providers = new Set<string>([...(Array.isArray(user?.app_metadata?.providers) ? user.app_metadata.providers : []), ...((user?.identities ?? []) as { provider?: string }[]).map((identity) => identity.provider ?? "")]);
+      return { password: providers.has("email"), google: providers.has("google") };
+    },
+    verifyReauth: async (token) => {
+      // Serverul de autentificare verifică semnătura și că sesiunea mai există; abia apoi se citește când s-a intrat.
+      const found = await admin.auth.getUser(token);
+      if (found.error || !found.data?.user?.id) return null;
+      const claims = readAccessToken(token);
+      return { userId: found.data.user.id as string, authenticatedAt: claims.authenticatedAt === null ? null : new Date(claims.authenticatedAt * 1000), sessionId: claims.sessionId };
+    },
+    closeSession: async (token) => {
+      const closed = await admin.auth.admin.signOut(token, "local");
+      if (closed.error) throw new Error(closed.error.message);
     },
     open: async (input) => must(await admin.rpc("account_self_deletion_open", { _id: input.id, _user: input.userId, _kind: input.kind, _execute_days: input.executeDays, _deadline_days: input.deadlineDays })) as SelfDeletionRequest,
     closeAccess: async (userId, accessToken) => {

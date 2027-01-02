@@ -278,8 +278,9 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          Din aplicația pentru iPhone îți poți șterge contul din Cont → „Șterge contul”. Îți
-          cerem parola din nou și o confirmare.
+          Din aplicația Habitoo pentru iPhone și pentru Android îți poți șterge contul din Cont →
+          „Șterge contul”. Îți cerem parola din nou și o confirmare. Dacă pe Android intri numai cu
+          Google, fără parolă Habitoo, confirmi intrând din nou cu același cont Google.
         </p>
         <p>
           După confirmare, accesul se închide imediat pe toate dispozitivele, iar datele
@@ -303,7 +304,8 @@ const sections: LegalSection[] = [
           este scris la „Cât păstrăm datele”.
         </p>
         <p>
-          Dacă nu folosești aplicația pentru iPhone, ne poți cere ștergerea contului la <a href="mailto:contact@habitoo.ro" className="font-medium text-primary underline-offset-4 hover:underline">contact@habitoo.ro</a>.
+          <strong>Fără aplicație.</strong> Ne poți cere ștergerea contului și a datelor lui
+          printr-un e-mail la <a href="mailto:contact@habitoo.ro" className="font-medium text-primary underline-offset-4 hover:underline">contact@habitoo.ro</a>. Se șterg și se păstrează aceleași date ca la ștergerea din aplicație.
         </p>
       </>
     ),

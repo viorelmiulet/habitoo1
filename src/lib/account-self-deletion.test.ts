@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
-import { agencyNameMatches, SELF_DELETION_TEXT, selfDeletionConfirmEmail, selfDeletionFinalEmail, selfDeletionView } from "@/lib/account-self-deletion";
+import { agencyNameMatches, readAccessToken, SELF_DELETION_REAUTH_SECONDS, SELF_DELETION_TEXT, selfDeletionConfirmWith, selfDeletionConfirmEmail, selfDeletionFinalEmail, selfDeletionView } from "@/lib/account-self-deletion";
 import {
   requestSelfDeletion,
   runSelfDeletionTick,
@@ -28,6 +28,10 @@ function ports(over: Partial<SelfDeletionPorts> & { account?: SelfDeletionPorts[
     account: async () => account(),
     passwordTry: async () => true,
     verifyPassword: async (_email, password) => password === "parola-buna",
+    // Cont obișnuit: are parolă Habitoo. Tokenurile de probă sunt cuvinte, nu tokenuri reale.
+    signIn: async () => ({ password: true, google: false }),
+    verifyReauth: async () => null,
+    closeSession: async (token) => void calls.push(`close-session:${token}`),
     open: async (input) => {
       calls.push(`open:${input.userId}:${input.kind}:${input.executeDays}:${input.deadlineDays}`);
       return { id: input.id, user_id: input.userId, organization_id: "org", kind: input.kind, status: "pending", full_name: "Ana Exemplu", email: "agent@agentie-exemplu.test", agency_name: "Agenția Exemplu", deadline_at: "2027-01-30T08:00:00Z", job_id: null };
@@ -235,3 +239,149 @@ vi.mock("@/lib/service-email.server", () => ({
     throw new Error("Testele nu trimit e-mailuri.");
   },
 }));
+
+describe("DA6 — „Șterge contul” pe Android, cont cu parolă și cont numai cu Google", () => {
+  const googleOnly = { signIn: async () => ({ password: false, google: true }) };
+  const fresh = (userId = AGENT, secondsAgo = 30, sessionId = "sesiune-noua") => async () => ({ userId, authenticatedAt: new Date(NOW.getTime() - secondsAgo * 1000), sessionId });
+
+  it("contul cu parolă vede pe Android același ecran ca pe iPhone și confirmă cu parola", async () => {
+    const { ports: p, calls } = ports();
+    const onIphone = await selfDeletionInfo(p, AGENT, { platform: "ios" });
+    const onAndroid = await selfDeletionInfo(p, AGENT, { platform: "android" });
+    expect(onAndroid).toEqual({ ...onIphone, confirmWith: "password" });
+    expect(onIphone.confirmWith).toBeUndefined();
+    expect(onAndroid.points.join(" ")).toContain("în cel mult 30 de zile");
+    expect(await requestSelfDeletion(p, AGENT, { requestId: REQUEST, password: "parola-buna" })).toMatchObject({ done: true });
+    expect(calls.slice(0, 2)).toEqual([`open:${AGENT}:agent:29:30`, `close:${AGENT}`]);
+  });
+
+  it("parola greșită sau lipsă nu deschide nimic; confirmarea cu Google nu ține loc de parolă la contul cu parolă", async () => {
+    const { ports: p, calls } = ports({ verifyReauth: fresh() });
+    expect(await requestSelfDeletion(p, AGENT, { requestId: REQUEST, password: "alta" })).toEqual({ done: false, message: SELF_DELETION_TEXT.wrongPassword });
+    expect(await requestSelfDeletion(p, AGENT, { requestId: REQUEST })).toEqual({ done: false, message: SELF_DELETION_TEXT.passwordMissing });
+    expect(await requestSelfDeletion(p, AGENT, { requestId: REQUEST, reauthToken: "dovada" })).toEqual({ done: false, message: SELF_DELETION_TEXT.passwordMissing });
+    expect(await requestSelfDeletion(p, AGENT, { requestId: REQUEST, password: "alta", reauthToken: "dovada" })).toEqual({ done: false, message: SELF_DELETION_TEXT.wrongPassword });
+    expect(calls).toEqual([]);
+  });
+
+  it("contul numai cu Google vede pe Android confirmarea cu Google, cu aceleași urmări; pe iPhone ecranul nu se schimbă", async () => {
+    const { ports: p } = ports(googleOnly);
+    const view = await selfDeletionInfo(p, AGENT, { platform: "android" });
+    expect(view.confirmWith).toBe("google");
+    expect(view.google).toEqual({ label: "Confirmă că ești tu", hint: SELF_DELETION_TEXT.googleHint, button: "Continuă cu Google", done: SELF_DELETION_TEXT.googleDone });
+    expect(view.intro).toBe("De aici îți ștergi contul Habitoo. Citește ce se întâmplă, apoi confirmă cu contul Google.");
+    const plain = await selfDeletionInfo(p, AGENT, { platform: "ios" });
+    expect(view.points).toEqual(plain.points);
+    expect(view.kept).toBe(plain.kept);
+    expect(plain.confirmWith).toBeUndefined();
+    expect(plain.google).toBeUndefined();
+    expect(selfDeletionConfirmWith({ password: false, google: true }, "ios")).toBe("password");
+    expect(selfDeletionConfirmWith({ password: true, google: true }, "android")).toBe("password");
+    expect(selfDeletionConfirmWith(null, "android")).toBe("password");
+    // Dacă felul contului nu se poate citi, ecranul rămâne cel cu parolă.
+    const broken = ports({ signIn: async () => Promise.reject(new Error("x")) });
+    expect((await selfDeletionInfo(broken.ports, AGENT, { platform: "android" })).confirmWith).toBe("password");
+  });
+
+  it("contul numai cu Google, cu intrarea făcută din nou acum: accesul se închide pe loc, ca la parolă", async () => {
+    const { ports: p, calls, mails } = ports({ ...googleOnly, verifyReauth: fresh() });
+    const answer = await requestSelfDeletion(p, AGENT, { requestId: REQUEST, reauthToken: "dovada", accessToken: "sesiunea-mea" });
+    expect(answer).toMatchObject({ done: true, title: "Contul a fost închis" });
+    expect(calls.slice(0, 3)).toEqual([`open:${AGENT}:agent:29:30`, `close:${AGENT}`, "email"]);
+    expect(calls.some((call) => call.startsWith("close-session"))).toBe(false);
+    expect(mails).toHaveLength(1);
+  });
+
+  it("reautentificarea expirată, fără dată sau nevalidă este refuzată și sesiunea ei se închide", async () => {
+    const old = ports({ ...googleOnly, verifyReauth: fresh(AGENT, SELF_DELETION_REAUTH_SECONDS + 1) });
+    expect(await requestSelfDeletion(old.ports, AGENT, { requestId: REQUEST, reauthToken: "veche", accessToken: "sesiunea-mea" })).toEqual({ done: false, message: SELF_DELETION_TEXT.reauthExpired });
+    expect(old.calls).toEqual(["close-session:veche"]);
+    const edge = ports({ ...googleOnly, verifyReauth: fresh(AGENT, SELF_DELETION_REAUTH_SECONDS) });
+    expect(await requestSelfDeletion(edge.ports, AGENT, { requestId: REQUEST, reauthToken: "la-limita" })).toMatchObject({ done: true });
+    const undated = ports({ ...googleOnly, verifyReauth: async () => ({ userId: AGENT, authenticatedAt: null, sessionId: "s" }) });
+    expect(await requestSelfDeletion(undated.ports, AGENT, { requestId: REQUEST, reauthToken: "fara-data" })).toEqual({ done: false, message: SELF_DELETION_TEXT.reauthExpired });
+    const bad = ports({ ...googleOnly, verifyReauth: async () => null });
+    expect(await requestSelfDeletion(bad.ports, AGENT, { requestId: REQUEST, reauthToken: "stricata" })).toEqual({ done: false, message: SELF_DELETION_TEXT.reauthFailed });
+    expect(bad.calls).toEqual([]);
+    // Sesiunea veche a celui conectat, trimisă drept dovadă, este refuzată fără să fie închisă.
+    const own = ports({ ...googleOnly, verifyReauth: fresh(AGENT, 3600) });
+    expect(await requestSelfDeletion(own.ports, AGENT, { requestId: REQUEST, reauthToken: "sesiunea-mea", accessToken: "sesiunea-mea" })).toEqual({ done: false, message: SELF_DELETION_TEXT.reauthExpired });
+    expect(own.calls).toEqual([]);
+  });
+
+  it("reautentificarea făcută cu alt cont Google este refuzată, oricât de proaspătă", async () => {
+    const { ports: p, calls } = ports({ ...googleOnly, verifyReauth: fresh(ADMIN, 5) });
+    expect(await requestSelfDeletion(p, AGENT, { requestId: REQUEST, reauthToken: "alt-cont", accessToken: "sesiunea-mea" })).toEqual({ done: false, message: SELF_DELETION_TEXT.reauthOtherAccount });
+    expect(calls).toEqual(["close-session:alt-cont"]);
+  });
+
+  it("fără nicio dovadă, contul numai cu Google este trimis să confirme; prea multe încercări opresc și confirmarea cu Google", async () => {
+    const none = ports(googleOnly);
+    expect(await requestSelfDeletion(none.ports, AGENT, { requestId: REQUEST })).toEqual({ done: false, message: SELF_DELETION_TEXT.passwordMissing });
+    const many = ports({ ...googleOnly, passwordTry: async () => false, verifyReauth: fresh() });
+    expect(await requestSelfDeletion(many.ports, AGENT, { requestId: REQUEST, reauthToken: "dovada" })).toEqual({ done: false, message: SELF_DELETION_TEXT.tooManyTries });
+    expect(many.calls).toEqual([]);
+  });
+
+  it("singurul administrator cu cont numai Google scrie tot numele agenției; administratorul platformei rămâne refuzat", async () => {
+    const sole = () => ports({ ...googleOnly, verifyReauth: fresh(ADMIN), account: async () => account({ kind: "sole_admin", heirId: null }) });
+    const view = await selfDeletionInfo(sole().ports, ADMIN, { platform: "android" });
+    expect(view).toMatchObject({ state: "sole_admin", confirmWith: "google", button: "Închide agenția și șterge contul" });
+    expect(view.intro).toContain("Ești singurul administrator al agenției Agenția Exemplu.");
+    expect(view.agency?.name).toBe("Agenția Exemplu");
+    const wrong = sole();
+    expect(await requestSelfDeletion(wrong.ports, ADMIN, { requestId: REQUEST, reauthToken: "dovada", agencyName: "Altă Agenție" })).toEqual({ done: false, message: SELF_DELETION_TEXT.agencyMismatch });
+    expect(wrong.calls).toEqual([]);
+    const right = sole();
+    expect(await requestSelfDeletion(right.ports, ADMIN, { requestId: REQUEST, reauthToken: "dovada", agencyName: "Agenția Exemplu" })).toMatchObject({ done: true });
+    expect(right.calls.slice(0, 2)).toEqual([`open:${ADMIN}:sole_admin:29:30`, `close:${ADMIN}`]);
+    const platform = ports({ ...googleOnly, verifyReauth: fresh(), account: async () => account({ kind: "platform_admin" }) });
+    const refused = await selfDeletionInfo(platform.ports, AGENT, { platform: "android" });
+    expect(refused).toMatchObject({ refusal: SELF_DELETION_TEXT.platformAdmin });
+    expect(refused.confirmWith).toBeUndefined();
+    expect(await requestSelfDeletion(platform.ports, AGENT, { requestId: REQUEST, reauthToken: "dovada" })).toEqual({ done: false, message: SELF_DELETION_TEXT.platformAdmin });
+    expect(platform.calls).toEqual([]);
+  });
+
+  it("momentul intrării se citește din token: reînnoirea sesiunii nu este o intrare", () => {
+    const token = (claims: object) => `x.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.y`;
+    expect(readAccessToken(token({ session_id: "s1", amr: [{ method: "oauth", timestamp: 1000 }, { method: "token_refresh", timestamp: 9000 }] }))).toEqual({ sessionId: "s1", authenticatedAt: 1000 });
+    expect(readAccessToken(token({ amr: [{ method: "anonymous", timestamp: 5 }] }))).toEqual({ sessionId: null, authenticatedAt: null });
+    expect(readAccessToken("nu-este-token")).toEqual({ sessionId: null, authenticatedAt: null });
+    expect(readAccessToken(null)).toEqual({ sessionId: null, authenticatedAt: null });
+    // Serverul verifică tokenul la serverul de autentificare înainte de a citi ceva din el.
+    const server = readFileSync("src/lib/account-self-deletion.server.ts", "utf8");
+    const verify = server.slice(server.indexOf("verifyReauth: async (token)"), server.indexOf("closeSession: async"));
+    expect(verify.indexOf("admin.auth.getUser(token)")).toBeLessThan(verify.indexOf("readAccessToken(token)"));
+    expect(verify).toContain("if (found.error || !found.data?.user?.id) return null;");
+  });
+
+  it("operația telefonului: numai câmpuri adăugate, parola a rămas acceptată, contul vine tot din sesiune", () => {
+    const contract = JSON.parse(readFileSync("expo/lib/api-contract.json", "utf8")) as { operations: { name: string; input?: { required?: string[]; properties: Record<string, unknown> }; output: { required?: string[]; properties: Record<string, unknown> } }[] };
+    const ask = contract.operations.find((operation) => operation.name === "requestMobileAccountDeletion")!;
+    expect(Object.keys(ask.input!.properties).sort()).toEqual(["agencyName", "confirmed", "password", "reauthToken", "requestId"]);
+    expect(ask.input!.required?.sort()).toEqual(["confirmed", "requestId"]);
+    const view = contract.operations.find((operation) => operation.name === "getMobileAccountDeletion")!;
+    expect(view.output.required).not.toContain("confirmWith");
+    expect(view.output.required).not.toContain("google");
+    for (const field of ["state", "title", "refusal", "intro", "points", "kept", "deadline", "passwordLabel", "passwordHint", "agency", "confirm", "button", "cancel"]) expect(view.output.required).toContain(field);
+  });
+
+  it("politica de confidențialitate: ancoră stabilă, iPhone și Android, ce se șterge și calea prin e-mail; documentul Google Play dă linkul", () => {
+    const policy = readFileSync("src/routes/politica-de-confidentialitate.tsx", "utf8");
+    const section = policy.slice(policy.indexOf('id: "stergerea-contului"'), policy.indexOf('title: "Localizarea datelor"'));
+    expect(section).toContain('title: "Ștergerea contului din aplicație"');
+    const text = section.replace(/\s+/g, " ");
+    expect(text).toContain("pentru iPhone și pentru Android");
+    expect(text).toContain("(nume, e-mail, telefon, fotografie) se șterg în cel mult 30 de zile");
+    expect(text).toContain("rămân la ea și trec la administratorul ei");
+    expect(text).toContain("Fără aplicație.");
+    expect(text).toContain("mailto:contact@habitoo.ro");
+    expect(text).not.toContain("Dacă nu folosești aplicația pentru iPhone");
+    expect(readFileSync("src/components/marketing/LegalPage.tsx", "utf8")).toContain("id={s.id ??");
+    const doc = readFileSync("docs/google-play-siguranta-datelor.md", "utf8");
+    expect(doc).toContain("| Do you provide a way for users to request that their data is deleted? | **Yes**");
+    expect(doc).toContain("https://www.habitoo.ro/politica-de-confidentialitate#stergerea-contului");
+    expect(doc).not.toContain("rândul există numai pe iPhone");
+  });
+});

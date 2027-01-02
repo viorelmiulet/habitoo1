@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { ACCOUNT_DELETION, accountDeletionRequest, accountDeletionShown, agencyTyped, canRequestDeletion, type AccountDeletionView } from "./account-deletion";
+import { ACCOUNT_DELETION, accountDeletionRequest, accountDeletionShown, agencyTyped, canRequestDeletion, confirmsWithGoogle, type AccountDeletionView } from "./account-deletion";
 import { googleButtonShown } from "./google-sign-in";
 
 const read = (...parts: string[]) => readFileSync(join(import.meta.dir, "..", ...parts), "utf8");
@@ -10,9 +10,9 @@ const read = (...parts: string[]) => readFileSync(join(import.meta.dir, "..", ..
 const agent: AccountDeletionView = { state: "agent", refusal: null, agency: null };
 const soleAdmin: AccountDeletionView = { state: "sole_admin", refusal: null, agency: { name: "Agenția Exemplu", label: "Numele agenției", hint: "Scrie „Agenția Exemplu”." } };
 
-test("IP1: „Șterge contul” apare în Cont pe iPhone; pe Android și în Quick view nu s-a schimbat nimic", () => {
+test("IP1, DA6: „Șterge contul” apare în Cont pe iPhone și pe Android; în Quick view nu", () => {
   expect(accountDeletionShown("ios")).toBe(true);
-  expect(accountDeletionShown("android")).toBe(false);
+  expect(accountDeletionShown("android")).toBe(true);
   expect(accountDeletionShown("web")).toBe(false);
   const account = read("app", "account.tsx");
   expect(account).toContain("accountDeletionShown(Platform.OS)");
@@ -87,4 +87,45 @@ test("IP1: ecranele aplicației nu trimit la Android, la Google Play sau la cump
     expect({ file, hit: /Google Play|Play Store|pe Android|pentru Android|play\.google\.com/.test(shown) }).toEqual({ file, hit: false });
     expect({ file, hit: /Cumpără|Plătește|Alege (un )?plan\b|\/preturi|\/abonament/.test(shown) }).toEqual({ file, hit: false });
   }
+});
+
+const GOOGLE = { label: "Confirmă că ești tu", hint: "Alege același cont Google.", button: "Continuă cu Google", done: "Identitate confirmată cu Google." };
+const googleAgent: AccountDeletionView = { ...agent, confirmWith: "google", google: GOOGLE };
+
+test("DA6: contul cu parolă merge pe Android ca pe iPhone; confirmarea cu Google o hotărăște numai CRM-ul", () => {
+  expect(confirmsWithGoogle(agent)).toBe(false);
+  expect(confirmsWithGoogle({ ...agent, confirmWith: "password" })).toBe(false);
+  expect(confirmsWithGoogle({ ...agent, confirmWith: "google" })).toBe(false);
+  expect(confirmsWithGoogle(googleAgent)).toBe(true);
+  // Un cont cu parolă nu pleacă cu o dovadă Google în locul parolei.
+  expect(canRequestDeletion(agent, { password: "", agencyName: "", confirmed: true, reauthToken: "dovada" })).toBe(false);
+  expect(accountDeletionRequest("cheie-1", agent, { password: "parola", agencyName: "", confirmed: true, reauthToken: "dovada" })).toEqual({ requestId: "cheie-1", password: "parola", confirmed: true });
+});
+
+test("DA6: contul numai cu Google nu rămâne blocat la parolă: butonul merge după confirmarea cu Google", () => {
+  const form = { password: "", agencyName: "", confirmed: true, reauthToken: null as string | null };
+  expect(canRequestDeletion(googleAgent, form)).toBe(false);
+  expect(canRequestDeletion(googleAgent, { ...form, password: "ceva" })).toBe(false);
+  expect(canRequestDeletion(googleAgent, { ...form, reauthToken: "dovada", confirmed: false })).toBe(false);
+  expect(canRequestDeletion(googleAgent, { ...form, reauthToken: "dovada" })).toBe(true);
+  expect(accountDeletionRequest("cheie-1", googleAgent, { ...form, reauthToken: "dovada" })).toEqual({ requestId: "cheie-1", reauthToken: "dovada", confirmed: true });
+  // Singurul administrator scrie și aici numele agenției.
+  const sole = { ...soleAdmin, confirmWith: "google", google: GOOGLE };
+  expect(canRequestDeletion(sole, { ...form, reauthToken: "dovada" })).toBe(false);
+  expect(canRequestDeletion(sole, { ...form, reauthToken: "dovada", agencyName: "Agenția Exemplu" })).toBe(true);
+});
+
+test("DA6: ecranul nu păstrează dovada, o aruncă la refuz și nu pune sesiunea confirmării pe telefon", () => {
+  const screen = read("app", "delete-account.tsx");
+  expect(screen).toContain("confirmsWithGoogle(view)");
+  expect(screen).toContain("<GoogleButton");
+  expect(screen).toContain("setReauthToken(null)");
+  expect(screen).not.toMatch(/AsyncStorage|SecureStore|console\./);
+  const reauth = read("lib", "google-reauth.ts");
+  expect(reauth).not.toMatch(/setSession|SecureStore|AsyncStorage|console\./);
+  const phone = read("lib", "google-sign-in-phone.ts");
+  const block = phone.slice(phone.indexOf("const reauth = createGoogleReauth("));
+  expect(block).not.toMatch(/setSession|SecureStore|holdSignIn|checkMobileSignIn/);
+  // Linkul „Înapoi în aplicație” al confirmării merge la fereastra ei, nu schimbă sesiunea.
+  expect(read("app", "google-return.tsx")).toContain("arriveForGoogleConfirm(");
 });

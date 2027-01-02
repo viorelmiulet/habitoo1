@@ -1966,10 +1966,17 @@ export interface GetMobileAccountDeletionOutput {
   confirm: string;
   button: string;
   cancel: string;
+  confirmWith?: "password" | "google" | "__unknown__";
+  google?: {
+    label: string;
+    hint: string;
+    button: string;
+    done: string;
+  } | null;
 }
 /** Ce înseamnă „Șterge contul” pentru cel conectat: urmările, termenul și ce are de confirmat. Nu schimbă nimic. */
 export function getMobileAccountDeletion(): Promise<GetMobileAccountDeletionOutput> {
-  return api.get<GetMobileAccountDeletionOutput>(`/api/public/mobile/account-deletion`).then((data) => _knownEnums(data, {"props":{"state":{"enum":["agent","sole_admin","platform_admin","no_admin","unavailable"]}}}) as GetMobileAccountDeletionOutput);
+  return api.get<GetMobileAccountDeletionOutput>(`/api/public/mobile/account-deletion`).then((data) => _knownEnums(data, {"props":{"state":{"enum":["agent","sole_admin","platform_admin","no_admin","unavailable"]},"confirmWith":{"enum":["password","google"]}}}) as GetMobileAccountDeletionOutput);
 }
 
 export interface GetMobileAcpInput {
@@ -6029,7 +6036,8 @@ export function reportMobileCollaborationProposal(input: ReportMobileCollaborati
 
 export interface RequestMobileAccountDeletionInput {
   requestId: string;
-  password: string;
+  password?: string;
+  reauthToken?: string;
   agencyName?: string;
   confirmed: true;
 }
@@ -6038,7 +6046,7 @@ export interface RequestMobileAccountDeletionOutput {
   title: string | null;
   message: string;
 }
-/** Cere ștergerea contului celui conectat, cu parola scrisă din nou. Accesul se închide pe loc; datele se șterg la termen. */
+/** Cere ștergerea contului celui conectat, cu parola scrisă din nou sau, la contul fără parolă, cu o intrare cu Google făcută din nou. Accesul se închide pe loc; datele se șterg la termen. */
 export function requestMobileAccountDeletion(input: RequestMobileAccountDeletionInput): Promise<RequestMobileAccountDeletionOutput> {
   return api.post<RequestMobileAccountDeletionOutput>(`/api/public/mobile/account-deletion`, input);
 }

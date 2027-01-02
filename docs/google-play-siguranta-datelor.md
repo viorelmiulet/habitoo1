@@ -25,7 +25,7 @@ Numele secțiunilor și ale tipurilor sunt cele din formularul Google în englez
 | --- | --- | --- |
 | Does your app collect or share any of the required user data types? | **Yes** | datele introduse de agent ajung pe serverele Habitoo |
 | Is all of the user data collected by your app encrypted in transit? | **Yes** | numai HTTPS |
-| Do you provide a way for users to request that their data is deleted? | **întrebare pentru proprietar** (vezi 4.1) | aplicația de Android nu are „Șterge contul”; rândul există numai pe iPhone |
+| Do you provide a way for users to request that their data is deleted? | **Yes** — adresa: `https://www.habitoo.ro/politica-de-confidentialitate#stergerea-contului` | din DA6 (versiunea 2.0.4), aplicația de Android are Cont → „Șterge contul”; fără aplicație, cererea se trimite la `contact@habitoo.ro`; ambele căi sunt descrise la adresa dată |
 | Account creation: does the app let users create an account? | **întrebare pentru proprietar** (vezi 4.2) | în aplicație nu se creează conturi; ele se fac pe site |
 
 ## 2. Tipurile de date, unul câte unul
@@ -110,11 +110,11 @@ Device or other IDs: **Nu**. Fără identificator de reclame, de dispozitiv sau 
 - „Date colectate”: informații personale (nume, e-mail, identificator de utilizator, adresă, telefon, alte informații), informații financiare (altele), mesaje (alte mesaje din aplicație), fotografii, activitate în aplicație (alt conținut creat de utilizator).
 - „Date trimise terților”: niciuna, dacă răspunsul de la 4.3 rămâne „No”.
 - „Datele sunt criptate în timpul transferului”: da.
-- „Poți solicita ștergerea datelor”: după răspunsul de la 4.1.
+- „Poți solicita ștergerea datelor”: da, cu linkul de la 4.1.
 
 ## 4. Întrebări pentru proprietar (nu se pot dovedi din cod)
 
-1. **Ștergerea datelor.** Aplicația de Android nu are rândul „Șterge contul” (există numai pe iPhone). Dacă răspunzi „Yes” la „way to request data deletion”, Google cere o adresă la care se poate cere ștergerea. Din cod nu rezultă că site-ul are o pagină publică anume pentru cererea de ștergere a contului; politica de confidențialitate are secțiunea „Ștergerea contului din aplicație”. De hotărât: fie adaugi „Șterge contul” și pe Android (o schimbare de funcții, în afara acestui mesaj), fie dai o adresă de pe site, fie răspunzi „No”.
+1. **Ștergerea datelor — răspuns dat (DA6).** Răspunsul este „Yes”. Linkul de pus în formular: `https://www.habitoo.ro/politica-de-confidentialitate#stergerea-contului`. Secțiunea spune că ștergerea se cere din aplicație, pe iPhone și pe Android (Cont → „Șterge contul”), sau fără aplicație, printr-un e-mail la `contact@habitoo.ro`, și ce se șterge sau se păstrează: datele personale ale contului (nume, e-mail, telefon, fotografie) se șterg în cel mult 30 de zile; anunțurile, clienții, lead-urile și contractele rămân la agenție; documentele cerute de lege se păstrează. De ținut minte: răspunsul „Yes” este adevărat pentru Android abia de la versiunea 2.0.4 și după publicarea site-ului cu DA6; versiunile 2.0–2.0.2 nu au rândul, dar calea prin e-mail și secțiunea din politică acoperă și acei utilizatori. Dacă formularul cere separat și „Delete account URL” (la secțiunea despre crearea contului), se pune același link.
 2. **Crearea contului.** În aplicație nu se creează conturi; agenția se înscrie pe site, iar administratorul își adaugă agenții. Cum numește Google acest caz în formularul de azi și dacă cere totuși adresa de ștergere a contului trebuie citit în formular; nu am putut verifica aici.
 3. **„Shared” pentru furnizorii AI.** Funcțiile cu AI trimit date la Google (Gemini), Mistral AI și fal: texte și date din CRM, fotografia actului de identitate (numai la Gemini), fotografii și schițe. Am răspuns „Shared: No” pe presupunerea că acești furnizori lucrează numai în numele Habitoo, pentru funcția cerută, și că trimiterea se face la cererea utilizatorului, cu acord arătat în aplicație. Proiectul nu conține contractele cu furnizorii și nicio dovadă despre ce fac ei cu datele (păstrare, antrenare, locul prelucrării). Dacă vreunul folosește datele și în scopuri proprii, tipurile trimise lui se declară „Shared: Yes”, scop „App functionality”. De știut: versiunea 2.0 instalată trimite aceleași date fără ecranul de acord.
 4. **Clienții introduși de agent.** Numele, telefoanele și e-mailurile clienților sunt declarate la „Personal info”, ca la Apple. Google are și tipul „Contacts”, gândit pentru agenda telefonului, pe care aplicația nu o citește. O declarație mai prudentă bifează și „Contacts”, scop „App functionality”.
