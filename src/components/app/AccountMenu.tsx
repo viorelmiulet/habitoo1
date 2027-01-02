@@ -21,6 +21,8 @@ import type { ShellVariant } from "@/components/app/AppSidebar";
 import type { CurrentUser } from "@/hooks/use-session";
 import { planLabel } from "@/lib/plans";
 import { CRM_HOME_TO, PLATFORM_HOME_TO, PROFILE_TO } from "@/components/app/sidebar-navigation";
+import { canSwitchWorkspace, spaceOf, WorkspaceMenuItem } from "@/components/app/WorkspaceSwitch";
+import { WORKSPACE_NAME } from "@/lib/workspace";
 
 /**
  * Meniul contului, deschis din cercul auriu al barei de sus: aceleași intrări ca până acum,
@@ -51,6 +53,9 @@ export function AccountMenu({
   const wantTour = useRef(false);
   const wantGuide = useRef(false);
   const [supportOpen, setSupportOpen] = useState(false);
+  // DU1: contul cu ambele roluri trece între spații de aici; celelalte conturi păstrează legătura de până acum.
+  const dual = canSwitchWorkspace(user);
+  const space = spaceOf(user);
 
   return (
     <>
@@ -86,6 +91,11 @@ export function AccountMenu({
           <p className="truncate text-xs font-normal text-muted-foreground">
             {isPlatform ? `${roleLabel} · Platformă` : `${roleLabel} · Plan ${planLabel(user.organization?.plan)}`}
           </p>
+          {dual ? (
+            <p data-testid="workspace-current" className="flex items-center gap-1 text-xs font-semibold text-foreground">
+              <ShieldCheck className="size-3.5" aria-hidden /> Spațiu: {WORKSPACE_NAME[space]}
+            </p>
+          ) : null}
           {isDemo ? (
             <p data-testid="demo-badge" className="flex items-center gap-1 text-xs font-bold text-warning-text" title="Agenție de test – datele sunt fictive">
               <FlaskConical className="size-3.5" aria-hidden /> Demo / QA
@@ -105,7 +115,9 @@ export function AccountMenu({
             </Link>
           </DropdownMenuItem>
         ) : null}
-        {user.isSuperadmin ? (
+        {dual ? (
+          <WorkspaceMenuItem user={user} />
+        ) : user.isSuperadmin ? (
           <DropdownMenuItem asChild>
             <Link to={isPlatform ? CRM_HOME_TO : PLATFORM_HOME_TO}>
               <ShieldCheck /> {isPlatform ? "Înapoi la CRM" : "Panou platformă"}

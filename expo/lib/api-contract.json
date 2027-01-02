@@ -29066,6 +29066,16 @@
           "hasAgency": {
             "type": "boolean"
           },
+          "canSwitchWorkspace": {
+            "type": "boolean"
+          },
+          "workspace": {
+            "type": "string",
+            "enum": [
+              "agency",
+              "platform"
+            ]
+          },
           "habi": {
             "type": "object",
             "properties": {
@@ -49368,6 +49378,48 @@
       }
     },
     {
+      "name": "setMobileWorkspace",
+      "method": "POST",
+      "path": "/api/public/mobile/workspace",
+      "file": "src/routes/api/public/mobile/workspace.ts",
+      "summary": "Trece sesiunea aplicației între agenția contului și administrarea platformei. Numai contul cu ambele roluri poate trece.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "workspace": {
+            "type": "string",
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "workspace"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "canSwitchWorkspace": {
+            "type": "boolean"
+          },
+          "workspace": {
+            "type": "string",
+            "enum": [
+              "agency",
+              "platform"
+            ]
+          }
+        },
+        "required": [
+          "canSwitchWorkspace",
+          "workspace"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "startMobileAgencyLogo",
       "method": "POST",
       "path": "/api/public/mobile/agency-settings/logo",
@@ -52458,7 +52510,7 @@
     "src/lib/ai/agents/portal/actions.ts": "sha256:546220233ccd8826dff3fee4244c05c83979c5f007c9ea112df845d9c8a1a320",
     "src/lib/ai/assistant/approval.ts": "sha256:b12626402a034c383cbd96bf61d6039df383a00d07dcbe995f7db851e378ee96",
     "src/lib/ai/assistant/assistant.ts": "sha256:f5bbdb9b00d29f76f4b57a07d819e65689780b5e77c28a94fb27dd358cab3eca",
-    "src/lib/ai/assistant/cores.server.ts": "sha256:0dcb3836aff795ac94f6db3f50bdd777c2458ea944ee5fc349eac8e6e87939c2",
+    "src/lib/ai/assistant/cores.server.ts": "sha256:b55430e4ef09d1dd60baf71a57656585271ab8509eafccbbe7327f306040865b",
     "src/lib/ai/assistant/habi-stop.server.ts": "sha256:f7a75aadb41cb12b98831345a5e873896a38d8cb4a11579a3114542f96cbc1d0",
     "src/lib/ai/assistant/habi-stream.server.ts": "sha256:25d15ab72c9e3684e3f6fbc199b9054b5b04009fe62227e6625ad7924a2b08c4",
     "src/lib/ai/client-assist/call.server.ts": "sha256:46dc3c4ebbaefe31288dae414b38b6ae78cfd23096a6b80ce281dffbf2acd454",
@@ -52503,7 +52555,7 @@
     "src/lib/api-schemas/mobile-portal-hub.ts": "sha256:08ee6b6eb2f29bca8010b5355ae19cf01d09da5e608a6f351c5bd1c2a2c58a33",
     "src/lib/api-schemas/mobile-promotion.ts": "sha256:c6464dcbb30a0b00252166e6f6ebff891e7fb6287aa25b413644fe5847a4026b",
     "src/lib/api-schemas/mobile-property-actions.ts": "sha256:bc8a918c6f0dd793284c3c291a2ee5cecddb8815ed2e33bafb5f0f07efbd1a0e",
-    "src/lib/api-schemas/mobile.ts": "sha256:ef42911eed12b656b822265438335797eabcbd07ee8f7f2257f9e81295d5b558",
+    "src/lib/api-schemas/mobile.ts": "sha256:49c4240b7fac473c8823780108304d62abf03e1689faf4ad34b79bdfe0f358a4",
     "src/lib/blog-share-image.ts": "sha256:ba228ccb5fe9f758e7f44485b107fbf08d0ccfe5d3774abec54b9134a6d1185b",
     "src/lib/bucharest-sector.ts": "sha256:7bf1cfe7c8b2422d9374a936d8654ffa4b9cbbdb579f745ae45be0a39e0320a7",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -52537,7 +52589,7 @@
     "src/lib/extension/listings.ts": "sha256:4fc0e430fc85a32d1fca685220a0a48a7df0aa3852cf68f7a22ad3508f65604d",
     "src/lib/extension/properties.server.ts": "sha256:60983faacdff8840d3ebc8edd9fcbe90a627752b995e01e0c46041e1fbcf1393",
     "src/lib/extension/properties.ts": "sha256:01d8273d31904a5d4007a673068c2f356a34b0b27fcffe9e4007746e72670b6f",
-    "src/lib/extension/store.server.ts": "sha256:46a8c2038b2d583ab211edad0e7e667362a6d07fd62a44dfe0e107bc68893eec",
+    "src/lib/extension/store.server.ts": "sha256:bc560a74e8104b637ea15e2823c43027e38db2a34e785bca425f56c1318a0bb6",
     "src/lib/facebook-catalog-listings.functions.ts": "sha256:8044d2d5b7bbc92aa80b5f5a082ff7457c8de42f7049050421fec56f2fa8686b",
     "src/lib/facebook-catalog-status.ts": "sha256:0c10f7b3e5fe7d794e45391c251f8cd35bc95626f39e52b8a5bf5d282b403063",
     "src/lib/feed-registry-scope.server.ts": "sha256:26da6f7116ed5f78d60c3839c91f7427f4c9f42fbb8343ebcb72cc5ced136015",
@@ -52624,7 +52676,7 @@
     "src/lib/mobile-sign-in.ts": "sha256:9a46a948cd0dcd66ad5fa42d072e097b8ada98b997d66812931e28e76b784d1a",
     "src/lib/neutral-image.ts": "sha256:c7498c97b6bc81c8d1f228bc74dac097d993f21bfd57a63167b648967d760d24",
     "src/lib/notification-display.ts": "sha256:56633865374e1c7444c2a1b6c46af6ab976ca79a822b23572b7b7b89a839caf4",
-    "src/lib/org-access.server.ts": "sha256:f22d40db18c8ab7c08dbb232e0ba17f7dc4807f93dcee81c611b70e3b8e0bb2d",
+    "src/lib/org-access.server.ts": "sha256:e60ee3035739aef497786d9c4244c647f746c64298484b342ec37e66c3e5ceb3",
     "src/lib/org-access.ts": "sha256:b1ef08e137e1bc1c90ddac436309b6cae3903c91459d96dec663b36d18ba7a28",
     "src/lib/outreach-send.ts": "sha256:69c8cabe3972695567fa26b6763a6de6ddd98db6b5ab80875422d6aa54a1f1af",
     "src/lib/outreach-unsubscribe.server.ts": "sha256:153c35bf5a90ff7cc5ae55f9e0d3cc2b4afd9313aab96738266df70bbfe73868",
@@ -52738,7 +52790,7 @@
     "src/lib/portals/storia/meta-sync.server.ts": "sha256:5d54e87f3e8d2f5efdaab2907af3ffae44988c14645ea0cd75bfc1dfc7ff6792",
     "src/lib/portals/storia/notifications.server.ts": "sha256:b8c280ae5a5020d93710138f8bd567cd9d8153b5c4e84ce8eeb644e7fff516b4",
     "src/lib/portals/storia/oauth.server.ts": "sha256:7b7623d4888a7cabfd9486333984012c150ee63df0330c12dbdb99f87c1a0021",
-    "src/lib/portals/storia/promotions.server.ts": "sha256:2b51eb08cba543145dd563e123b33024941f9bf9cd8c9a1fd83fd2386492294b",
+    "src/lib/portals/storia/promotions.server.ts": "sha256:d31fcb862d6768684088b3813b40665750e5a5d15b88e4ee9e5007291f311f65",
     "src/lib/portals/storia/webhook-retry.server.ts": "sha256:0def54ec4cefa0286ecf429755cf424c840bb012616ecaad1b7f94ffe670b6ea",
     "src/lib/portals/vdi/leads.server.ts": "sha256:b3b0fbcc8cdfa314f994e7b38250210b5a7fd3e8248973176bc462ecfef01c45",
     "src/lib/portals/vdi/leads.ts": "sha256:632a8ab4bbb49d6c671e0f6a2cae917003e12bb72a961e66c4313b5c8f75b32b",
@@ -52815,6 +52867,8 @@
     "src/lib/whatsapp/messaging.server.ts": "sha256:aa38ed3b9046138cfe098bb0bb674357fe5682b72fb64648d3c8212b8f2e64db",
     "src/lib/whatsapp/templates.ts": "sha256:66d48b0970ff26fcbf017a7a166f5b65ceb51ad75945f7d7787836d10dcc7004",
     "src/lib/whatsapp/whatsapp.server.ts": "sha256:e7b68ffe9c46af5ac2f87bb9fe07beb67888531671b63ace4f3a75ba9481a969",
+    "src/lib/workspace.server.ts": "sha256:21a94c324aa52017f4015694cc430a20724e13a61f27a04d5ea27b2122a30490",
+    "src/lib/workspace.ts": "sha256:1cde18ad399234a6307b92a8a9e5f823023ce12a5b04dec750e2d2f0c06dc31a",
     "src/router.tsx": "sha256:592a0242fda95a214b85ebc2d92b3104ac0912cdb69f06320f85370c244a9015",
     "src/routes/api/public/agent-avatar/$agency.$agent.ts": "sha256:b8dd5fb3925187619d8e20287c3744a42347ca9b4954d3d5c04540ad72f974ee",
     "src/routes/api/public/announcements/click.ts": "sha256:1027b3be75cc879b66c568cb41eaadd4f23512db800768ddbbfbe95b0fe0a7d5",
@@ -52994,7 +53048,7 @@
     "src/routes/api/public/mobile/match-alerts.$id.ts": "sha256:400b4a0da77ba42542b54750b1ed4055bacc03497e7b47eca57e7e95694e4382",
     "src/routes/api/public/mobile/match-alerts.ts": "sha256:2788019cb4ddb8696f10832a9935ac09f40792639d121b7b5588bddd6e6de4d6",
     "src/routes/api/public/mobile/matches.ts": "sha256:5cdbbd4b5bce598e4a506c63639806816f4e2f5747cb1335ea422abf447bef88",
-    "src/routes/api/public/mobile/me.ts": "sha256:611a3c223302ee33ee098d723d748003f26dfcd8088f37c009fb0bc433eb7df4",
+    "src/routes/api/public/mobile/me.ts": "sha256:02448af344c0ac79a18e1e64c6a77b9c9e08b1a0445c0153e6e2bc608be3d272",
     "src/routes/api/public/mobile/notifications.ts": "sha256:85facb852d3003f31724c10bdc7003e959676338627e5292747c6ab68170a0a3",
     "src/routes/api/public/mobile/owner-listings.$id.approach.ts": "sha256:f67f7ad01875d72ab339ad964c5506515a2806b20ce885315ec447d298f4cc53",
     "src/routes/api/public/mobile/owner-listings.$id.comments.ts": "sha256:8218a8f2fc04c8c911d5ad192444903801e5cc36f727523a4bcfc65a01f88fab",
@@ -53083,6 +53137,7 @@
     "src/routes/api/public/mobile/viewings.ts": "sha256:1a2c3e97a26de638d734e61a0bed49e9a1290708a1297957d487ffb4729b6dba",
     "src/routes/api/public/mobile/whatsapp.thread.ts": "sha256:00b67adfbf86e2bdc5d59a72ea282e7bc12ff35defda65cf0ba7c6c3f6f211bf",
     "src/routes/api/public/mobile/whatsapp.ts": "sha256:1da0eb7b59484eb8861c0bcefe6960a721fc21fe7d34fb569b91f2fa23392f61",
+    "src/routes/api/public/mobile/workspace.ts": "sha256:b2393065203478f2f3a03f1242051ca82de1e8c3fdf6cb8bd91fac342e087d17",
     "src/routes/api/public/neutral-offer-media.$code.$index.ts": "sha256:7449d0eaa0e8490e16e95eee0c7e34561f70e8fabeac35b4588ed2bb92b26d2a",
     "src/routes/api/public/outreach/unsubscribe.ts": "sha256:c545c5b06075e4d86f62cedf63368f7c4c215de65b167fb9a8cae36ad1536c5e",
     "src/routes/api/public/partner-logo/$id.ts": "sha256:009ac930942b57a803ac65a5dbcbd3f232f852e9ace2da8bfb4bc61b19a48faf",
@@ -53116,7 +53171,7 @@
     "src/routes/api/public/portal/v1/developments.$id.ts": "sha256:63430ed621bc86e97ffd0554ce35e59be500caeb22f42c1e628c3dacd9f37bc5",
     "src/routes/api/public/portal/v1/developments.ts": "sha256:f869b313b82b9eb37d530bff8b32ed0844cb827d9b8d04eee695c02382c7b37f",
     "src/routes/api/public/portal/v1/homezz.callback.ts": "sha256:e185251a48021a7ecebf5e2d86d1888b968b24dbe8374e36f9646ae3c0d4cc13",
-    "src/routes/api/public/portal/v1/housera.oauth.callback.ts": "sha256:12e2ed1e3dcb97ee4b35f4a05418f65661b8d5cd514b20009f5023f251419e56",
+    "src/routes/api/public/portal/v1/housera.oauth.callback.ts": "sha256:f477d33f79868761f20338bee910a721b34cfc122c0b72206ce5319df51fcf14",
     "src/routes/api/public/portal/v1/housera.webhook.ts": "sha256:a145410ced0b8f9fb59617c36d8d7cdc56bf95ed116bc6a21789795dc64f3d4a",
     "src/routes/api/public/portal/v1/imove.feed.ts": "sha256:2621968bd5c657288978a7846445e300d82ce957d902f481d7a70fe61903f22e",
     "src/routes/api/public/portal/v1/imove.feed[.]csv.ts": "sha256:63fe6473cb8495d1c29ddde1dbb3b2c3c46c40598d2b98a47d9571650198fc58",
@@ -53124,14 +53179,14 @@
     "src/routes/api/public/portal/v1/mvaimobiliare/contacts.ts": "sha256:23644be1294e699a28f175629e49a6796c74a534f335fb10c31bc35736eb9aad",
     "src/routes/api/public/portal/v1/mvaimobiliare/views.ts": "sha256:a5e6f76e1d9c37d5ab698d212269878e542bf99b0528402da4aac39569d6f0ae",
     "src/routes/api/public/portal/v1/mvaimobiliare/visits.ts": "sha256:4c98136dc5a063926044b8dba60db3d480c79e017a9fe9750d1fcf3f130b78f1",
-    "src/routes/api/public/portal/v1/olx.oauth.callback.ts": "sha256:d7bb09ea314a0533ffb4e675282f2cb29971db23f840b598d36a786c1a003182",
+    "src/routes/api/public/portal/v1/olx.oauth.callback.ts": "sha256:8eb13ed489d3acc57e73e04c897707d81a4b06c053c5b3d6d02f54885e1984c6",
     "src/routes/api/public/portal/v1/properstar.leads.ts": "sha256:0e16e2b4778a77a217326d9aa0507c66004522ee225e4bcbb30cbb480ccbe673",
     "src/routes/api/public/portal/v1/properties.$id.ts": "sha256:92bb527a1a4effe9935cca9b247eae576eeeeecf7e73078392a5ce4fbdf9fad9",
     "src/routes/api/public/portal/v1/properties.ts": "sha256:47e122d583a209596891e40cb47778fdfed34a171db4a4210feed1bdf481a1dc",
     "src/routes/api/public/portal/v1/storia.notifications.ts": "sha256:aeacd75a5913ff2d0d7b2fcbefe7cdd0e97e09c2c5efb82a3867a4a53d29926d",
-    "src/routes/api/public/portal/v1/storia.oauth.callback.ts": "sha256:ca6540cf8aa186cbd5935f59e0711ece54ffc64173f773938e506c00bfbf014a",
+    "src/routes/api/public/portal/v1/storia.oauth.callback.ts": "sha256:1c988185bfbc375c30ee4694e2b3619c85cd3f3ac172d7d4b6281c266a6d95ed",
     "src/routes/api/public/portal/v1/vdi/leads.ts": "sha256:010f3be888711d8b37d17feec8c6a0536c607889413f16e432295848e78793dc",
-    "src/routes/api/public/portal/v1/zup.oauth.callback.ts": "sha256:ce5c9e1d43a815777105a990ebcb39317904907e39a53be108a9cf78ca2ec2e9",
+    "src/routes/api/public/portal/v1/zup.oauth.callback.ts": "sha256:50b0ebea751c47d017413f4be15db32aec4d8b1f8c57cdfef56c6b7e0a1af747",
     "src/routes/api/public/requests/upsert.ts": "sha256:fd6719c6caac6f147fad31e37c70fa7f1b2775502f773000b8a16023f0482062",
     "src/routes/api/public/sandbox-photo.$kind.ts": "sha256:22fc510cce72ad7bab307065ea7848f563e7d16dd051500f78042c5bbc51f603",
     "src/routes/api/public/sites/v1/agency.ts": "sha256:9499fe433a5cae4874bd59ba3724f254767d8e1810bdb6b539f502fd2d889b46",

@@ -24,8 +24,7 @@ import { leaveThisPhone } from "@/lib/sign-in-gate";
 import { PLATFORM_NAME } from "@/lib/platform";
 import { SOCIAL_CHANNELS, SOCIAL_FOLLOW_LABEL, socialChannelLabel } from "@/lib/social-channels";
 import { useWorkspace } from "@/lib/use-workspace";
-import { canSwitchWorkspace, switchRow } from "@/lib/workspace";
-import { setWorkspaceChoice } from "@/lib/workspace-store";
+import { canSwitchWorkspace, SWITCH_FAILED, switchRow } from "@/lib/workspace";
 import { useThemeColors } from "@/lib/theme";
 import { HABI_MINE, habiLookName } from "@/lib/habi-look";
 import { tourCopy, tourForAccount } from "@/lib/habi-tour";
@@ -56,12 +55,16 @@ export default function AccountScreen() {
   const workspace = useWorkspace();
   const passing = canSwitchWorkspace(profile) ? switchRow(workspace, profile?.agencyName) : null;
   const affiliation = workspace === "platform" ? PLATFORM_NAME : profile?.agencyName;
+  const [passingNow, setPassingNow] = useState(false);
   const pass = () => {
-    if (!profile) return;
-    setWorkspaceChoice(profile.userId, workspace === "platform" ? "agency" : "platform");
-    // The other interface reads its own data; Acasă is where both begin.
-    store.reload();
-    router.dismissTo("/");
+    if (!profile || passingNow) return;
+    setPassingNow(true);
+    // The CRM changes the space of this session; only then does the other interface open, on Acasă, with its own data.
+    store
+      .switchWorkspace(workspace === "platform" ? "agency" : "platform")
+      .then(() => router.dismissTo("/"))
+      .catch(() => toast.error(SWITCH_FAILED))
+      .finally(() => setPassingNow(false));
   };
   // „Asistentul meu”: for an agency account, once the CRM has told the phone about the choice.
   const habi = useMyHabi(profile?.userId);

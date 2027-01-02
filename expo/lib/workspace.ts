@@ -8,23 +8,49 @@ export interface WorkspaceProfile {
   isPlatformAdmin?: boolean | null | undefined;
   /** Whether the account belongs to an agency. */
   hasAgency?: boolean | null | undefined;
+  /**
+   * The account has both an agency and the platform role, said by a CRM that keeps the two apart per session (DU1).
+   * Missing on an older server. When `true`, `workspace` is where this session is and the CRM decides it.
+   */
+  canSwitchWorkspace?: boolean | null | undefined;
+  /** Where this session is, on the CRM (DU1): only a clear „platform” is the platform; any other word is the agency. */
+  workspace?: string | null | undefined;
 }
 
 /** A platform administrator who also has an agency may pass between the two from the account screen. */
 export function canSwitchWorkspace(profile: WorkspaceProfile | null | undefined): boolean {
+  if (typeof profile?.canSwitchWorkspace === "boolean") return profile.canSwitchWorkspace;
   return profile?.isPlatformAdmin === true && profile.hasAgency === true;
+}
+
+/** The CRM keeps the space of this session itself: the phone shows what it says and asks it to change. */
+export function serverKeepsWorkspace(profile: WorkspaceProfile | null | undefined): boolean {
+  return profile?.canSwitchWorkspace === true;
 }
 
 /**
  * The interface for this account. Only a `true` from the CRM opens the administrator's; a missing answer (an older
  * server) keeps the agency's, as before. An administrator lands on the platform, and one with an agency gets what
- * they last chose.
+ * they last chose. With a CRM that keeps the space per session (DU1), its answer is the only one: anything but a
+ * clear „platform” is the agency, whatever the phone saved.
  */
 export function workspaceOf(profile: WorkspaceProfile | null | undefined, choice: Workspace | null | undefined): Workspace {
+  if (serverKeepsWorkspace(profile)) return profile?.workspace === "platform" ? "platform" : "agency";
   if (profile?.isPlatformAdmin !== true) return "agency";
   if (profile.hasAgency !== true) return "platform";
   return choice === "agency" ? "agency" : "platform";
 }
+
+/**
+ * After a new sign-in the CRM starts the session in the agency. The space this account last chose on this phone is
+ * asked for again; `null` when there is nothing to ask (another kind of account, an older server, or already there).
+ */
+export function workspaceToAsk(profile: WorkspaceProfile | null | undefined, choice: Workspace | null | undefined): Workspace | null {
+  if (!serverKeepsWorkspace(profile) || !choice) return null;
+  return choice === (profile?.workspace === "platform" ? "platform" : "agency") ? null : choice;
+}
+
+export const SWITCH_FAILED = "Nu am putut schimba spațiul. Încearcă din nou.";
 
 /** What stands in front of the app while the role is not known: nothing, the loading screen, or the failure with „Reîncearcă”. */
 export type RoleGate = "open" | "checking" | "failed";

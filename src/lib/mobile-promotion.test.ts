@@ -452,8 +452,8 @@ describe("MB2 contractul operațiilor pentru telefon: numai adăugiri", () => {
   it("operațiile existente au primit doar câmpuri noi în răspuns: `promotion` și `studioUrl`", () => {
     const before = new Map(afterMb1.operations.map((op) => [op.name, JSON.stringify([op.input, op.output])]));
     const touched = now.operations.filter((op) => before.has(op.name) && before.get(op.name) !== JSON.stringify([op.input, op.output])).map((op) => op.name);
-    // MB3 a adăugat câmpuri opționale la portalurile anunțului; testul lui verifică separat că sunt numai adăugiri.
-    expect(touched.filter((name) => name !== "getMobilePropertyPortals").sort()).toEqual(["getMobileLinks", "getMobilePropertyActions"]);
+    // MB3 a adăugat câmpuri opționale la portalurile anunțului, iar DU1 la profil; testele lor verifică separat că sunt numai adăugiri.
+    expect(touched.filter((name) => name !== "getMobilePropertyPortals" && name !== "getMobileProfile").sort()).toEqual(["getMobileLinks", "getMobilePropertyActions"]);
   });
   it("compararea chiar prinde o schimbare care ar strica o versiune instalată", () => {
     const op = (over: Partial<ContractOp> = {}): ContractOp => ({ name: "x", method: "GET", path: "/x", public: false, input: { type: "object", properties: { id: { type: "string" } }, required: ["id"] }, output: { type: "object", properties: { a: { type: "string" }, k: { type: "string", enum: ["u"] } }, required: ["a"] }, ...over });

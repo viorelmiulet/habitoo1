@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
-import { canSwitchWorkspace, readChoice, roleGate, switchRow, workspaceOf, writeChoice } from "./workspace";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { canSwitchWorkspace, readChoice, roleGate, serverKeepsWorkspace, switchRow, workspaceOf, workspaceToAsk, writeChoice } from "./workspace";
 
 // What the CRM answers for each kind of account (made-up accounts).
 const superadminNoAgency = { isPlatformAdmin: true, hasAgency: false };
@@ -88,5 +91,64 @@ describe("alegerea ținută minte", () => {
     expect(switchRow("platform", " Agenția Exemplu ")).toEqual({ label: "Treci la agenția mea", said: "Treci la agenția mea, Agenția Exemplu" });
     expect(switchRow("platform", null)).toEqual({ label: "Treci la agenția mea", said: "Treci la agenția mea" });
     expect(switchRow("agency", "Agenția Exemplu")).toEqual({ label: "Treci la administrare", said: "Treci la administrare, Platforma Habitoo" });
+  });
+});
+
+// DU1 — a CRM that keeps the space per session says so in the profile (made-up accounts).
+describe("spațiul ținut de CRM pe sesiune (DU1)", () => {
+  const dualInAgency = { isPlatformAdmin: false, hasAgency: true, canSwitchWorkspace: true, workspace: "agency" as const };
+  const dualInPlatform = { isPlatformAdmin: true, hasAgency: true, canSwitchWorkspace: true, workspace: "platform" as const };
+  const single = { isPlatformAdmin: false, hasAgency: true, canSwitchWorkspace: false, workspace: "agency" as const };
+
+  test("contul dual vede butonul în ambele spații, iar spațiul este cel spus de CRM, nu cel salvat pe telefon", () => {
+    expect(canSwitchWorkspace(dualInAgency)).toBe(true);
+    expect(canSwitchWorkspace(dualInPlatform)).toBe(true);
+    for (const choice of [null, "agency", "platform"] as const) {
+      expect(workspaceOf(dualInAgency, choice)).toBe("agency");
+      expect(workspaceOf(dualInPlatform, choice)).toBe("platform");
+    }
+  });
+
+  test("fără răspuns clar de la CRM, contul dual rămâne în agenție", () => {
+    expect(workspaceOf({ canSwitchWorkspace: true, hasAgency: true }, "platform")).toBe("agency");
+    expect(workspaceOf({ canSwitchWorkspace: true, hasAgency: true, workspace: null }, "platform")).toBe("agency");
+    expect(workspaceOf({ canSwitchWorkspace: true, workspace: "altceva" }, "platform")).toBe("agency");
+  });
+
+  test("un cont fără ambele roluri nu vede butonul și nu cere nimic, orice ar fi salvat pe telefon", () => {
+    expect(canSwitchWorkspace(single)).toBe(false);
+    expect(workspaceOf(single, "platform")).toBe("agency");
+    expect(workspaceToAsk(single, "platform")).toBeNull();
+    expect(workspaceToAsk({ isPlatformAdmin: false, hasAgency: true }, "platform")).toBeNull();
+  });
+
+  test("după o intrare nouă în cont, spațiul ales pe telefon este cerut din nou; altfel nu se cere nimic", () => {
+    expect(workspaceToAsk(dualInAgency, "platform")).toBe("platform");
+    expect(workspaceToAsk(dualInPlatform, "agency")).toBe("agency");
+    expect(workspaceToAsk(dualInAgency, "agency")).toBeNull();
+    expect(workspaceToAsk(dualInPlatform, "platform")).toBeNull();
+    expect(workspaceToAsk(dualInAgency, null)).toBeNull();
+    expect(serverKeepsWorkspace(dualInAgency)).toBe(true);
+    expect(serverKeepsWorkspace({ isPlatformAdmin: true, hasAgency: true })).toBe(false);
+  });
+
+  test("un server mai vechi, fără câmpurile noi, păstrează regula dinainte", () => {
+    expect(canSwitchWorkspace({ isPlatformAdmin: true, hasAgency: true })).toBe(true);
+    expect(workspaceOf({ isPlatformAdmin: true, hasAgency: true }, "agency")).toBe("agency");
+    expect(workspaceOf({ isPlatformAdmin: true, hasAgency: true }, null)).toBe("platform");
+  });
+
+  test("trecerea cere întâi CRM-ului schimbarea și abia apoi golește datele", () => {
+    const store = readFileSync(join(import.meta.dir, "store.tsx"), "utf8");
+    const body = store.slice(store.indexOf("const switchWorkspace = useCallback("), store.indexOf("const habiUser"));
+    expect(body.indexOf("await setMobileWorkspace({ workspace: target })")).toBeGreaterThan(-1);
+    expect(body.indexOf("await setMobileWorkspace({ workspace: target })")).toBeLessThan(body.indexOf("setWorkspaceChoice(me.userId, target)"));
+    expect(body.indexOf("setWorkspaceChoice(me.userId, target)")).toBeLessThan(body.indexOf("setSpaceTurn("));
+    // Golirea este cea de la schimbarea contului: aceeași listă, pornită și de comutare.
+    expect(store).toContain("}, [userId, load, spaceTurn]);");
+    const account = readFileSync(join(import.meta.dir, "../app/account.tsx"), "utf8");
+    expect(account).toContain(".switchWorkspace(");
+    expect(account).not.toContain("setWorkspaceChoice(");
+    expect(account).toContain(".catch(() => toast.error(SWITCH_FAILED))");
   });
 });

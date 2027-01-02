@@ -5937,6 +5937,8 @@ export interface GetMobileProfileOutput {
   isAdmin: boolean;
   isPlatformAdmin?: boolean;
   hasAgency?: boolean;
+  canSwitchWorkspace?: boolean;
+  workspace?: "agency" | "platform" | "__unknown__";
   habi?: {
     m: string;
     c: string;
@@ -5947,7 +5949,7 @@ export interface GetMobileProfileOutput {
 }
 /** Agentul autentificat și agenția lui. */
 export function getMobileProfile(): Promise<GetMobileProfileOutput> {
-  return api.get<GetMobileProfileOutput>(`/api/public/mobile/me`);
+  return api.get<GetMobileProfileOutput>(`/api/public/mobile/me`).then((data) => _knownEnums(data, {"props":{"workspace":{"enum":["agency","platform"]}}}) as GetMobileProfileOutput);
 }
 
 export interface GetMobilePropertyInput {
@@ -10159,6 +10161,18 @@ export interface SetMobileViewingDoneOutput {
 export function setMobileViewingDone(input: SetMobileViewingDoneInput): Promise<SetMobileViewingDoneOutput> {
   const { id, ...rest } = input;
   return api.post<SetMobileViewingDoneOutput>(`/api/public/mobile/viewings/${encodeURIComponent(String(id))}`, rest);
+}
+
+export interface SetMobileWorkspaceInput {
+  workspace: string;
+}
+export interface SetMobileWorkspaceOutput {
+  canSwitchWorkspace: boolean;
+  workspace: "agency" | "platform" | "__unknown__";
+}
+/** Trece sesiunea aplicației între agenția contului și administrarea platformei. Numai contul cu ambele roluri poate trece. */
+export function setMobileWorkspace(input: SetMobileWorkspaceInput): Promise<SetMobileWorkspaceOutput> {
+  return api.post<SetMobileWorkspaceOutput>(`/api/public/mobile/workspace`, input).then((data) => _knownEnums(data, {"props":{"workspace":{"enum":["agency","platform"]}}}) as SetMobileWorkspaceOutput);
 }
 
 export interface StartMobileAgencyLogoOutput {

@@ -3,7 +3,8 @@ import { COLLABORATION_IMPORT_BUCKET, runCollaborationImportImages, type Collabo
 /** Lucrătorul de producție: client privilegiat pentru coada de poze și pentru fișierele agenției care a importat. */
 export async function runCollaborationImportImageJobs(): Promise<{ collaborationPhotos: number; collaborationPhotoFailures: number }> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const rpc = supabaseAdmin.rpc.bind(supabaseAdmin) as unknown as (n: string, p?: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
+  // Tipul complet al funcțiilor bazei de date este prea adânc pentru `bind`: aceeași chemare, cu tipul îngust de care e nevoie aici.
+  const rpc = (n: string, p?: Record<string, unknown>) => (supabaseAdmin as unknown as { rpc: (n: string, p?: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }> }).rpc(n, p);
   const call = async (n: string, p?: Record<string, unknown>) => { const r = await rpc(n, p); if (r.error) throw new Error(r.error.message); return r.data; };
   const storage = supabaseAdmin.storage.from(COLLABORATION_IMPORT_BUCKET);
   const r = await runCollaborationImportImages({

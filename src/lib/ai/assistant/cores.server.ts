@@ -43,7 +43,9 @@ async function resolveActor(userId: string, agencyAdmin: boolean): Promise<AiAct
     admin.from("user_roles").select("role").eq("user_id", userId),
   ]);
   if (!profile?.organization_id) return null;
-  const list = (roles ?? []).map((row) => String(row.role));
+  const { activeRoles } = await import("@/lib/workspace.server");
+  // Rolul de platformă al unui cont care are și agenție contează numai în spațiul platformei (DU1).
+  const list = await activeRoles(userId, (roles ?? []).map((row) => String(row.role)));
   const role: AiRole = list.includes("superadmin")
     ? "superadmin"
     : (agencyAdmin && list.includes("agency_admin")) || list.includes("admin")

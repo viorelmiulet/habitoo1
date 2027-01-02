@@ -24,7 +24,7 @@ async function loadActorAndTarget(actorId: string, targetId: string) {
     {
       id: actorId,
       organizationId: ap.data?.organization_id ?? null,
-      roles: (ar.data ?? []).map((r) => r.role as string),
+      roles: await (await import("@/lib/workspace.server")).activeRoles(actorId, (ar.data ?? []).map((r) => r.role as string)),
     },
     {
       id: targetId,

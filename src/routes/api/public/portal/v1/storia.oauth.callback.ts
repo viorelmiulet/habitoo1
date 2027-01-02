@@ -46,7 +46,11 @@ export const Route = createFileRoute("/api/public/portal/v1/storia/oauth/callbac
             .eq("user_id", validated.createdBy)
             .eq("role", "superadmin")
             .maybeSingle();
-          if (!superRole) returnPath = "/app/settings?tab=portals";
+          // DU1: cine își conectează propria agenție se întoarce în Setări, nu în panoul platformei.
+          const { data: own } = superRole
+            ? await supabaseAdmin.from("profiles").select("organization_id").eq("id", validated.createdBy).maybeSingle()
+            : { data: null };
+          if (!superRole || (own?.organization_id && own.organization_id === validated.organizationId)) returnPath = "/app/settings?tab=portals";
         }
         const done = (params: Record<string, string>) => {
           const target = new URL(getCrmUrl(returnPath));

@@ -42,7 +42,9 @@ async function loadActor(context: AuthContext): Promise<Actor> {
     admin.from("profiles").select("organization_id").eq("id", context.userId).maybeSingle(),
     admin.from("user_roles").select("role").eq("user_id", context.userId),
   ]);
-  const list = (roles ?? []).map((r) => String(r.role));
+  const { activeRoles } = await import("@/lib/workspace.server");
+  // Rolul de platformă al unui cont care are și agenție contează numai în spațiul platformei (DU1).
+  const list = await activeRoles(context.userId, (roles ?? []).map((r) => String(r.role)));
   const isSuperadmin = list.includes("superadmin");
   return {
     userId: context.userId,

@@ -23,6 +23,7 @@ import { DynamicFeedRegistry } from "./DynamicFeedRegistry";
 
 import { useApplyTheme } from "@/hooks/use-theme";
 import { useSidebarCollapsed } from "@/hooks/use-sidebar-state";
+import { WorkspaceSwitch } from "@/components/app/WorkspaceSwitch";
 import { roleLabels } from "@/lib/labels";
 
 import type { CurrentUser } from "@/hooks/use-session";
@@ -152,6 +153,7 @@ export function AppShell({
               organizationName={orgName}
               onSignOut={signOut}
             />
+            <WorkspaceSwitch user={user} bar />
             <ImpersonationBanner user={user} />
             <SubscriptionBanner user={user} />
             <TrialBanner user={user} />

@@ -7,6 +7,7 @@ import { clearImpersonationId, getImpersonationId } from "@/lib/impersonation-cl
 import { clearAgencyLeadsView } from "@/lib/agency-leads-view";
 import { getImpersonationSession } from "@/lib/impersonation.functions";
 import { HABI_SILENT, habiChoiceFromRow, type HabiChoice } from "@/lib/habi/habi-look";
+import { NO_WORKSPACE, readWorkspaceState, type WorkspaceState } from "@/lib/workspace";
 
 export type AppRole = "superadmin" | "agency_admin" | "agent";
 
@@ -37,6 +38,11 @@ export type CurrentUser = {
   impersonation: ImpersonationContext | null;
   /** Cum arată Habi pentru utilizatorul conectat; privat, nu se citește pentru altcineva. */
   habi: HabiChoice;
+  /**
+   * DU1: spațiul sesiunii, spus de baza de date. `dual` este adevărat numai pentru contul care are și agenție, și rolul
+   * de platformă; în spațiul agenției, rolurile lui de mai sus sunt cele ale unui administrator de agenție.
+   */
+  workspace: WorkspaceState;
 };
 
 
@@ -98,13 +104,14 @@ export async function fetchCurrentUser(): Promise<CurrentUser | null> {
         },
         // Superadminul în contul altcuiva vede Habi standard și nu e întrebat nimic.
         habi: HABI_SILENT,
+        workspace: NO_WORKSPACE,
       };
     }
   }
 
 
 
-  const [{ data: profile }, { data: roleRows }, { data: blockedRaw }, { data: registration }, habiRow] =
+  const [{ data: profile }, { data: roleRows }, { data: blockedRaw }, { data: registration }, habiRow, workspaceRow] =
     await Promise.all([
       supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
       supabase.from("user_roles").select("role").eq("user_id", user.id),
@@ -116,6 +123,8 @@ export async function fetchCurrentUser(): Promise<CurrentUser | null> {
         .maybeSingle(),
       // Citită odată cu utilizatorul, ca bula și meniul să nu arate întâi robotul standard.
       supabase.from("user_habi_looks").select("model, color, face, name, chosen_at").eq("user_id", user.id).maybeSingle(),
+      // Spațiul sesiunii (DU1). Dacă nu se poate citi, nu există buton și contul rămâne în spațiul agenției.
+      supabase.rpc("workspace_state").then((result) => result, () => ({ data: null, error: true })),
     ]);
 
   let organization: Tables<"organizations"> | null = null;
@@ -157,6 +166,7 @@ export async function fetchCurrentUser(): Promise<CurrentUser | null> {
     registration: registration ?? null,
     impersonation: null,
     habi: habiRow.error ? HABI_SILENT : habiChoiceFromRow(habiRow.data),
+    workspace: workspaceRow.error ? NO_WORKSPACE : readWorkspaceState(workspaceRow.data),
   };
 
 }

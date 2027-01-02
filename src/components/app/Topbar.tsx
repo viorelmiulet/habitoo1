@@ -5,6 +5,7 @@ import { GlobalSearch } from "@/components/app/GlobalSearch";
 import { QuickAdd } from "@/components/app/QuickAdd";
 import { NotificationsMenu } from "@/components/app/NotificationsMenu";
 import { AccountMenu } from "@/components/app/AccountMenu";
+import { WorkspaceSwitch } from "@/components/app/WorkspaceSwitch";
 import { type ShellVariant } from "@/components/app/AppSidebar";
 import topbarMarkDark from "@/assets/habitoo-mark-light.png.asset.json";
 import type { CurrentUser } from "@/hooks/use-session";
@@ -71,6 +72,9 @@ export function Topbar({
           <QuickAdd />
         </div>
       )}
+
+      {/* DU1: contul cu ambele roluri vede mereu în ce spațiu este și butonul de trecere. */}
+      <WorkspaceSwitch user={user} />
 
       <div data-tour-key="bell" className="flex">
         <NotificationsMenu userId={user.userId} triggerClassName="hb-rnd" badgeClassName="hb-rnd-count" bell={FrameBell} />

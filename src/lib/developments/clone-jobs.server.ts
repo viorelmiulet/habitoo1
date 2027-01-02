@@ -9,7 +9,8 @@ export async function runDevelopmentCloneJobs(): Promise<{ runs: number; process
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { activatedPortalIds, applyPortalSelectionForOrg } = await import("@/lib/portals.functions");
   const { allPortals } = await import("@/lib/portals/registry");
-  const rpc = supabaseAdmin.rpc.bind(supabaseAdmin) as unknown as (n: string, p?: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
+  // Tipul complet al funcțiilor bazei de date este prea adânc pentru `bind`: aceeași chemare, cu tipul îngust de care e nevoie aici.
+  const rpc = (n: string, p?: Record<string, unknown>) => (supabaseAdmin as unknown as { rpc: (n: string, p?: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }> }).rpc(n, p);
   const call = async (n: string, p?: Record<string, unknown>) => { const r = await rpc(n, p); if (r.error) throw new Error(r.error.message); return r.data; };
   type QueueJob = CloneJobRow & { requested_by: string; operation: string; total: number };
   let requestedBy = "";

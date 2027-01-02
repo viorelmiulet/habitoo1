@@ -422,7 +422,8 @@ describe("SA4 meniul SuperAdmin de pe site, intrare cu intrare, față de aplica
 describe("SA4 contractul operațiilor pentru telefon: numai adăugiri", () => {
   const NEW = ["getMobilePlatformSystemTool", "actMobilePlatformSystemTool"];
   const read = (ref: string) => JSON.parse(execSync(`git show ${ref}:expo/lib/api-contract.json`, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })) as { apiVersion: unknown; operations: ContractOp[] };
-  const now = JSON.parse(readFileSync("expo/lib/api-contract.json", "utf8")) as { apiVersion: unknown; operations: ContractOp[] };
+  // Contractul salvat cu SA4 (`0a21ce54`); lucrările de după el își verifică singure adăugirile.
+  const now = read("0a21ce54");
   // Versiunea publicată (`6e1a6d19`) și cea salvată după SA3 (`e5bdaf4c`).
   const published = read("6e1a6d19"), before = read("e5bdaf4c");
 

@@ -295,7 +295,8 @@ class LeaseLost extends Error { override name = "LeaseLost"; }
  */
 export async function runPartnerSync(mode: "queue" | "full", options: PartnerSyncOptions = {}) {
   const db = options.db ?? (await import("@/integrations/supabase/client.server")).supabaseAdmin;
-  const rpc = db.rpc.bind(db) as unknown as Rpc;
+  // Tipul complet al funcțiilor bazei de date este prea adânc pentru `bind`: aceeași chemare, cu tipul îngust de care e nevoie aici.
+  const rpc = ((...args: Parameters<Rpc>) => (db as unknown as { rpc: Rpc }).rpc(...args)) as Rpc;
   const now = options.now ?? Date.now; const budget = options.budgetMs ?? SYNC_BUDGET_MS;
   const holder = options.holder ?? crypto.randomUUID(); const started = now();
   const lease = await rpc("partner_api_sync_lease_acquire", { _holder: holder, _seconds: SYNC_LEASE_SECONDS });

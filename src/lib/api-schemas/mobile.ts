@@ -23,6 +23,13 @@ export const MobileProfile = z.object({
   isPlatformAdmin: z.boolean().optional(),
   /** Contul aparține unei agenții; un administrator de platformă cu agenție poate trece la ea din meniul contului. */
   hasAgency: z.boolean().optional(),
+  /**
+   * DU1: contul are și agenție, și rolul de platformă, deci poate trece între cele două spații. Lipsește la un server mai vechi.
+   * Când este adevărat, `isPlatformAdmin` spune spațiul sesiunii, nu rolul: o aplicație care nu a cerut spațiul platformei rămâne în agenție.
+   */
+  canSwitchWorkspace: z.boolean().optional(),
+  /** DU1: spațiul sesiunii de acum, hotărât de server. */
+  workspace: z.enum(["agency", "platform"]).optional(),
   /** Cum arată Habi pentru acest utilizator (HB3). Lipsește la un server mai vechi sau când nu a putut fi citit: Habi standard. */
   habi: MobileHabi.optional(),
 });
@@ -1987,3 +1994,7 @@ export const TicketReplyAsk = z.object({ id: z.uuid(), requestId: z.uuid(), body
 export const TicketReplied = z.object({ ticket: Ticket, message: z.string(), repeated: z.boolean() });
 export const TicketImageAsk = z.object({ ticketId: z.uuid(), messageId: z.uuid(), index: z.number().int().min(0).max(3) });
 export const TicketImageStart = z.object({ uploadUrl: z.string() });
+
+/** DU1: spațiul cerut de aplicație pentru sesiunea ei. Orice altceva decât „platform” înseamnă agenția. */
+export const MobileWorkspaceAsk = z.object({ workspace: z.string().max(32) });
+export const MobileWorkspace = z.object({ canSwitchWorkspace: z.boolean(), workspace: z.enum(["agency", "platform"]) });

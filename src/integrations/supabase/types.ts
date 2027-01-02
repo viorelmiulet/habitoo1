@@ -2289,6 +2289,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
           user_agent: string | null
+          workspace: string | null
         }
         ComputedFields: never
         Insert: {
@@ -2306,6 +2307,7 @@ export type Database = {
           updated_at?: string
           updated_by?: string | null
           user_agent?: string | null
+          workspace?: string | null
         }
         Update: {
           action?: string
@@ -2322,6 +2324,7 @@ export type Database = {
           updated_at?: string
           updated_by?: string | null
           user_agent?: string | null
+          workspace?: string | null
         }
         Relationships: [
           {
@@ -16480,6 +16483,28 @@ export type Database = {
         }
         Relationships: []
       }
+      workspace_sessions: {
+        Row: {
+          session_id: string
+          updated_at: string
+          user_id: string
+          workspace: string
+        }
+        ComputedFields: never
+        Insert: {
+          session_id: string
+          updated_at?: string
+          user_id: string
+          workspace: string
+        }
+        Update: {
+          session_id?: string
+          updated_at?: string
+          user_id?: string
+          workspace?: string
+        }
+        Relationships: []
+      }
       youtube_connections: {
         Row: {
           channel_id: string | null
@@ -17286,6 +17311,7 @@ export type Database = {
         }
         Returns: string
       }
+      audit_workspace: { Args: { _actor: string }; Returns: string }
       bootstrap_agency: {
         Args: {
           _agency_name: string
@@ -18919,6 +18945,11 @@ export type Database = {
         Args: { _accounts: number; _plan: string }
         Returns: string
       }
+      platform_actor: { Args: { _actor: string }; Returns: boolean }
+      platform_role_active: {
+        Args: { _session: string; _user: string }
+        Returns: boolean
+      }
       portal_alert_class: {
         Args: { _code?: string; _http?: number; _message: string }
         Returns: string
@@ -20362,6 +20393,11 @@ export type Database = {
         Args: { _request_id: string }
         Returns: undefined
       }
+      workspace_caller_space: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      workspace_dual: { Args: { _user: string }; Returns: boolean }
       workspace_gmail_daily_limit: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -20373,6 +20409,12 @@ export type Database = {
           used: number
         }[]
       }
+      workspace_session_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      workspace_set: { Args: { _workspace: string }; Returns: Json }
+      workspace_state: { Args: Record<PropertyKey, never>; Returns: Json }
       zup_claim_status: {
         Args: { _organization: string; _property: string; _transaction: string }
         Returns: boolean

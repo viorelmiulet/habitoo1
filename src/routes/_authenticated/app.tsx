@@ -26,6 +26,8 @@ import { AiAgentBubble } from "@/components/app/ai-bubble/AiAgentBubble";
 import { ChooseHabi, habiAnsweredLocally } from "@/components/habi/ChooseHabi";
 import { HabiLookProvider } from "@/components/habi/habi-look-context";
 import { mustChooseHabi } from "@/lib/habi/habi-look";
+import { WorkspaceOffer } from "@/components/app/WorkspaceSwitch";
+import { workspaceOffer } from "@/lib/workspace";
 
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => appHead("Habitoo CRM — aplicație"),
@@ -62,6 +64,8 @@ function AppLayout() {
   }
   if (isLoading) return <ShellLoading label="Se încarcă spațiul de lucru…" />;
   if (!user) return <Navigate to="/login" />;
+  // DU1: în spațiul platformei, paginile agenției nu se deschid cu drepturi de platformă; se propune comutarea.
+  if (!user.impersonation && workspaceOffer(user.workspace, pathname) === "agency") return <WorkspaceOffer user={user} target="agency" bare />;
   const blocked = user.isSuperadmin ? null : user.orgBlocked;
   if (blocked) return <OrgBlocked reason={blocked} />;
   if (!user.organization && !user.isSuperadmin) return <Navigate to="/onboarding" />;

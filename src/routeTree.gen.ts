@@ -245,6 +245,7 @@ import { Route as ApiPublicMobileTeamRouteImport } from './routes/api/public/mob
 import { Route as ApiPublicMobileTicketsRouteImport } from './routes/api/public/mobile/tickets'
 import { Route as ApiPublicMobileViewingsRouteImport } from './routes/api/public/mobile/viewings'
 import { Route as ApiPublicMobileWhatsappRouteImport } from './routes/api/public/mobile/whatsapp'
+import { Route as ApiPublicMobileWorkspaceRouteImport } from './routes/api/public/mobile/workspace'
 import { Route as ApiPublicOutreachUnsubscribeRouteImport } from './routes/api/public/outreach/unsubscribe'
 import { Route as ApiPublicPartnerLogoIdRouteImport } from './routes/api/public/partner-logo/$id'
 import { Route as ApiPublicPortalLogoSlugRouteImport } from './routes/api/public/portal-logo/$slug'
@@ -1794,6 +1795,12 @@ const ApiPublicMobileWhatsappRoute = ApiPublicMobileWhatsappRouteImport.update({
   path: '/api/public/mobile/whatsapp',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMobileWorkspaceRoute =
+  ApiPublicMobileWorkspaceRouteImport.update({
+    id: '/api/public/mobile/workspace',
+    path: '/api/public/mobile/workspace',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicOutreachUnsubscribeRoute =
   ApiPublicOutreachUnsubscribeRouteImport.update({
     id: '/api/public/outreach/unsubscribe',
@@ -3431,6 +3438,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/tickets': typeof ApiPublicMobileTicketsRouteWithChildren
   '/api/public/mobile/viewings': typeof ApiPublicMobileViewingsRouteWithChildren
   '/api/public/mobile/whatsapp': typeof ApiPublicMobileWhatsappRouteWithChildren
+  '/api/public/mobile/workspace': typeof ApiPublicMobileWorkspaceRoute
   '/api/public/outreach/unsubscribe': typeof ApiPublicOutreachUnsubscribeRoute
   '/api/public/partner-logo/$id': typeof ApiPublicPartnerLogoIdRoute
   '/api/public/portal-logo/$slug': typeof ApiPublicPortalLogoSlugRoute
@@ -3903,6 +3911,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/tickets': typeof ApiPublicMobileTicketsRouteWithChildren
   '/api/public/mobile/viewings': typeof ApiPublicMobileViewingsRouteWithChildren
   '/api/public/mobile/whatsapp': typeof ApiPublicMobileWhatsappRouteWithChildren
+  '/api/public/mobile/workspace': typeof ApiPublicMobileWorkspaceRoute
   '/api/public/outreach/unsubscribe': typeof ApiPublicOutreachUnsubscribeRoute
   '/api/public/partner-logo/$id': typeof ApiPublicPartnerLogoIdRoute
   '/api/public/portal-logo/$slug': typeof ApiPublicPortalLogoSlugRoute
@@ -4381,6 +4390,7 @@ export interface FileRoutesById {
   '/api/public/mobile/tickets': typeof ApiPublicMobileTicketsRouteWithChildren
   '/api/public/mobile/viewings': typeof ApiPublicMobileViewingsRouteWithChildren
   '/api/public/mobile/whatsapp': typeof ApiPublicMobileWhatsappRouteWithChildren
+  '/api/public/mobile/workspace': typeof ApiPublicMobileWorkspaceRoute
   '/api/public/outreach/unsubscribe': typeof ApiPublicOutreachUnsubscribeRoute
   '/api/public/partner-logo/$id': typeof ApiPublicPartnerLogoIdRoute
   '/api/public/portal-logo/$slug': typeof ApiPublicPortalLogoSlugRoute
@@ -4859,6 +4869,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/tickets'
     | '/api/public/mobile/viewings'
     | '/api/public/mobile/whatsapp'
+    | '/api/public/mobile/workspace'
     | '/api/public/outreach/unsubscribe'
     | '/api/public/partner-logo/$id'
     | '/api/public/portal-logo/$slug'
@@ -5331,6 +5342,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/tickets'
     | '/api/public/mobile/viewings'
     | '/api/public/mobile/whatsapp'
+    | '/api/public/mobile/workspace'
     | '/api/public/outreach/unsubscribe'
     | '/api/public/partner-logo/$id'
     | '/api/public/portal-logo/$slug'
@@ -5808,6 +5820,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/tickets'
     | '/api/public/mobile/viewings'
     | '/api/public/mobile/whatsapp'
+    | '/api/public/mobile/workspace'
     | '/api/public/outreach/unsubscribe'
     | '/api/public/partner-logo/$id'
     | '/api/public/portal-logo/$slug'
@@ -6216,6 +6229,7 @@ export interface RootRouteChildren {
   ApiPublicMobileTicketsRoute: typeof ApiPublicMobileTicketsRouteWithChildren
   ApiPublicMobileViewingsRoute: typeof ApiPublicMobileViewingsRouteWithChildren
   ApiPublicMobileWhatsappRoute: typeof ApiPublicMobileWhatsappRouteWithChildren
+  ApiPublicMobileWorkspaceRoute: typeof ApiPublicMobileWorkspaceRoute
   ApiPublicOutreachUnsubscribeRoute: typeof ApiPublicOutreachUnsubscribeRoute
   ApiPublicPartnerLogoIdRoute: typeof ApiPublicPartnerLogoIdRoute
   ApiPublicPortalLogoSlugRoute: typeof ApiPublicPortalLogoSlugRoute
@@ -7954,6 +7968,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/mobile/whatsapp'
       fullPath: '/api/public/mobile/whatsapp'
       preLoaderRoute: typeof ApiPublicMobileWhatsappRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/workspace': {
+      id: '/api/public/mobile/workspace'
+      path: '/api/public/mobile/workspace'
+      fullPath: '/api/public/mobile/workspace'
+      preLoaderRoute: typeof ApiPublicMobileWorkspaceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/outreach/unsubscribe': {
@@ -11283,6 +11304,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicMobileTicketsRoute: ApiPublicMobileTicketsRouteWithChildren,
   ApiPublicMobileViewingsRoute: ApiPublicMobileViewingsRouteWithChildren,
   ApiPublicMobileWhatsappRoute: ApiPublicMobileWhatsappRouteWithChildren,
+  ApiPublicMobileWorkspaceRoute: ApiPublicMobileWorkspaceRoute,
   ApiPublicOutreachUnsubscribeRoute: ApiPublicOutreachUnsubscribeRoute,
   ApiPublicPartnerLogoIdRoute: ApiPublicPartnerLogoIdRoute,
   ApiPublicPortalLogoSlugRoute: ApiPublicPortalLogoSlugRoute,

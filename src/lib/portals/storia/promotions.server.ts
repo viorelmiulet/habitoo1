@@ -154,6 +154,12 @@ export async function applyDevelopmentVasEvent(db: Db, parsed: unknown): Promise
 
 // ---------------------------------------------------------------- operațiile cerute din aplicație
 
+/** DU1: baza de date ia în seamă rolul de platformă al unui cont care are și agenție numai când serverul îi spune că cererea vine din spațiul platformei. */
+async function spaced<B extends { setHeader(name: string, value: string): B }>(call: B, platform: boolean): Promise<B> {
+  const { inPlatformSpace } = await import("@/lib/workspace.server");
+  return inPlatformSpace(call, platform);
+}
+
 async function actorOrg(context: PromotionContext, organizationId?: string) {
   const { resolvePublishingOrg } = await import("@/lib/portals.functions");
   return resolvePublishingOrg(context as never, organizationId);
@@ -176,17 +182,18 @@ export async function startStoriaPromotionCore(context: PromotionContext, input:
   if (loaded.stale) throw new Error(STORIA_PROMO_TYPES_UNAVAILABLE);
   const choice = checkStoriaPromotionChoice(loaded.types, input.code, input.durationDays);
   if (!choice.ok) throw new Error(choice.message);
-  const { data, error } = await db.rpc("storia_promo_start", {
+  const { data, error } = await (await spaced(db.rpc("storia_promo_start", {
     _actor: context.userId, _organization_id: actor.organizationId, _code: choice.type.code, _duration: choice.durationDays as number,
     _unit_ids: input.unitIds, _key: input.key, _label: choice.type.label,
-  });
+  }), actor.superadmin));
   if (error) throw new Error(error.message);
   return startResult.parse(data);
 }
 
 export async function stopStoriaPromotionCore(context: PromotionContext, input: { requestId: string }) {
   const db = await adminDb();
-  const { data, error } = await db.rpc("storia_promo_stop", { _actor: context.userId, _request: input.requestId });
+  const { data: platform } = await (context as unknown as { supabase: { rpc(name: "is_superadmin"): PromiseLike<{ data: unknown }> } }).supabase.rpc("is_superadmin");
+  const { data, error } = await (await spaced(db.rpc("storia_promo_stop", { _actor: context.userId, _request: input.requestId }), platform === true));
   if (error) throw new Error(error.message);
   return z.object({ requestId: z.string().uuid(), status: z.string(), cancelled: z.number().int().nonnegative() }).parse(data);
 }
@@ -362,7 +369,7 @@ export async function resetStoriaPromotionUsageCore(context: PromotionContext, i
   const actor = await actorOrg(context, input.organizationId);
   if (actor.agentOnly) throw new Error("Numai administratorul agenției poate reseta consumul.");
   const db = await adminDb();
-  const { error } = await db.rpc("storia_promo_reset_usage", { _actor: context.userId, _organization_id: actor.organizationId, _user_id: input.userId, ...(input.code ? { _code: input.code } : {}) });
+  const { error } = await (await spaced(db.rpc("storia_promo_reset_usage", { _actor: context.userId, _organization_id: actor.organizationId, _user_id: input.userId, ...(input.code ? { _code: input.code } : {}) }), actor.superadmin));
   if (error) throw new Error(error.message);
   return { ok: true as const };
 }
@@ -443,7 +450,7 @@ export async function previewStoriaPromotionCore(context: PromotionContext, inpu
       if (choice.ok) { label = choice.type.label; durationDays = choice.durationDays; } else blocked = choice.message;
     }
   }
-  const { data, error } = await db.rpc("storia_promo_preview", { _actor: context.userId, _organization_id: actor.organizationId, _code: input.code, _unit_ids: input.unitIds, _label: label });
+  const { data, error } = await (await spaced(db.rpc("storia_promo_preview", { _actor: context.userId, _organization_id: actor.organizationId, _code: input.code, _unit_ids: input.unitIds, _label: label }), actor.superadmin));
   if (error) throw new Error(error.message);
   const preview = previewResult.parse(data);
   return { code: input.code, label, durationDays, ...preview, blocked: blocked ?? preview.blocked };

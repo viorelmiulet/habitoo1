@@ -22,10 +22,14 @@ export async function assertOrgActive(userId: string): Promise<void> {
   // Superadminii nu aparțin unei agenții — nu pot fi blocați de această regulă.
   if (!profile?.organization_id) return;
 
-  const { data: roles } = await supabaseAdmin
+  const { data: roleRows } = await supabaseAdmin
     .from("user_roles")
     .select("role")
     .eq("user_id", userId);
+  // Contul care are și agenție este oprit ca orice administrator de agenție cât lucrează în spațiul agenției (DU1).
+  const { activeRoles } = await import("@/lib/workspace.server");
+  const kept = new Set(await activeRoles(userId, (roleRows ?? []).map((r) => r.role as string)));
+  const roles = (roleRows ?? []).filter((r) => kept.has(r.role as string));
   if ((roles ?? []).some((r) => r.role === "superadmin")) return;
 
   const { data: org } = await supabaseAdmin
