@@ -20,6 +20,8 @@ describe("V20 — /api/public/version", () => {
     ["2.0+1789278000", "android"],
     ["2.0.0", "android"],
     ["2.0", "ios"],
+    // GP3: versiunea trimisă în Google Play.
+    ["2.0.3+1789278004", "android"],
   ])("aplicația %s (%s) e primită, fără actualizare cerută", async (version, platform) => {
     expect(await check(version, platform)).toEqual({ status: 200, body: { allowed: true, updateAvailable: false } });
   });
@@ -52,7 +54,7 @@ describe("V20 — /api/public/version", () => {
 
   it("versiunea din aplicația de telefon are forma pe care serverul o înțelege", () => {
     const config = JSON.parse(readFileSync(resolve(process.cwd(), "expo/app.json"), "utf8")) as { expo: { version: string } };
-    expect(config.expo.version).toBe("2.0.2");
+    expect(config.expo.version).toBe("2.0.3");
     expect(config.expo.version).toMatch(/^\d+(\.\d+){0,2}$/);
   });
 });

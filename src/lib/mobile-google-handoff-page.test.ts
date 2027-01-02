@@ -392,7 +392,7 @@ describe("GL4: aplicația 2.0 primește numai codul scris", () => {
   it("numai versiunea 2.0 este trimisă pe drumul cu cod; 2.0.1 și restul păstrează linkul", async () => {
     const { handoffNeedsTypedCode, handoffPagePathFor } = await import("./mobile-google-handoff");
     for (const version of ["2.0", "2.0+1789278001", "2.0.0", "2.0.0+7"]) expect(handoffNeedsTypedCode(version)).toBe(true);
-    for (const version of ["2.0.1", "2.0.1+1789278002", "2.1", "1.0.0", "3.0", "", null, undefined, "abc", "2.0.x"]) expect(handoffNeedsTypedCode(version)).toBe(false);
+    for (const version of ["2.0.1", "2.0.1+1789278002", "2.0.3", "2.0.3+1789278004", "2.1", "1.0.0", "3.0", "", null, undefined, "abc", "2.0.x"]) expect(handoffNeedsTypedCode(version)).toBe(false);
     expect(handoffPagePathFor("2.0+1789278001")).toBe("/intrare-aplicatie?t=1");
     expect(handoffPagePathFor("2.0.1+1789278002")).toBe("/intrare-aplicatie");
     expect(handoffPagePathFor(null)).toBe("/intrare-aplicatie");

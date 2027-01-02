@@ -14,11 +14,14 @@ test("Android build updates the existing Google Play app", () => {
   expect(config.android.versionCode).toBeLessThanOrEqual(2100000000);
   // GL4: versiunea 2.0.1, peste codul versiunii 2.0 din Google Play (1789278001).
   expect(config.android.versionCode).toBeGreaterThan(1789278001);
+  // GP3: versiunea 2.0.3 pleacă în Google Play cu codul 1789278004, peste 1789278003 (2.0.2).
+  expect(config.android.versionCode).toBe(1789278004);
 });
 
 // IP2: 2.0.2 is the first version that asks for the agreement for AI; the CRM tells it apart from 2.0.1 by this number.
-test("the app version is 2.0.2 and the sign-in screen keeps the 2.0 tag", () => {
-  expect(config.version).toBe("2.0.2");
+// GP3: 2.0.3 is the version sent to Google Play after it.
+test("the app version is 2.0.3 and the sign-in screen keeps the 2.0 tag", () => {
+  expect(config.version).toBe("2.0.3");
   // One to three whole numbers: what the server's version check and both stores read.
   expect(config.version).toMatch(/^\d+(\.\d+){0,2}$/);
   expect(APP_VERSION_LABEL).toBe(config.version.split(".").slice(0, 2).join("."));
@@ -60,4 +63,17 @@ test("camera and photos say what they are for, and nothing else is asked for", (
   expect(picker.microphonePermission).toBe(false);
   const asked = Object.keys(config.ios.infoPlist).filter((key) => key.endsWith("UsageDescription"));
   expect(asked).toEqual([]);
+});
+
+// GP3: textul „Noutăți” pentru Google Play — cel mult 500 de caractere, fără prețuri, cifre sau nume de portaluri.
+test("the release notes for 2.0.3 fit Google Play and name no price, figure or portal", () => {
+  const file = readFileSync(join(import.meta.dir, "..", "..", "docs", "google-play-noutati-2.0.3.md"), "utf8");
+  const notes = /```text\n([\s\S]*?)\n```/.exec(file)?.[1] ?? "";
+  expect(notes.length).toBeGreaterThan(100);
+  expect([...notes].length).toBeLessThan(500);
+  expect(notes).not.toMatch(/\d/);
+  expect(notes).not.toMatch(/€|\blei\b|\bEUR\b|gratuit|reducere/i);
+  expect(notes).not.toMatch(/storia|olx|imobiliare\.ro|publi24|romimo|homezz|imoradar|dealalert|housera|zonata|imox/i);
+  expect(file).toContain("`2.0.3`");
+  expect(file).toContain("`1789278004`");
 });

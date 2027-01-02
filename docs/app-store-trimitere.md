@@ -1,5 +1,7 @@
 # Trimiterea aplicației Habitoo în App Store (IP1, IP2, IP3, IP4, IP5)
 
+Notă (GP3, 2 ianuarie 2027): `expo/app.json` are acum versiunea **2.0.3**, pregătită pentru Google Play. Numărul este același pentru iPhone, deci unde textul de mai jos spune 2.0.2, următoarea urcare pleacă cu 2.0.3. Restul documentului este neschimbat.
+
 Stare la 31 decembrie 2026 (IP3): aplicația **există** în App Store Connect cu identificatorul `ro.habitoo.crm`, iar prima versiune este în TestFlight; acești pași i-a făcut proprietarul din Lovable. Versiunea aceea a fost urcată cu numărul 1.0, pus de editor la încărcare; în proiect, `expo/app.json` are din nou **2.0.2**, la fel ca aplicația din Google Play, deci următoarea urcare pleacă cu 2.0.2. Din proiect nu s-a construit și nu s-a urcat nimic. Documentul spune ce se completează la fiecare pas. Din IP2 (31 decembrie 2026) aplicația cere acordul înainte de a trimite date la un AI extern și șterge contul din aplicație, fără tichet; versiunea din `expo/app.json` este 2.0.2. Locurile marcate `[DE COMPLETAT]` se completează de proprietar; aici nu se scriu parole.
 
 ## 1. „New App” în App Store Connect (făcut)
