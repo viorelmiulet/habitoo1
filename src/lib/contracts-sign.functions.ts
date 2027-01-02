@@ -12,6 +12,7 @@ import { contractPartyRoleLabel } from "@/lib/contracts/reservation";
 import { contractKindLabels } from "@/lib/contracts/templates";
 import { SIGN_REFUSALS, finalizationDue, signDocumentVersion } from "@/lib/contracts/sign-document";
 import { finalEmailAddress } from "@/lib/contracts/final-email";
+import { decideSignConfirmation, signConfirmationFor, signConfirmationLog, type SignConfirmation } from "@/lib/contracts/sign-confirmation";
 import { realSignDocumentDeps, resolveSignLink, signDocumentUrl } from "@/lib/contracts/sign-document.server";
 
 const tokenSchema = z.string().trim().min(20).max(200);
@@ -43,6 +44,8 @@ export type SignatureRequestView =
       /** Partea are adresă de email, deci primește documentul final și pe email. */
       finalByEmail: boolean;
       signedAt: string | null;
+      /** CT1: confirmarea pe care o bifează acest semnatar; `null` la cel care semnează pentru agenție. */
+      confirmation: SignConfirmation | null;
     };
 
 export const getSignatureRequest = createServerFn({ method: "POST" })
@@ -75,6 +78,7 @@ export const getSignatureRequest = createServerFn({ method: "POST" })
       pendingSignatures: version.pending > 0,
       finalByEmail: finalEmailAddress(party) !== null,
       signedAt: party.signed_at,
+      confirmation: access.canSign ? signConfirmationFor({ role: party.role, body: contract.body }) : null,
     };
   });
 
@@ -109,7 +113,9 @@ export const submitSignature = createServerFn({ method: "POST" })
       .object({
         token: tokenSchema,
         signaturePngBase64: z.string().min(500).max(4_000_000),
-        agreed: z.literal(true),
+        // CT1: bifa este cerută după rolul salvat al semnatarului, în handler; pagina de dinainte o trimite mereu.
+        agreed: z.boolean().optional(),
+        confirmationVersion: z.string().max(40).optional(),
       })
       .parse(data),
   )
@@ -122,6 +128,8 @@ export const submitSignature = createServerFn({ method: "POST" })
     }
     const row = link.token;
     const contract = link.contract;
+    const confirmation = decideSignConfirmation({ role: link.party?.role, agreed: data.agreed, version: data.confirmationVersion });
+    if (!confirmation.ok) throw new Error(confirmation.message);
 
     const base64 = data.signaturePngBase64.replace(/^data:image\/png;base64,/, "");
     const bytes = Buffer.from(base64, "base64");
@@ -187,7 +195,7 @@ export const submitSignature = createServerFn({ method: "POST" })
       action: "contract.signed_by_party",
       entity: "contracts",
       entity_id: contract.id,
-      new_values: { party_id: row.party_id, all_signed: allSigned } as never,
+      new_values: { party_id: row.party_id, all_signed: allSigned, confirmation: signConfirmationLog(confirmation.confirmed, now) } as never,
     } as never));
 
     // „Semnat de toate părțile” îl anunță finalizarea, o singură dată.

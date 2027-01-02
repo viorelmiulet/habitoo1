@@ -7,13 +7,14 @@ import { toast } from "sonner";
 import { toastError } from "@/lib/errors";
 import { SuccessCheck } from "@/components/motion";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import sidebarLightLogo from "@/assets/habitoo-sidebar-light.png.asset.json";
 import { SignaturePad } from "@/components/app/contracts/SignaturePad";
+import { SignConfirmation } from "@/components/app/contracts/SignConfirmation";
 import { publicHead } from "@/components/marketing/public-head";
 import { getSignatureDocumentUrl, getSignatureRequest, submitSignature } from "@/lib/contracts-sign.functions";
 import { FINAL_EMAIL_PROMISE } from "@/lib/contracts/final-email";
+import { SIGN_EVIDENCE_NOTE, canSubmitSignature } from "@/lib/contracts/sign-confirmation";
 
 export const Route = createFileRoute("/semnare")({
   head: () =>
@@ -68,9 +69,14 @@ function SignPage() {
   });
 
   const submit = useMutation({
-    mutationFn: () =>
+    // CT1: bifa pleacă numai de la semnatarul care o vede, cu versiunea textului arătat.
+    mutationFn: (confirmation: { version: string } | null) =>
       runSubmit({
-        data: { token: t!, signaturePngBase64: signature!, agreed: true as const },
+        data: {
+          token: t!,
+          signaturePngBase64: signature!,
+          ...(confirmation ? { agreed: true, confirmationVersion: confirmation.version } : {}),
+        },
       }),
     onSuccess: () => {
       setDone(true);
@@ -149,23 +155,18 @@ function SignPage() {
               <SignaturePad onChange={setSignature} />
             </div>
 
-            <label className="flex min-h-[44px] items-start gap-3 text-[15px] leading-[1.5] sm:text-sm">
-              <Checkbox
-                checked={agreed}
-                onCheckedChange={(checked) => setAgreed(checked === true)}
-                className="mt-0.5 size-5 shrink-0 sm:size-4"
-              />
-              <span className="text-foreground sm:text-muted-foreground">
-                Am citit documentul, sunt de acord cu conținutul lui și accept semnarea
-                electronică. Data, ora și adresa IP vor fi înregistrate ca dovadă a semnării.
-              </span>
-            </label>
+            <div className="space-y-2">
+              {view.confirmation ? (
+                <SignConfirmation text={view.confirmation.text} checked={agreed} onChange={setAgreed} />
+              ) : null}
+              <p className="text-[13px] leading-[1.5] text-muted-foreground sm:text-xs">{SIGN_EVIDENCE_NOTE}</p>
+            </div>
 
             <Button
               className="min-h-[52px] w-full text-base sm:min-h-0 sm:text-sm"
               size="lg"
-              disabled={!signature || !agreed || submit.isPending}
-              onClick={() => submit.mutate()}
+              disabled={!canSubmitSignature({ hasSignature: Boolean(signature), confirmation: view.confirmation, agreed }) || submit.isPending}
+              onClick={() => submit.mutate(view.confirmation ?? null)}
             >
               {submit.isPending ? <Loader2 className="size-4 animate-spin" /> : null} Semnează
               documentul

@@ -8,6 +8,7 @@ export default defineConfig({
     include: [
       "src/lib/contracts/co-parties.test.ts",
       "src/lib/contracts/co-parties.server.test.ts",
+      "src/lib/contracts/sign-confirmation.server.test.ts",
       "src/components/app/contracts/NewContractDialog.second-person.test.tsx",
     ],
     testTimeout: 15000,
