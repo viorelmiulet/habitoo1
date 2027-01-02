@@ -9,8 +9,10 @@ import { STATIC_PORTALS, PROMOTION_CATALOGS, type PortalDefinition } from "./por
  */
 export function publicPortalDefinition(row: DynamicFeedPortal): PortalDefinition {
   const { activation_mode, activation_config, ...publicRow } = row;
-  const definition = dynamicPortalDefinition(publicRow);
-  if (activation_mode !== "portal_confirmation") return definition;
+  const direct = dynamicPortalDefinition(publicRow);
+  if (activation_mode !== "portal_confirmation") return direct;
+  // AP1: un portal cu confirmare nu apare public ca „îl activezi singur”.
+  const definition: PortalDefinition = { ...direct, activation: "approval" };
   const { steps, notes } = confirmationConfig(activation_config);
   if (!steps.length && !notes.length) return definition;
   return { ...definition, confirmation: { accountUrl: null, rules: [], listingLimit: null, sectorRequired: false, steps, notes, panelStep: null } };

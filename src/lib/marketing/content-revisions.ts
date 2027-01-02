@@ -3,6 +3,8 @@ export const TX1_REVISION = "2026-12-29";
 export const TX3_REVISION = "2026-12-30";
 /** Sumele planurilor scrise ca la Abonament (TX4): prima pagină, Prețuri, întrebările frecvente și calculatorul de cost. */
 export const TX4_REVISION = "2026-12-30";
+/** Activarea fără aprobare (AP1): paginile portalurilor fixe trecute pe activare directă. */
+export const AP1_REVISION = "2027-01-02";
 
 /** Editorial dates: change only when the corresponding page content changes. */
 export const CONTENT_MODIFIED: Record<string, string> = {
@@ -28,6 +30,7 @@ export const SLUG_PAGE_MODIFIED: Record<string, string> = {
   ...Object.fromEntries(TX1_FEATURE_SLUGS.map((slug) => [`/functionalitati/${slug}`, TX1_REVISION])),
   ...Object.fromEntries(TX1_INTEGRATION_SLUGS.map((slug) => [`/integrari/${slug}`, TX1_REVISION])),
   "/integrari/imobiliare-ro": TX3_REVISION,
+  "/integrari/vumsi": AP1_REVISION, "/integrari/homedirect": AP1_REVISION,
 };
 
 // These pages all receive new editorial summaries and related links in SEO1.

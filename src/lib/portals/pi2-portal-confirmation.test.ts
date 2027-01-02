@@ -81,15 +81,15 @@ describe("PI2 — setările portalului", () => {
     expect(dynamicPortalDefinition(IMOX).activation).toBe("portal_confirmation");
     expect(dynamicPortalDefinition(IMOX).confirmation?.sectorRequired).toBe(true);
   });
-  it("celelalte portaluri rămân cu aprobarea Habitoo, fără setări noi", () => {
+  it("celelalte portaluri rămân fără setări noi: direct de agenție (AP1), iar PropertyBook cu cererea lui", () => {
     for (const row of [DEAL, BOOK]) {
       const definition = dynamicPortalDefinition(row);
-      expect(definition.activation).toBe("approval");
+      expect(definition.activation).toBe(row === BOOK ? "approval" : "self_service");
       expect(definition).not.toHaveProperty("confirmation");
     }
     expect(dynamicPortalDefinition(BOOK)).toEqual(dynamicPortalDefinition({ ...base, slug: BOOK.slug, display_name: BOOK.display_name, website: BOOK.website, show_public: true, integration_mode: "both" }));
     inAgency([DEAL, BOOK, IMOX_VISIBLE], () => {
-      expect(portalActivationMode("dealalert")).toBe("approval");
+      expect(portalActivationMode("dealalert")).toBe("self_service");
       expect(portalActivationMode("propertybook-ro")).toBe("approval");
       expect(portalActivationMode("storia")).toBe("oauth");
       expect(portalActivationMode("imox")).toBe("portal_confirmation");
@@ -308,7 +308,7 @@ const session = (admin: boolean) => ({
 });
 
 describe("PI2 — cine poate cere și activa", () => {
-  beforeEach(() => applyActivation.mockClear());
+  beforeEach(() => { applyActivation.mockClear(); ROWS.list = [DEAL, IMOX_VISIBLE]; });
   it("agentul este refuzat la cerere", async () => {
     const { requestPortalActivationForSession } = await import("@/lib/portal-activation.functions");
     await inAgency([IMOX_VISIBLE], () => expect(requestPortalActivationForSession(session(false) as never, { portalId: "imox", consent: true })).rejects.toThrow(/doar administratorul agenției/));
@@ -317,7 +317,7 @@ describe("PI2 — cine poate cere și activa", () => {
     const { requestPortalActivationForSession } = await import("@/lib/portal-activation.functions");
     await inAgency([DEAL, IMOX], () => expect(requestPortalActivationForSession(session(true) as never, { portalId: "imox", consent: true })).rejects.toThrow("Portal necunoscut."));
   });
-  it("activarea directă de către agenție este refuzată; la celelalte portaluri rămâne cum era", async () => {
+  it("activarea directă de către agenție este refuzată; dezactivarea rămâne a agenției", async () => {
     const { setAgencyPortalActivation, AgencyPortalAccessError } = await import("@/lib/agency-portal-setup.functions");
     const { selfActivatePortalForSession } = await import("@/lib/portal-activation.functions");
     await inAgency([DEAL, IMOX_VISIBLE], async () => {
@@ -327,11 +327,10 @@ describe("PI2 — cine poate cere și activa", () => {
       await expect(selfActivatePortalForSession(session(true) as never, { portalId: "imox" })).rejects.toThrow(/doar cu aprobarea echipei Habitoo/);
       await expect(setAgencyPortalActivation(session(false) as never, { portalId: "imox", activated: true })).rejects.toThrow(/doar administratorul agenției/);
       expect(applyActivation).not.toHaveBeenCalled();
-      // Dezactivarea rămâne a agenției, iar un portal cu aprobarea Habitoo se activează ca înainte.
+      // Dezactivarea rămâne a agenției.
       await setAgencyPortalActivation(session(true) as never, { portalId: "imox", activated: false });
       expect(applyActivation).toHaveBeenLastCalledWith({ organizationId: ORG, portalId: "imox", activated: false, actorId: ADMIN, source: "agency" });
-      await setAgencyPortalActivation(session(true) as never, { portalId: "dealalert", activated: true });
-      expect(applyActivation).toHaveBeenLastCalledWith({ organizationId: ORG, portalId: "dealalert", activated: true, actorId: ADMIN, source: "agency" });
+      // Activarea directă a unui portal fără confirmare este verificată în tests/ap1-direct-activation.test.ts.
     });
   });
 });

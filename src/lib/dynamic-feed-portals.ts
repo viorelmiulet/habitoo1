@@ -1,13 +1,17 @@
 import { z } from "zod";
 import type { PortalDefinition } from "./portals/registry";
 import { confirmationConfig } from "./portals/portal-confirmation";
+import { isActivationNoticePortal } from "./portals/activation-notice";
 
 export type DynamicFeedPortal = {
   slug: string; display_name: string; key_prefix: string; website: string;
   logo_path: string | null; xml_enabled: boolean; propertybook_xml_enabled?: boolean; active: boolean; show_public: boolean;
   integration_mode?: "feed" | "api" | "both" | string;
   public_description?: string | null;
-  /** PI2: `portal_confirmation` = cerere cu acord, apoi aprobarea SuperAdmin; lipsă = `approval`. */
+  /**
+   * PI2: `portal_confirmation` = cerere cu acord, apoi aprobarea SuperAdmin. AP1: `approval` (și lipsă) = agenția
+   * activează singură, pe loc; valoarea salvată și-a păstrat numele vechi.
+   */
   activation_mode?: string | null;
   activation_config?: unknown;
   /** PI2: `false` = portal în probe, ascuns agențiilor; lipsă = vizibil. */
@@ -22,11 +26,19 @@ export const dynamicFeedPortalSchema = z.object({
   xml_enabled: z.boolean().default(false), propertybook_xml_enabled: z.boolean().default(false), show_public: z.boolean().default(false),
   logo_path: z.string().regex(/^[a-z][a-z0-9-]{1,39}\/[a-f0-9-]{36}\.(png|jpg|webp|svg)$/).nullable().default(null),
 });
+/**
+ * AP1: cum își activează agenția un portal adăugat din SuperAdmin. Direct, fără aprobare, în afară de portalul cu
+ * confirmare (PI2) și de cel la care cererea pleacă pe e-mail către portal (`ACTIVATION_NOTICE_PORTALS`).
+ */
+export function dynamicActivationMode(row: Pick<DynamicFeedPortal, "slug" | "activation_mode">): "self_service" | "approval" | "portal_confirmation" {
+  if (row.activation_mode === "portal_confirmation") return "portal_confirmation";
+  return isActivationNoticePortal(row.slug) ? "approval" : "self_service";
+}
 export function dynamicPortalDefinition(row: DynamicFeedPortal): PortalDefinition {
   return { id: row.slug, display_name: row.display_name,
-    description: row.integration_mode === "api" ? `${row.display_name} are acces Partner API numai pentru agențiile care aprobă activarea.` : `${row.display_name} preia automat anunțurile selectate, agenții și fotografiile din feedul Habitoo.`,
+    description: row.integration_mode === "api" ? `${row.display_name} primește anunțurile numai de la agențiile care îl activează. Administratorul agenției îl activează singur, pe loc.` : `${row.display_name} preia automat anunțurile selectate, agenții și fotografiile din feedul Habitoo.`,
     logo: row.display_name.slice(0, 2).toUpperCase(), status: row.active ? "available" : "disabled",
-    activation: row.activation_mode === "portal_confirmation" ? "portal_confirmation" : "approval",
+    activation: dynamicActivationMode(row),
     ...(row.activation_mode === "portal_confirmation" ? { confirmation: confirmationConfig(row.activation_config) } : {}),
     directions: ["habitoo_to_portal"], authentication: ["none"],
     capabilities: ["feed_pull", "test_connection", "update_listing", "withdraw_listing", "sync"],

@@ -66,7 +66,8 @@ export type PortalConfigField = {
 };
 
 /**
- * Cum își activează agenția portalul: singură, prin contul ei (OAuth), cu aprobare sau, din PI2, cu confirmarea
+ * Cum își activează agenția portalul: singură (`self_service`, din AP1 și portalurile adăugate din SuperAdmin care nu
+ * cer nimic), prin contul ei (OAuth), cu cerere sau cheie (`approval`) sau, din PI2, cu confirmarea
  * portalului (`portal_confirmation`: cerere cu acord, apoi aprobarea SuperAdmin).
  */
 export type PortalActivationMode = "self_service" | "oauth" | "approval" | "portal_confirmation";
@@ -496,7 +497,8 @@ export const STATIC_PORTALS: PortalDefinition[] = [
       "HomeDirect.ro expune un API CRM: Habitoo se conectează cu o singură cheie CRM păstrată pe server, iar agenția și agentul sunt identificați prin ID-urile Habitoo.",
     logo: "HD",
     status: "available",
-    activation: "approval",
+    // AP1: nimic de introdus pentru agenție (cheia este a Habitoo, pe server): administratorul activează singur.
+    activation: "self_service",
     directions: ["habitoo_to_portal"],
     // Cheia este a FURNIZORULUI CRM (HOMEDIRECT_CRM_API_KEY), în secretele de server.
     authentication: ["portal_api_key"],
@@ -513,7 +515,8 @@ export const STATIC_PORTALS: PortalDefinition[] = [
     description: "Vumsi.com expune API-ul Orion pentru parteneri: Habitoo se conectează cu o singură cheie de partener păstrată pe server.",
     logo: "VU",
     status: "available",
-    activation: "approval",
+    // AP1: nimic de introdus pentru agenție (cheia este a Habitoo, pe server): administratorul activează singur.
+    activation: "self_service",
     directions: ["habitoo_to_portal"],
     // Cheia de partener Habitoo (VUMSI_API_KEY), în secretele de server, header X-Api-Key.
     authentication: ["portal_api_key"],
@@ -522,7 +525,7 @@ export const STATIC_PORTALS: PortalDefinition[] = [
     website: "https://vumsi.com",
     docs: "https://vumsi.com/dezvoltatori/docs/",
     notes:
-      "API Orion pe https://vumsi.com/api/orion, cheie de partener Habitoo (una pentru toate agențiile), activat de SuperAdmin pe agenție. Habitoo rămâne sub 2 cereri/secundă; la 429 o pauză și o singură reîncercare. Fără promovări plătite și fără preluarea mesajelor ca lead-uri. Un anunț per tranzacție (HBT-{id}-V / -I), găsit după external_id (PATCH sau POST, fără dubluri), poze multipart (max. 20), apoi publish. Contul trial trimite anunțurile în moderarea Vumsi. Retragerea = unpublish (reversibil); DELETE doar la ștergerea definitivă. Statusul real se citește cel mult o dată pe minut.",
+      "API Orion pe https://vumsi.com/api/orion, cheie de partener Habitoo (una pentru toate agențiile), activat de administratorul agenției. Habitoo rămâne sub 2 cereri/secundă; la 429 o pauză și o singură reîncercare. Fără promovări plătite și fără preluarea mesajelor ca lead-uri. Un anunț per tranzacție (HBT-{id}-V / -I), găsit după external_id (PATCH sau POST, fără dubluri), poze multipart (max. 20), apoi publish. Contul trial trimite anunțurile în moderarea Vumsi. Retragerea = unpublish (reversibil); DELETE doar la ștergerea definitivă. Statusul real se citește cel mult o dată pe minut.",
   },
   {
     id: "ofera",

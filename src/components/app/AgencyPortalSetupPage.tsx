@@ -174,6 +174,7 @@ function AgencyPortalSetupBody({ portalId, organizationId, embedded, connectionC
   const request = useMutation({
     mutationFn: () => runRequest({ data: { portalId } }),
     onSuccess: (res) => {
+      if ("activated" in res) { toast.success("Portalul a fost activat."); invalidate(); return; }
       const notice = activationNoticeLabel(portalId);
       const outcome = "providerNotify" in res ? res.providerNotify : null;
       if (!notice) toast.success(`Cererea a fost trimisă către ${keyRequestLabel(portalId)}. Vei primi cheia pe email.`);

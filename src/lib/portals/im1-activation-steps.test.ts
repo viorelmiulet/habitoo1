@@ -117,6 +117,7 @@ describe("IM1 — ce ajunge pe site din setările portalului", () => {
     const plain = row({ slug: "alt-portal", display_name: "Alt Portal", website: "https://alt-portal.example", activation_mode: "approval", activation_config: {} });
     const { activation_mode: _mode, activation_config: _config, ...before } = plain;
     expect(publicPortalDefinition(plain)).toEqual(dynamicPortalDefinition(before));
-    expect(publicPortalDefinition(row({ activation_config: BASE_CONFIG }))).toEqual(dynamicPortalDefinition({ ...before, slug: "imox", display_name: "imox.ro", website: "https://imox.ro" }));
+    // AP1: un portal cu confirmare nu apare public ca „îl activezi singur”; restul definiției este cea de până acum.
+    expect(publicPortalDefinition(row({ activation_config: BASE_CONFIG }))).toEqual({ ...dynamicPortalDefinition({ ...before, slug: "imox", display_name: "imox.ro", website: "https://imox.ro" }), activation: "approval" });
   });
 });

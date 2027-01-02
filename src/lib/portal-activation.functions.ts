@@ -238,9 +238,12 @@ export async function requestPortalActivationForSession(
     if (!definition) throw new Error("Portal necunoscut.");
     // Portalurile acoperite de o altă integrare nu se activează separat.
     if (isPortalCovered(data.portalId)) throw new Error("Portal necunoscut.");
-    // Portalurile self-service se activează direct, fără cerere.
+    // AP1: portalurile cu activare directă nu mai au cerere. O pagină sau o aplicație deschisă dinainte, care încă
+    // trimite cererea, primește portalul activat și răspunsul în forma cererii.
     if (portalActivationMode(definition.id) === "self_service") {
-      throw new Error("Acest portal se activează direct, fără cerere.");
+      const result = await selfActivatePortalForSession(context, { portalId: definition.id });
+      if (!result.ok) throw new Error(result.error ?? "Portalul nu a putut fi activat. Încearcă din nou.");
+      return { ok: true as const, alreadyPending: false as const, providerNotify: null, activated: true as const };
     }
     // PI2: cererea cu acord, fără niciun e-mail către portal; aprobarea SuperAdmin activează portalul.
     if (portalActivationMode(definition.id) === "portal_confirmation") {
@@ -448,7 +451,14 @@ export async function selfActivatePortalForSession(
   // IP4: agenția demonstrativă nu activează portaluri.
   await (await import("@/lib/review-demo.server")).assertReviewDemoAllows(organizationId, "activation");
   const definition = getPortalDefinition(input.portalId);
-  if (!definition || isPortalCovered(input.portalId)) throw new Error("Portal necunoscut.");
+  if (!definition || isPortalCovered(input.portalId) || definition.status !== "available") throw new Error("Portal necunoscut.");
+  // AP1: un portal adăugat din SuperAdmin se recitește din bază: ascuns agențiilor sau dezactivat nu se activează,
+  // oricum ar fi ajuns identificatorul lui aici.
+  if (definition.dynamic_feed) {
+    const { loadDynamicFeedPortals } = await import("@/lib/dynamic-feed-portals.server");
+    const row = (await loadDynamicFeedPortals()).find((portal) => portal.slug === definition.id);
+    if (!row || row.active !== true || row.agency_visible === false) throw new Error("Portal necunoscut.");
+  }
   const mode = portalActivationMode(definition.id);
   if (mode !== "self_service" && mode !== "oauth") {
     throw new PortalAccessError("Acest portal se activează doar cu aprobarea echipei Habitoo.");

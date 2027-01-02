@@ -72,20 +72,20 @@ const CONTENT: Record<string, Content> = {
   vumsi: {
     slug: "vumsi",
     name: "Vumsi.com",
-    description: "Publici anunțurile agenției pe Vumsi.com direct din Habitoo CRM: activare aprobată de echipa Habitoo, fără chei, cu poze, actualizări și retragere.",
+    description: "Publici anunțurile agenției pe Vumsi.com direct din Habitoo CRM: activare dintr-un clic, fără aprobare și fără chei, cu poze, actualizări și retragere.",
     intro: [
       "Habitoo trimite anunțurile agenției direct pe Vumsi.com, prin contul de partener Habitoo. Nu ai de creat sau de completat chei ori parole: după activare, publici din fișa proprietății, cu aceleași date pe care le folosești și pentru celelalte portaluri.",
       "O proprietate disponibilă atât pentru vânzare, cât și pentru închiriere devine două anunțuri separate pe Vumsi.com, unul pentru fiecare tranzacție. Fiecare anunț poate avea până la 20 de poze, în ordinea din Habitoo. Anunțurile conturilor noi trec mai întâi prin verificarea făcută de Vumsi.",
       "Modificările de preț, descriere sau poze se trimit când salvezi și publici din nou. Dacă debifezi Vumsi.com, anunțul se retrage, iar mai târziu îl poți republica. Integrarea nu trimite promovări plătite și nu preia mesajele clienților de pe Vumsi.com.",
     ],
-    activation: "Administratorul agenției cere activarea Vumsi.com din Setări → Portaluri, iar echipa Habitoo o aprobă. Nu completează nicio cheie sau parolă, pentru că Habitoo folosește contul său de partener. După aprobare, agenții bifează Vumsi.com la anunțurile pe care vor să le publice.",
+    activation: "Administratorul agenției activează singur Vumsi.com din Setări → Portaluri, fără aprobarea echipei Habitoo. Nu completează nicio cheie sau parolă, pentru că Habitoo folosește contul său de partener. După activare, agenții bifează Vumsi.com la anunțurile pe care vor să le publice.",
     notes: [
       "Nu ai nevoie de chei sau parole pentru Vumsi.com.",
       "Vânzarea și închirierea devin două anunțuri separate, cu până la 20 de poze fiecare.",
       "Promovările plătite și mesajele clienților nu trec prin această integrare.",
     ],
     faq: [
-      { q: "Cine activează Vumsi.com?", a: "Administratorul agenției cere activarea din Setări → Portaluri, iar echipa Habitoo o aprobă. Nu trebuie să introduci nicio cheie sau parolă. După aprobare, agenții aleg anunțurile prin bifarea Vumsi.com în fila Publicare a proprietății." },
+      { q: "Cine activează Vumsi.com?", a: "Administratorul agenției activează singur portalul din Setări → Portaluri, fără să aștepte aprobare. Nu trebuie să introduci nicio cheie sau parolă. După activare, agenții aleg anunțurile prin bifarea Vumsi.com în fila Publicare a proprietății." },
       { q: "Cum ajung anunțurile pe Vumsi.com?", a: "Bifezi Vumsi.com și apeși Publică, iar Habitoo trimite anunțul direct, cu textul, prețul și pozele din fișa proprietății. Anunțurile conturilor noi pot trece mai întâi prin verificarea Vumsi. Modificările se trimit la următoarea salvare." },
       { q: "Cum retrag un anunț de pe Vumsi.com?", a: "Debifezi Vumsi.com pentru proprietatea respectivă, iar Habitoo retrage anunțul. Proprietatea rămâne în portofoliul agenției, iar anunțul poate fi republicat oricând bifezi din nou portalul și apeși Publică." },
     ],
@@ -252,18 +252,18 @@ const CONTENT: Record<string, Content> = {
     name: "HomeDirect.ro",
     description: "Publici pe HomeDirect.ro din Habitoo CRM fără nicio cheie de introdus; conturile se creează la primul anunț, iar retragerea ofertei rămâne reversibilă.",
     intro: [
-      "HomeDirect.ro se conectează cu Habitoo fără ca agenția să introducă o cheie. Administratorul cere activarea din Setări → Portaluri, iar echipa Habitoo o aprobă, astfel încât agenții să poată folosi integrarea pentru ofertele lor.",
+      "HomeDirect.ro se conectează cu Habitoo fără ca agenția să introducă o cheie. Administratorul agenției activează singur portalul din Setări → Portaluri, fără aprobarea echipei Habitoo, iar agenții pot folosi apoi integrarea pentru ofertele lor.",
       "La primul anunț, HomeDirect creează automat contul agenției și contul agentului și trimite un email de activare. Dacă agenția are deja un cont HomeDirect creat pe același email, legarea acestuia la Habitoo nu se poate face automat.",
       "Retragerea unui anunț este reversibilă. Când proprietatea este marcată Vândut sau Închiriat în Habitoo, anunțul primește marcajul corespunzător pe HomeDirect. Prețurile introduse în lei se trimit în euro, folosind cursul BNR al zilei.",
     ],
-    activation: "Administratorul agenției cere activarea din Setări → Portaluri, iar echipa Habitoo o aprobă. Agenția nu introduce nicio cheie. HomeDirect creează conturile agenției și agentului la primul anunț și trimite emailurile de activare.",
+    activation: "Administratorul agenției activează singur HomeDirect.ro din Setări → Portaluri, fără aprobarea echipei Habitoo. Agenția nu introduce nicio cheie. HomeDirect creează conturile agenției și agentului la primul anunț și trimite emailurile de activare.",
     notes: [
       "Contul agenției și cel al agentului se creează la primul anunț, cu email de activare trimis de HomeDirect.",
       "Un cont HomeDirect existent pe același email al agenției nu se poate lega automat la Habitoo.",
       "Retragerea este reversibilă; prețurile în lei sunt trimise în euro la cursul BNR al zilei.",
     ],
     faq: [
-      { q: "Trebuie să introduc o cheie HomeDirect?", a: "Nu. Agenția nu introduce nicio cheie. Administratorul solicită activarea din Setări → Portaluri, echipa Habitoo aprobă, iar HomeDirect creează conturile agenției și agentului la primul anunț." },
+      { q: "Trebuie să introduc o cheie HomeDirect?", a: "Nu. Agenția nu introduce nicio cheie. Administratorul activează singur portalul din Setări → Portaluri, iar HomeDirect creează conturile agenției și agentului la primul anunț." },
       { q: "Ce se întâmplă dacă agenția are deja cont HomeDirect?", a: "Dacă acel cont folosește același email al agenției, legarea lui la Habitoo nu se poate face automat. Crearea automată a contului la primul anunț nu înlocuiește această legare." },
       { q: "Cum sunt trimise prețurile în lei?", a: "Prețul în lei este convertit și trimis în euro, la cursul BNR al zilei. Când marchezi proprietatea Vândut sau Închiriat, anunțul HomeDirect este marcat corespunzător; retragerea obișnuită rămâne reversibilă." },
     ],

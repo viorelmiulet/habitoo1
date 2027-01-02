@@ -122,7 +122,7 @@ describe("K2 dynamic feed portals", () => {
     await create(); const defs = (await loadDynamicFeedPortals()).map(dynamicPortalDefinition);
     await withFeedDefinitions([...defs, { ...defs[0], id: "clickimob", display_name: "Conflict" }], async () => {
       expect(getPortalDefinition("clickimob")?.display_name).toBe("ClickImob");
-      expect(getPortalDefinition("exempluimob")?.activation).toBe("approval");
+      expect(getPortalDefinition("exempluimob")?.activation).toBe("self_service"); // AP1: direct de agenție
       const selected = selectRepublishPairs({ scope: "all", userId: agent, portalFilter: null, activePortals: new Set(["exempluimob"]), properties: [{ id: prop, status: "active", assigned_to: agent, deleted_at: null }], listings: [], publications: [{ property_id: prop, portal_key: "exempluimob", enabled: true }] });
       expect(selected.autoPull).toEqual([{ propertyId: prop, portalId: "exempluimob" }]);
       expect(selected.queued).toEqual([]);

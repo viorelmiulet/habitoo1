@@ -251,6 +251,13 @@ export async function setAgencyPortalActivation(
     const { CONFIRMATION_NEEDS_APPROVAL } = await import("@/lib/portals/portal-confirmation");
     throw new AgencyPortalAccessError(CONFIRMATION_NEEDS_APPROVAL);
   }
+  // AP1: portalurile cu activare directă trec printr-un singur drum, cu același jurnal și același e-mail de înștiințare.
+  if (input.activated && portalActivationMode(definition.id) === "self_service") {
+    const { selfActivatePortalForSession } = await import("@/lib/portal-activation.functions");
+    const result = await selfActivatePortalForSession(context as never, { portalId: definition.id, organizationId });
+    if (!result.ok) throw new Error(result.error ?? "Portalul nu a putut fi activat. Încearcă din nou.");
+    return { ok: true as const, activated: true };
+  }
   const { applyPortalActivationForOrg } = await import("@/lib/portals.functions");
   return applyPortalActivationForOrg({
     organizationId,
