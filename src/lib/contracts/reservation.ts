@@ -40,7 +40,7 @@ export const contractPartyRoleLabel = (kind: string, role: string) => reservatio
 
 /**
  * RZ7: la plata prin transfer, contul bancar este opțional. Fără IBAN (sau cu bifa „Nu trece contul bancar în
- * contract”) art. 5 spune numai „prin transfer bancar în contul agenției”; nimic nu mai este oprit.
+ * contract”) art. 5 spune numai „prin transfer bancar” (RZ8); nimic nu mai este oprit.
  * Atenționarea, aceeași în formular și pe fișa unei ciorne, apare cât IBAN-ul lipsește și bifa nu este pusă.
  */
 export const RESERVATION_IBAN_NOTICE = "IBAN-ul agenției nu este setat, deci nu apare în contract. Îl poți completa în Setări → Agenție sau poți continua fără el.";
@@ -182,9 +182,11 @@ export type ReservationBank = { iban: string | null; bankName: string | null };
 
 const RATE_FRAGMENT = "echivalentul a {{rezervare.lei}} lei la cursul BNR de {{rezervare.curs}} lei/EUR din {{rezervare.data_curs}}";
 const CASH_FRAGMENT = "în numerar, în limita plafonului legal";
-/** RZ7: textul fără cont, exact. */
-export const TRANSFER_PLAIN = "prin transfer bancar în contul agenției";
-const TRANSFER_FRAGMENT = `${TRANSFER_PLAIN}, IBAN {{rezervare.iban}}`;
+/** RZ8: textul fără cont, exact. */
+export const TRANSFER_PLAIN = "prin transfer bancar";
+/** Începutul textului cu cont. Singur, fără IBAN după el, este textul fără cont al ciornelor create cu RZ7. */
+export const TRANSFER_ACCOUNT_LEAD = `${TRANSFER_PLAIN} în contul agenției`;
+const TRANSFER_FRAGMENT = `${TRANSFER_ACCOUNT_LEAD}, IBAN {{rezervare.iban}}`;
 const BANK_FRAGMENT = ", deschis la {{rezervare.banca}}";
 /** Ce intră în text din contul bancar: IBAN-ul și, numai împreună cu el, banca. */
 export type ReservationAccount = { iban: boolean; bank: boolean };
@@ -211,7 +213,7 @@ const paymentTemplate = (method: ReservationInput["reservationMethod"], account:
 
 /** „echivalentul a 8.024,10 lei la cursul BNR de 5,3494 lei/EUR din 01.01.2027” */
 export const rateFragment = (printed: ReservationPrinted) => renderTemplate(RATE_FRAGMENT, printedVars(printed));
-/** „în numerar, în limita plafonului legal”, „prin transfer bancar în contul agenției” sau, cu IBAN, „…, IBAN …, deschis la …”. */
+/** „în numerar, în limita plafonului legal”, „prin transfer bancar” sau, cu IBAN, „prin transfer bancar în contul agenției, IBAN …, deschis la …”. */
 export const paymentFragment = (method: ReservationInput["reservationMethod"], printed: ReservationPrinted) =>
   renderTemplate(paymentTemplate(method, accountOf(printed)), printedVars(printed));
 /** Fragmentul cu cont, și când IBAN-ul lipsește (linie): așa arătau ciornele dinainte de RZ7 și varianta de rezervă a traducerii. */
@@ -522,8 +524,6 @@ export type ReservationRefresh = { body: string; data: Record<string, unknown>; 
 
 /** Un cont scris de mână pe restul rândului: fragmentul fără cont nu se mai completează singur. */
 const HAND_ACCOUNT = /IBAN|\bRO\d{2}/i;
-/** Linia de completat din traducerea unei ciorne dinainte de RZ7, cu „IBAN” în fața ei. */
-const BLANK_IN_TRANSLATION = new RegExp(`[,，、،]?\\s*IBAN[:：]?\\s*${IBAN_BLANK}`);
 
 /**
  * Reîmprospătează fragmentele scrise de aplicație (leii, cursul și data lui; contul bancar) într-o ciornă.
@@ -532,6 +532,7 @@ const BLANK_IN_TRANSLATION = new RegExp(`[,，、،]?\\s*IBAN[:：]?\\s*${IBAN_B
  * `rate`/`bank` `undefined` = nu s-au putut citi acum; partea lor rămâne cum este.
  * RZ7: fără IBAN sau cu bifa „Nu trece contul bancar în contract”, fragmentul este cel fără cont; linia de completat
  * dintr-o ciornă veche dispare, iar IBAN-ul completat mai târziu intră singur.
+ * RZ8: textul fără cont este „prin transfer bancar”; ciornele create cu textul RZ7 trec la el.
  */
 export function refreshReservation(
   contract: { body: string; data: unknown },
@@ -611,7 +612,10 @@ export function refreshReservation(
     };
     // Ciornele dinainte de RZ7 fără IBAN au linia de completat în text.
     const wasAccount = filled(printed.iban) || body.includes(accountFragment(printed));
-    const from = wasAccount ? accountFragment(printed) : TRANSFER_PLAIN;
+    // RZ8: textul fără cont este acum începutul celui cu cont. O ciornă creată cu RZ7 are încă „… în contul agenției”
+    // fără IBAN: atunci se înlocuiește tot fragmentul ei, ca nimic să nu rămână dublat.
+    const wasLead = !wasAccount && body.includes(TRANSFER_ACCOUNT_LEAD);
+    const from = wasAccount ? accountFragment(printed) : wasLead ? TRANSFER_ACCOUNT_LEAD : TRANSFER_PLAIN;
     const to = paymentFragment("transfer", next);
     const isAccount = filled(next.iban);
     /** Trecerea între „cu cont” și „fără cont” într-un rând tradus: varianta de rezervă, tradusă la creare. */
@@ -630,18 +634,12 @@ export function refreshReservation(
       alt = { ro: row.ro, translated: row.translated, ...(row.values ? { values: row.values } : {}), base: text.translated, printed: { iban: printed.iban, bankName: printed.bankName } };
       return { ro, translated: text.translated, ...(text.values ? { values: text.values } : {}) };
     };
-    /** Ciornă bilingvă dinainte de RZ7: linia de completat se scoate și din rândul tradus, dacă este acolo cum a scris-o aplicația. */
-    const byBlank: Rewrite = (row, ro) => {
-      if (alt || filled(printed.iban) || filled(printed.bankName) || !BLANK_IN_TRANSLATION.test(row.translated)) return null;
-      const values = row.values?.filter((value) => value !== IBAN_BLANK);
-      return { ro, translated: row.translated.replace(BLANK_IN_TRANSLATION, ""), ...(values ? { values } : {}) };
-    };
     if (wasAccount && isAccount) {
       const swap = accountSwap(printed);
       if (rows && !swap && from !== to) warnings.push(RESERVATION_PAYMENT_EDITED);
       else apply(from, to, next, byValues(swap?.pairs ?? [], swap?.insert ?? null), RESERVATION_PAYMENT_EDITED);
     } else if (wasAccount) {
-      apply(from, to, next, (row, ro) => byAlt(row, ro) ?? byBlank(row, ro), RESERVATION_PAYMENT_EDITED);
+      apply(from, to, next, byAlt, RESERVATION_PAYMENT_EDITED);
     } else {
       apply(from, to, next, byAlt, RESERVATION_PAYMENT_EDITED, (rest) => !HAND_ACCOUNT.test(rest));
     }

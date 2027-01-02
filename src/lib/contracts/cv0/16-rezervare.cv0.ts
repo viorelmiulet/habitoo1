@@ -192,7 +192,7 @@ works(AREA, "Fragmentul editat de mână rămâne textul agentului, cu avertisme
   expect(opened.reservationWarnings).toEqual(["Suma în lei și cursul au fost modificate de mână în text, de aceea nu se mai actualizează automat. Verifică-le înainte de semnare."]);
 });
 
-const PLAIN_ART5 = "la cursul BNR de 5,3494 lei/EUR din 04.01.2027, prin transfer bancar în contul agenției, denumită în continuare „suma de rezervare”.";
+const PLAIN_ART5 = "la cursul BNR de 5,3494 lei/EUR din 04.01.2027, prin transfer bancar, denumită în continuare „suma de rezervare”.";
 const art5 = (body: string) => body.split("\n").find((line) => line.startsWith("Art. 5"))!;
 
 works(AREA, "RZ7: transfer fără IBAN — se creează, se trimite și se semnează; textul este cel fără cont, iar contractul trimis nu se mai schimbă", async () => {
@@ -254,7 +254,7 @@ works(AREA, "RZ7: IBAN-ul completat după creare intră singur în ciornă; cu b
 works(AREA, "RZ7: ciorna veche cu linie de completat — fără IBAN linia dispare la deschidere, cu IBAN contul îi ia locul; textul schimbat de mână rămâne", async () => {
   const old = async () => {
     const id = await create(AGENT_A, await request({ reservationMethod: "transfer" }));
-    await db().pg.exec(`update contracts set body = replace(body, 'în contul agenției, denumită', 'în contul agenției, IBAN ${IBAN_BLANK}, denumită') where id = '${id}'`);
+    await db().pg.exec(`update contracts set body = replace(body, 'prin transfer bancar, denumită', 'prin transfer bancar în contul agenției, IBAN ${IBAN_BLANK}, denumită') where id = '${id}'`);
     expect((await contract(id)).body).toContain(`prin transfer bancar în contul agenției, IBAN ${IBAN_BLANK}, denumită în continuare`);
     return id;
   };
@@ -263,8 +263,20 @@ works(AREA, "RZ7: ciorna veche cu linie de completat — fără IBAN linia dispa
   expect(art5(opened.contract.body).endsWith(PLAIN_ART5)).toBe(true);
   expect(opened.contract.body).not.toContain(IBAN_BLANK);
   expect((await contract(first)).body).toBe(opened.contract.body);
+  // RZ8: ciorna creată cu textul RZ7 („… în contul agenției”, fără IBAN) trece la „prin transfer bancar” la deschidere.
+  const rz7 = await create(AGENT_A, await request({ reservationMethod: "transfer" }));
+  await db().pg.exec(`update contracts set body = replace(body, 'prin transfer bancar, denumită', 'prin transfer bancar în contul agenției, denumită') where id = '${rz7}'`);
+  expect((await contract(rz7)).body).toContain("prin transfer bancar în contul agenției, denumită în continuare");
+  const rz7Opened = await open(rz7);
+  expect(rz7Opened.reservationWarnings).toEqual([]);
+  expect(art5(rz7Opened.contract.body).endsWith(PLAIN_ART5)).toBe(true);
+  expect(rz7Opened.contract.body).not.toContain("în contul agenției");
   const second = await old();
   state.banks.set(ORG_A, { iban: IBAN_A, bankName: null });
+  // IBAN-ul completat după aceea intră o singură dată.
+  const rz7Filled = (await open(rz7)).contract.body;
+  expect(rz7Filled).toContain("prin transfer bancar în contul agenției, IBAN RO49 AAAA 1B31 0075 9384 0000, denumită în continuare");
+  expect(rz7Filled.match(/în contul agenției/g)).toHaveLength(1);
   expect((await open(second)).contract.body).toContain("prin transfer bancar în contul agenției, IBAN RO49 AAAA 1B31 0075 9384 0000, denumită în continuare");
   // Agentul a scris el altceva în locul liniei: textul lui rămâne, cu avertisment.
   state.banks.clear();
@@ -343,14 +355,14 @@ works(AREA, "Bilingv: cursul nou schimbă valorile în ambele coloane fără nic
   // RZ7: contractul a fost creat fără IBAN, deci cu textul fără cont în ambele coloane; varianta „cu cont” a rândului a fost
   // tradusă o dată, la creare, iar IBAN-ul completat mai târziu a intrat fără niciun apel AI.
   const madeRow = (made.data["translation"] as { body: { paragraphs: { ro: string; translated: string }[] } }).body.paragraphs.find((item) => item.ro.startsWith("Art. 5"))!;
-  expect(madeRow.ro).toContain("prin transfer bancar în contul agenției, denumită");
+  expect(madeRow.ro).toContain("prin transfer bancar, denumită");
   expect(madeRow.translated).not.toMatch(/RO49|_{5}/);
   expect((made.data["reservation"] as { paymentAlt?: { ro: string } }).paymentAlt?.ro).toContain(`în contul agenției, IBAN ${IBAN_BLANK}, denumită`);
   // IBAN-ul șters din Setări: rândul revine, în ambele coloane, la textul fără cont, cu sumele de azi.
   state.banks.clear();
   expect((await open(id)).reservationWarnings).toEqual([]);
   const clearedRow = ((await contract(id)).data["translation"] as { body: { paragraphs: { ro: string; translated: string }[] } }).body.paragraphs.find((item) => item.ro.startsWith("Art. 5"))!;
-  expect(clearedRow.ro).toContain("din 05.01.2027, prin transfer bancar în contul agenției, denumită");
+  expect(clearedRow.ro).toContain("din 05.01.2027, prin transfer bancar, denumită");
   for (const value of ["8.100,00", "5,4000", "05.01.2027"]) expect(clearedRow.translated).toContain(value);
   expect(clearedRow.translated).not.toMatch(/RO49|_{5}/);
   state.banks.set(ORG_A, { iban: IBAN_A, bankName: null });
@@ -619,7 +631,7 @@ works(AREA, "RZ3: avertismentele, 60 și 61 de zile și IBAN-ul lipsă vin de pe
     field: "reservationMethod", tone: "warn", title: null, action: null,
     text: "IBAN-ul agenției nu este setat, deci nu apare în contract. Îl poți completa în Setări → Agenție sau poți continua fără el. Cere administratorului să îl completeze.",
   }]);
-  expect(forAgent.text.join("\n")).toContain("prin transfer bancar în contul agenției, denumită în continuare");
+  expect(forAgent.text.join("\n")).toContain("prin transfer bancar, denumită în continuare");
   expect(forAgent.text.join("\n")).not.toMatch(/IBAN/);
   expect(forAgent.canCreate).toBe(true);
   const forAdmin = await (await phoneOps(ADMIN_A)).check(transfer);
@@ -640,7 +652,7 @@ works(AREA, "RZ3: avertismentele, 60 și 61 de zile și IBAN-ul lipsă vin de pe
   const ticked = await phoneDraft({ reservationMethod: "transfer", omitBankAccount: "yes" });
   const tickedSet = await agent.check(ticked);
   expect(tickedSet.notices).toEqual([]);
-  expect(tickedSet.text.join("\n")).toContain("prin transfer bancar în contul agenției, denumită în continuare");
+  expect(tickedSet.text.join("\n")).toContain("prin transfer bancar, denumită în continuare");
   expect(tickedSet.text.join("\n")).not.toMatch(/IBAN|RO49/);
   state.banks.clear();
   expect((await agent.check(ticked)).notices).toEqual([]);

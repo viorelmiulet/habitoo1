@@ -7,7 +7,7 @@ import { renderContractBody } from "./bilingual-create";
 import { newContractKinds } from "./new-contract";
 import { NUMBERED_CONTRACT_KINDS, SERIES_CONTRACT_KINDS, contractNumberVariables, shortContractNumber } from "./numbering";
 import {
-  BNR_RATE_UNAVAILABLE, CASH_LIMIT_RON, IBAN_BLANK, TRANSFER_PLAIN, RESERVATION_OMIT_BANK_LABEL, accountOf, reservationPaymentAltLine, reservationPrintedBank, RESERVATION_PAYMENT_EDITED, RESERVATION_RATE_EDITED, RESERVATION_SIGNATURE_TITLES,
+  BNR_RATE_UNAVAILABLE, CASH_LIMIT_RON, IBAN_BLANK, TRANSFER_PLAIN, TRANSFER_ACCOUNT_LEAD, RESERVATION_OMIT_BANK_LABEL, accountOf, reservationPaymentAltLine, reservationPrintedBank, RESERVATION_PAYMENT_EDITED, RESERVATION_RATE_EDITED, RESERVATION_SIGNATURE_TITLES,
   RESERVATION_TOO_LONG, expandReservationTemplate, paymentFragment, pickBnrRate, printedRon, rateFragment, readReservation, refreshReservation, reservationDateRefusal,
   reservationInput, reservationRoleLabel, contractPartyRoleLabel, reservationIbanMissing, RESERVATION_IBAN_NOTICE, RESERVATION_IBAN_ADMIN_ACTION, RESERVATION_IBAN_AGENT_HINT, reservationSendRefusal, reservationVars, reservationWarnings, ronFor,
   type ReservationInput, type ReservationPeople, type ReservationPrinted,
@@ -102,11 +102,18 @@ describe("RZ2A opțiunile: numai varianta aleasă, cu textul exact", () => {
     const bank = { ...PRINTED, iban: "RO49AAAA1B31007593840000", bankName: "Banca Inventată" };
     expect(text({ reservationMethod: "transfer" }, { printed: bank })).toContain("la cursul BNR de 5,3494 lei/EUR din 01.01.2027, prin transfer bancar în contul agenției, IBAN RO49 AAAA 1B31 0075 9384 0000, deschis la Banca Inventată, denumită în continuare");
     expect(text({ reservationMethod: "transfer" }, { printed: { ...bank, bankName: null } })).toContain("IBAN RO49 AAAA 1B31 0075 9384 0000, denumită în continuare");
-    // RZ7: fără IBAN, textul este exact cel fără cont, fără „IBAN”, fără linie și fără bancă.
+    // RZ8: fără IBAN, textul este exact „prin transfer bancar”, fără „în contul agenției”, fără „IBAN”, fără linie și fără bancă.
+    const PLAIN = "cumpărătorul achită suma de 1.500 EUR, echivalentul a 8.024,10 lei la cursul BNR de 5,3494 lei/EUR din 01.01.2027, prin transfer bancar, denumită în continuare „suma de rezervare”.";
     const plain = text({ reservationMethod: "transfer" });
-    expect(plain).toContain("cumpărătorul achită suma de 1.500 EUR, echivalentul a 8.024,10 lei la cursul BNR de 5,3494 lei/EUR din 01.01.2027, prin transfer bancar în contul agenției, denumită în continuare „suma de rezervare”.");
-    expect(plain).not.toMatch(/IBAN|_{5}|deschis la/);
-    expect(TRANSFER_PLAIN).toBe("prin transfer bancar în contul agenției");
+    expect(plain).toContain(PLAIN);
+    expect(plain).not.toMatch(/în contul agenției|IBAN|_{5}|deschis la/);
+    // Cu bifa pusă, același text, chiar dacă agenția are IBAN.
+    const ticked = { reservationMethod: "transfer", omitBankAccount: true };
+    const tickedText = text(ticked, { printed: { ...PRINTED, ...reservationPrintedBank(choices(ticked), bank) } });
+    expect(tickedText).toContain(PLAIN);
+    expect(tickedText).not.toMatch(/în contul agenției|IBAN|RO49/);
+    expect(TRANSFER_PLAIN).toBe("prin transfer bancar");
+    expect(TRANSFER_ACCOUNT_LEAD).toBe("prin transfer bancar în contul agenției");
   });
 
   it("notariatul și comisionul cumpărătorului, cu valorile implicite", () => {
@@ -274,7 +281,9 @@ describe("RZ2A avertismentele care nu blochează", () => {
 describe("RZ2A ciorna se reîmprospătează, fragmentul schimbat de mână rămâne", () => {
   const draft = (extra: Record<string, unknown> = {}, printed = PRINTED) => ({ body: text(extra, { printed }), data: { signingDate: "01.01.2027", reservation: { input: choices(extra), printed, contractDay: "2027-01-01" } } });
   /** Ciorna dinainte de RZ7: la transfer fără IBAN, textul avea o linie de completat. */
-  const legacy = <T extends { body: string }>(made: T): T => ({ ...made, body: made.body.replace(`${TRANSFER_PLAIN}, denumită`, `${TRANSFER_PLAIN}, IBAN ${IBAN_BLANK}, denumită`) });
+  const legacy = <T extends { body: string }>(made: T): T => ({ ...made, body: made.body.replace(`${TRANSFER_PLAIN}, denumită`, `${TRANSFER_ACCOUNT_LEAD}, IBAN ${IBAN_BLANK}, denumită`) });
+  /** Ciorna creată cu RZ7: fără IBAN, textul era „prin transfer bancar în contul agenției”. */
+  const rz7 = <T extends { body: string }>(made: T): T => ({ ...made, body: made.body.replace(`${TRANSFER_PLAIN}, denumită`, `${TRANSFER_ACCOUNT_LEAD}, denumită`) });
   /** „Traducerea” de probă: fiecare cuvânt scris cu literă mică primește „~”; valorile și „IBAN” rămân cum sunt. */
   const fake = (ro: string) => ro.replace(/(?<![\p{L}\p{N}])\p{Ll}[\p{L}]*/gu, (word) => `${word}~`);
   type Translation = { language: string; promptVersion: number; labels: Record<string, string>; body: { ro: string; translated: string; paragraphs: { ro: string; translated: string; values?: string[] }[] } };
@@ -315,7 +324,7 @@ describe("RZ2A ciorna se reîmprospătează, fragmentul schimbat de mână răm�
   });
   it("IBAN lipsă, apoi setat: ciorna îl primește singură, cu banca; șters, textul revine la cel fără cont", () => {
     const before = draft({ reservationMethod: "transfer" });
-    expect(before.body).toContain("prin transfer bancar în contul agenției, denumită");
+    expect(before.body).toContain("prin transfer bancar, denumită");
     const after = refreshReservation(before, { bank: { iban: "RO49AAAA1B31007593840000", bankName: "Banca Inventată" } });
     expect(after.body).toContain("prin transfer bancar în contul agenției, IBAN RO49 AAAA 1B31 0075 9384 0000, deschis la Banca Inventată, denumită în continuare");
     expect(after.body).not.toContain(IBAN_BLANK);
@@ -325,7 +334,7 @@ describe("RZ2A ciorna se reîmprospătează, fragmentul schimbat de mână răm�
     // Fără IBAN și fără schimbare, nu se scrie nimic și nu apare niciun avertisment.
     expect(refreshReservation(before, { bank: null })).toMatchObject({ changed: false, warnings: [] });
     // Un cont scris de mână după fragment rămâne al agentului.
-    const edited = { ...before, body: before.body.replace("în contul agenției, denumită", "în contul agenției, IBAN comunicat separat, denumită") };
+    const edited = { ...before, body: before.body.replace("prin transfer bancar, denumită", "prin transfer bancar, IBAN comunicat separat, denumită") };
     expect(refreshReservation(edited, { bank: { iban: "RO49AAAA1B31007593840000", bankName: null } })).toMatchObject({ changed: false, body: edited.body, warnings: [RESERVATION_PAYMENT_EDITED] });
     expect(refreshReservation(edited, { bank: null })).toMatchObject({ changed: false, warnings: [] });
     // La numerar, contul bancar nu intră niciodată în text.
@@ -375,6 +384,38 @@ describe("RZ2A ciorna se reîmprospătează, fragmentul schimbat de mână răm�
     expect(reservationSendRefusal({ snapshot, today: "2027-02-11", rate })).toBe(RESERVATION_TOO_LONG);
     expect(reservationSendRefusal({ snapshot: readReservation(draft().data)!, today: "2027-01-04", rate })).toBeNull();
   });
+  it("RZ8: ciorna cu textul RZ7 trece la „prin transfer bancar”; IBAN-ul completat intră o singură dată", () => {
+    const fresh = draft({ reservationMethod: "transfer" });
+    const old = rz7(fresh);
+    expect(old.body).toContain("prin transfer bancar în contul agenției, denumită în continuare");
+    const none = refreshReservation(old, { bank: null });
+    expect(none).toMatchObject({ changed: true, warnings: [] });
+    expect(none.body).toBe(fresh.body);
+    expect(none.body).not.toContain("în contul agenției");
+    const bank = { iban: "RO49AAAA1B31007593840000", bankName: "Banca Inventată" };
+    const ACCOUNT = "prin transfer bancar în contul agenției, IBAN RO49 AAAA 1B31 0075 9384 0000, deschis la Banca Inventată, denumită în continuare „suma de rezervare”.";
+    // IBAN completat: din textul RZ7, din cel nou și din nou după o ștergere, fără „în contul agenției în contul agenției”.
+    for (const start of [old, fresh, none]) {
+      const filled = refreshReservation(start, { bank });
+      expect(filled.warnings).toEqual([]);
+      expect(filled.body).toContain(ACCOUNT);
+      expect(filled.body.match(/în contul agenției/g)).toHaveLength(1);
+      const cleared = refreshReservation({ body: filled.body, data: filled.data }, { bank: null });
+      expect(cleared.body).toBe(fresh.body);
+      expect(refreshReservation({ body: cleared.body, data: cleared.data }, { bank }).body).toBe(filled.body);
+    }
+    // Cu bifa pusă, ciorna RZ7 trece la textul nou și contul nu intră.
+    const ticked = rz7(draft({ reservationMethod: "transfer", omitBankAccount: true }));
+    const kept = refreshReservation(ticked, { bank });
+    expect(kept.body).toBe(draft({ reservationMethod: "transfer", omitBankAccount: true }).body);
+    expect(kept.body).not.toMatch(/în contul agenției|IBAN/);
+    // Textul RZ7 continuat de mână rămâne al agentului.
+    const edited = { ...old, body: old.body.replace("în contul agenției, denumită", "în contul agenției, IBAN comunicat separat, denumită") };
+    expect(refreshReservation(edited, { bank })).toMatchObject({ changed: false, body: edited.body, warnings: [RESERVATION_PAYMENT_EDITED] });
+    // Textul continuat de mână cu „în contul agenției” primește contul o singură dată.
+    const doubled = { ...fresh, body: fresh.body.replace("prin transfer bancar, denumită", "prin transfer bancar în contul agenției deschis la sediu, denumită") };
+    expect(refreshReservation(doubled, { bank }).body.match(/în contul agenției/g)).toHaveLength(1);
+  });
   it("bilingv: valorile se schimbă în ambele coloane, fără traducere nouă (ciornă dinainte de RZ7, cu linie)", () => {
     const before = legacy(draft({ reservationMethod: "transfer" }));
     const rows = before.body.split("\n").map((ro) => ({ ro, translated: ro.replace(/[a-zăâîșț]+/gi, (word) => `${word}~`), ...(ro.includes("8.024,10") ? { values: ["1.500", "8.024,10", "5,3494", "01.01.2027", IBAN_BLANK] } : {}) }));
@@ -410,7 +451,7 @@ describe("RZ2A ciorna se reîmprospătează, fragmentul schimbat de mână răm�
     // IBAN-ul șters din Setări: ambele coloane revin la textul fără cont, cu sumele de azi.
     const cleared = refreshReservation({ body: filled.body, data: filled.data }, { bank: null });
     expect(cleared.warnings).toEqual([]);
-    expect(art5(cleared.data).ro).toContain("din 04.01.2027, prin transfer bancar în contul agenției, denumită");
+    expect(art5(cleared.data).ro).toContain("din 04.01.2027, prin transfer bancar, denumită");
     expect(art5(cleared.data).translated).toBe(fake(art5(cleared.data).ro));
     expect(art5(cleared.data).translated).not.toMatch(/IBAN|RO49|Banca/);
     // Și din nou completat, cu alt cont.
@@ -431,16 +472,27 @@ describe("RZ2A ciorna se reîmprospătează, fragmentul schimbat de mână răm�
     expect(reservationPaymentAltLine(RESERVATION_TEMPLATE_BODY, choices({ reservationMethod: "transfer", omitBankAccount: true }), PEOPLE, PRINTED)).toBeNull();
     expect(reservationPaymentAltLine(RESERVATION_TEMPLATE_BODY, choices(), PEOPLE, PRINTED)).toBeNull();
   });
-  it("RZ7 bilingv: ciorna veche cu linie — fără IBAN, linia dispare din ambele coloane", () => {
-    const before = legacy(draft({ reservationMethod: "transfer" }));
-    const rows = before.body.split("\n").map((ro) => ({ ro, translated: fake(ro), ...(ro.startsWith("Art. 5") ? { values: ["1.500", "8.024,10", "5,3494", "01.01.2027", IBAN_BLANK] } : {}) }));
-    const translation = { language: "en", promptVersion: 1, labels: {}, body: { ro: before.body, translated: rows.map((row) => row.translated).join("\n"), paragraphs: rows } };
-    const after = refreshReservation({ body: before.body, data: { ...before.data, secondLanguage: "en", translation } }, { bank: null });
-    expect(after.warnings).toEqual([]);
-    expect(art5(after.data).ro).toContain("prin transfer bancar în contul agenției, denumită");
-    expect(art5(after.data).translated).toContain("în~ contul~ agenției~, denumită~");
-    expect(art5(after.data).translated).not.toMatch(/IBAN|_{5}/);
-    expect(art5(after.data).values).toEqual(["1.500", "8.024,10", "5,3494", "01.01.2027"]);
+  it("RZ8 bilingv: ciorna veche cu linie sau cu textul RZ7, fără IBAN — traducerea nu se poate scurta sigur, rămâne avertismentul", () => {
+    for (const make of [legacy, rz7]) {
+      const before = make(draft({ reservationMethod: "transfer" }));
+      const rows = before.body.split("\n").map((ro) => ({ ro, translated: fake(ro), ...(ro.startsWith("Art. 5") ? { values: ["1.500", "8.024,10", "5,3494", "01.01.2027"] } : {}) }));
+      const translation = { language: "en", promptVersion: 1, labels: {}, body: { ro: before.body, translated: rows.map((row) => row.translated).join("\n"), paragraphs: rows } };
+      const after = refreshReservation({ body: before.body, data: { ...before.data, secondLanguage: "en", translation } }, { bank: null });
+      expect(after).toMatchObject({ changed: false, body: before.body, warnings: [RESERVATION_PAYMENT_EDITED] });
+    }
+  });
+  it("RZ8 bilingv: ciorna cu textul RZ7 primește IBAN-ul completat în ambele coloane, fără dubluri", () => {
+    const made = bilingual();
+    const swap = (text: string) => text.replace(`${TRANSFER_PLAIN}, denumită`, `${TRANSFER_ACCOUNT_LEAD}, denumită`);
+    const rows = made.data.translation.body.paragraphs.map((row) => ({ ...row, ro: swap(row.ro), translated: fake(swap(row.ro)) }));
+    const body = swap(made.body);
+    const base = rows.find((row) => row.ro.startsWith("Art. 5"))!.translated;
+    const data = { ...made.data, reservation: { ...made.data.reservation, paymentAlt: { ...made.data.reservation.paymentAlt, base } }, translation: { ...made.data.translation, body: { ro: body, translated: rows.map((row) => row.translated).join("\n"), paragraphs: rows } } };
+    const filled = refreshReservation({ body, data }, { bank: { iban: "RO49AAAA1B31007593840000", bankName: "Banca Inventată" } });
+    expect(filled.warnings).toEqual([]);
+    expect(art5(filled.data).ro).toContain("prin transfer bancar în contul agenției, IBAN RO49 AAAA 1B31 0075 9384 0000, deschis la Banca Inventată, denumită");
+    expect(art5(filled.data).ro.match(/în contul agenției/g)).toHaveLength(1);
+    expect(art5(filled.data).translated).toContain("agenției~, IBAN RO49 AAAA 1B31 0075 9384 0000, Banca Inventată, denumită~");
   });
 });
 
