@@ -205,7 +205,7 @@ describe("renunțarea la Mailgun", () => {
   it("cererile către portaluri pleacă numai prin Gmail, iar e-mailurile mutate prin funcția comună", () => {
     const key = readFileSync("src/lib/portals/imospot-key-request.server.ts", "utf8");
     expect(key).toContain("sendWorkspaceGmail"); expect(key).not.toContain("service-email");
-    for (const f of ["src/lib/offer-client.functions.ts", "src/lib/owner-reports/deps.server.ts", "src/lib/portals/storia/messages.server.ts", "src/lib/portals/storia/recovery.server.ts"]) {
+    for (const f of ["src/lib/offer-client.server.ts", "src/lib/owner-reports/deps.server.ts", "src/lib/portals/storia/messages.server.ts", "src/lib/portals/storia/recovery.server.ts"]) {
       expect(readFileSync(f, "utf8"), f).toContain("service-email.server");
     }
     // Housera folosește aceeași notificare ca Storia.

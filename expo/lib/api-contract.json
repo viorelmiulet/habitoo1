@@ -3,6 +3,54 @@
   "unknownEnumValue": "__unknown__",
   "operations": [
     {
+      "name": "actMobileOwnerReport",
+      "method": "POST",
+      "path": "/api/public/mobile/owner-reports/$id",
+      "file": "src/routes/api/public/mobile/owner-reports.$id.ts",
+      "summary": "Trimite raportul pe e-mail, îl marchează trimis pe WhatsApp sau îl omite.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "email",
+              "skip",
+              "whatsapp"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "action"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "done",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "addMobileLeadNote",
       "method": "POST",
       "path": "/api/public/mobile/leads/$id/notes",
@@ -119,6 +167,81 @@
           "agencyName",
           "body",
           "createdAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "addMobilePropertyDocument",
+      "method": "PUT",
+      "path": "/api/public/mobile/properties/$id/documents",
+      "file": "src/routes/api/public/mobile/properties.$id.documents.ts",
+      "summary": "Adaugă în listă documentul deja încărcat.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "name"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "detail"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "emptyTitle": {
+            "type": "string"
+          },
+          "emptyNote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "documents",
+          "emptyTitle",
+          "emptyNote"
         ],
         "additionalProperties": false
       }
@@ -551,6 +674,45 @@
           "insight",
           "hasNote",
           "email"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "archiveMobileProperty",
+      "method": "POST",
+      "path": "/api/public/mobile/properties/$id/archive",
+      "file": "src/routes/api/public/mobile/properties.$id.archive.ts",
+      "summary": "Arhivează proprietatea; retragerile de pe portaluri rulează în fundal.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "message"
         ],
         "additionalProperties": false
       }
@@ -3214,6 +3376,56 @@
       }
     },
     {
+      "name": "cloneMobileProperty",
+      "method": "POST",
+      "path": "/api/public/mobile/properties/$id/clone",
+      "file": "src/routes/api/public/mobile/properties.$id.clone.ts",
+      "summary": "Clonează anunțul, cu pozele, documentele și textele lui; fără publicări pe portaluri.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "confirmMobileCallRequest",
       "method": "POST",
       "path": "/api/public/mobile/call-note/request",
@@ -4018,6 +4230,49 @@
         },
         "required": [
           "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "createMobileCollaboratorLink",
+      "method": "POST",
+      "path": "/api/public/mobile/properties/$id/collaborator-link",
+      "file": "src/routes/api/public/mobile/properties.$id.collaborator-link.ts",
+      "summary": "Generează linkul neutru al ofertei pentru colaboratori.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "link",
+          "message"
         ],
         "additionalProperties": false
       }
@@ -8558,6 +8813,53 @@
       }
     },
     {
+      "name": "deleteMobileProperty",
+      "method": "POST",
+      "path": "/api/public/mobile/properties/$id/delete",
+      "file": "src/routes/api/public/mobile/properties.$id.delete.ts",
+      "summary": "Șterge anunțul după confirmare; retragerile de pe portaluri intră în coadă.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "confirmed"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "withdrawals": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "done",
+          "message",
+          "withdrawals"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "deleteMobileStudioItem",
       "method": "DELETE",
       "path": "/api/public/mobile/studio/$id",
@@ -9070,6 +9372,45 @@
         },
         "required": [
           "ok",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "generateMobileOwnerReport",
+      "method": "POST",
+      "path": "/api/public/mobile/properties/$id/owner-report",
+      "file": "src/routes/api/public/mobile/properties.$id.owner-report.ts",
+      "summary": "Generează raportul lunii încheiate ca ciornă; nu trimite nimic.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "done",
           "message"
         ],
         "additionalProperties": false
@@ -16839,6 +17180,190 @@
       }
     },
     {
+      "name": "getMobileOwnerReportLinks",
+      "method": "GET",
+      "path": "/api/public/mobile/owner-reports/$id",
+      "file": "src/routes/api/public/mobile/owner-reports.$id.ts",
+      "summary": "Adresa PDF-ului unui raport și textul scurt pentru WhatsApp.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "pdfUrl": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "pdfUrl",
+          "text",
+          "phone"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileOwnerReports",
+      "method": "GET",
+      "path": "/api/public/mobile/properties/$id/owner-report",
+      "file": "src/routes/api/public/mobile/properties.$id.owner-report.ts",
+      "summary": "Raportul pentru proprietar: setarea și istoricul.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "allowed": {
+            "type": "boolean"
+          },
+          "hasOwner": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "generate": {
+            "type": "string"
+          },
+          "empty": {
+            "type": "string"
+          },
+          "reports": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "period": {
+                  "type": "string"
+                },
+                "statusLabel": {
+                  "type": "string"
+                },
+                "tone": {
+                  "type": "string",
+                  "enum": [
+                    "info",
+                    "success",
+                    "neutral",
+                    "warning"
+                  ]
+                },
+                "detail": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "problem": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "preview": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "hasPdf": {
+                  "type": "boolean"
+                },
+                "canSend": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "period",
+                "statusLabel",
+                "tone",
+                "detail",
+                "problem",
+                "preview",
+                "hasPdf",
+                "canSend"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "allowed",
+          "hasOwner",
+          "enabled",
+          "title",
+          "note",
+          "generate",
+          "empty",
+          "reports"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobilePlatformAgency",
       "method": "GET",
       "path": "/api/public/mobile/platform/agencies/$id",
@@ -18161,6 +18686,335 @@
       }
     },
     {
+      "name": "getMobilePropertyActions",
+      "method": "GET",
+      "path": "/api/public/mobile/properties/$id/actions",
+      "file": "src/routes/api/public/mobile/properties.$id.actions.ts",
+      "summary": "Ce acțiuni are cel conectat în fișa proprietății, cu regulile site-ului.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "offer": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "reason"
+            ],
+            "additionalProperties": false
+          },
+          "collaborator": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "reason"
+            ],
+            "additionalProperties": false
+          },
+          "clone": {
+            "type": "boolean"
+          },
+          "archive": {
+            "type": "object",
+            "properties": {
+              "can": {
+                "type": "boolean"
+              },
+              "archived": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "can",
+              "archived"
+            ],
+            "additionalProperties": false
+          },
+          "remove": {
+            "type": "object",
+            "properties": {
+              "can": {
+                "type": "boolean"
+              },
+              "question": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "confirm": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "can",
+              "question",
+              "text",
+              "confirm"
+            ],
+            "additionalProperties": false
+          },
+          "agent": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "canChange": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "name",
+              "canChange"
+            ],
+            "additionalProperties": false
+          },
+          "documents": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ownerReport": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "offer",
+          "collaborator",
+          "clone",
+          "archive",
+          "remove",
+          "agent",
+          "documents",
+          "ownerReport"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobilePropertyAgents",
+      "method": "GET",
+      "path": "/api/public/mobile/properties/$id/agent",
+      "file": "src/routes/api/public/mobile/properties.$id.agent.ts",
+      "summary": "Agentul responsabil și colegii activi către care poate fi mutat anunțul; doar pentru administrator.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "label": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "confirm": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "current",
+          "agents",
+          "label",
+          "note",
+          "confirm"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobilePropertyArchive",
+      "method": "GET",
+      "path": "/api/public/mobile/properties/$id/archive",
+      "file": "src/routes/api/public/mobile/properties.$id.archive.ts",
+      "summary": "Dacă proprietatea se poate arhiva și ce o blochează.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "canArchive": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "blocked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "blocks": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "status",
+                "blocks"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "archived",
+          "canArchive",
+          "title",
+          "note",
+          "blocked",
+          "blockers"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobilePropertyForm",
       "method": "GET",
       "path": "/api/public/mobile/properties/$id/form",
@@ -18542,6 +19396,218 @@
       }
     },
     {
+      "name": "getMobilePropertyOffer",
+      "method": "GET",
+      "path": "/api/public/mobile/properties/$id/offer",
+      "file": "src/routes/api/public/mobile/properties.$id.offer.ts",
+      "summary": "Oferta pregătită pentru un client sau pentru un colaborator: motivul pentru care nu se poate trimite, mesajul, linkul și destinatarii găsiți.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "client",
+              "collaborator"
+            ]
+          },
+          "q": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "needsLink": {
+            "type": "boolean"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "handoff": {
+            "type": "string"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "whatsapp",
+                    "email",
+                    "sms",
+                    "copy"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "recipients": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                },
+                "phone": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "email": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "contactId": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "leadId": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "agentId": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "key",
+                "name",
+                "detail",
+                "phone",
+                "email",
+                "contactId",
+                "leadId",
+                "agentId",
+                "message"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "title",
+          "reason",
+          "note",
+          "needsLink",
+          "code",
+          "link",
+          "message",
+          "handoff",
+          "channels",
+          "recipients"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobilePropertyPortals",
       "method": "GET",
       "path": "/api/public/mobile/properties/$id/portals",
@@ -18876,6 +19942,85 @@
           "portals",
           "blocked",
           "missing"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobilePropertyPortalStats",
+      "method": "GET",
+      "path": "/api/public/mobile/properties/$id/portal-stats",
+      "file": "src/routes/api/public/mobile/properties.$id.portal-stats.ts",
+      "summary": "Vizualizări, contacte și favorite pe portaluri în ultimele 30 de zile.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string"
+          },
+          "empty": {
+            "type": "string"
+          },
+          "portals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "figures": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "figures"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "period",
+          "empty",
+          "portals"
         ],
         "additionalProperties": false
       }
@@ -27095,6 +28240,69 @@
       }
     },
     {
+      "name": "listMobilePropertyDocuments",
+      "method": "GET",
+      "path": "/api/public/mobile/properties/$id/documents",
+      "file": "src/routes/api/public/mobile/properties.$id.documents.ts",
+      "summary": "Documentele proprietății, cele mai noi primele.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "detail"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "emptyTitle": {
+            "type": "string"
+          },
+          "emptyNote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "documents",
+          "emptyTitle",
+          "emptyNote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "listMobilePropertyPhotos",
       "method": "GET",
       "path": "/api/public/mobile/properties/$id/photos",
@@ -27746,6 +28954,51 @@
       }
     },
     {
+      "name": "openMobilePropertyDocument",
+      "method": "GET",
+      "path": "/api/public/mobile/properties/$id/documents/$docId",
+      "file": "src/routes/api/public/mobile/properties.$id.documents.$docId.ts",
+      "summary": "Adresa temporară a unui document, pentru deschidere.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "docId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id",
+          "docId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "postMobileCollaborationMessage",
       "method": "POST",
       "path": "/api/public/mobile/collaboration/proposals/$id/messages",
@@ -28150,6 +29403,146 @@
           "phone",
           "email",
           "subject"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "prepareMobilePropertyOffer",
+      "method": "PUT",
+      "path": "/api/public/mobile/properties/$id/offer",
+      "file": "src/routes/api/public/mobile/properties.$id.offer.ts",
+      "summary": "Verifică trimiterea înainte ca telefonul să deschidă WhatsApp, SMS sau meniul de distribuire.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "client",
+              "collaborator"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "whatsapp",
+              "email",
+              "sms",
+              "copy"
+            ]
+          },
+          "recipient": {
+            "type": "string",
+            "maxLength": 320
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "sendKey": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "contactId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "leadId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{48}$"
+          },
+          "agentId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recipientName": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "channel",
+          "recipient",
+          "message",
+          "sendKey"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "message",
+          "link",
+          "phone",
+          "url"
         ],
         "additionalProperties": false
       }
@@ -28665,6 +30058,58 @@
       }
     },
     {
+      "name": "reassignMobileProperty",
+      "method": "POST",
+      "path": "/api/public/mobile/properties/$id/agent",
+      "file": "src/routes/api/public/mobile/properties.$id.agent.ts",
+      "summary": "Schimbă agentul responsabil, cu regulile site-ului.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "agentId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id",
+          "agentId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "done",
+          "message",
+          "warnings"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "redeemMobileGoogleSignIn",
       "method": "POST",
       "path": "/api/public/mobile/google-sign-in",
@@ -28933,6 +30378,75 @@
         },
         "required": [
           "removed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "removeMobilePropertyDocument",
+      "method": "DELETE",
+      "path": "/api/public/mobile/properties/$id/documents/$docId",
+      "file": "src/routes/api/public/mobile/properties.$id.documents.$docId.ts",
+      "summary": "Șterge definitiv un document al proprietății.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "docId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id",
+          "docId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "detail"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "emptyTitle": {
+            "type": "string"
+          },
+          "emptyNote": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "documents",
+          "emptyTitle",
+          "emptyNote"
         ],
         "additionalProperties": false
       }
@@ -29891,6 +31405,50 @@
       }
     },
     {
+      "name": "revokeMobileCollaboratorLink",
+      "method": "DELETE",
+      "path": "/api/public/mobile/properties/$id/collaborator-link",
+      "file": "src/routes/api/public/mobile/properties.$id.collaborator-link.ts",
+      "summary": "Dezactivează codul linkului neutru.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{48}$"
+          }
+        },
+        "required": [
+          "id",
+          "code"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "done",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "saveMobileAgencySettings",
       "method": "POST",
       "path": "/api/public/mobile/agency-settings",
@@ -30693,6 +32251,49 @@
           "c",
           "f",
           "asked"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "saveMobileOwnerReportSetting",
+      "method": "PUT",
+      "path": "/api/public/mobile/properties/$id/owner-report",
+      "file": "src/routes/api/public/mobile/properties.$id.owner-report.ts",
+      "summary": "Pornește sau oprește raportul lunar pentru proprietar.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "enabled"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "done",
+          "message"
         ],
         "additionalProperties": false
       }
@@ -31708,6 +33309,124 @@
           "approvalTouched",
           "error",
           "opens"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "sendMobilePropertyOffer",
+      "method": "POST",
+      "path": "/api/public/mobile/properties/$id/offer",
+      "file": "src/routes/api/public/mobile/properties.$id.offer.ts",
+      "summary": "Înregistrează oferta trimisă; pe e-mail o trimite serverul, ca pe site.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "client",
+              "collaborator"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "whatsapp",
+              "email",
+              "sms",
+              "copy"
+            ]
+          },
+          "recipient": {
+            "type": "string",
+            "maxLength": 320
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "sendKey": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "contactId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "leadId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{48}$"
+          },
+          "agentId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recipientName": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "channel",
+          "recipient",
+          "message",
+          "sendKey"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "done",
+          "message"
         ],
         "additionalProperties": false
       }
@@ -34010,6 +35729,51 @@
       }
     },
     {
+      "name": "startMobilePropertyDocument",
+      "method": "POST",
+      "path": "/api/public/mobile/properties/$id/documents",
+      "file": "src/routes/api/public/mobile/properties.$id.documents.ts",
+      "summary": "Pregătește încărcarea unui document: întoarce adresa la care telefonul trimite fișierul.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "uploadUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "uploadUrl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "startMobilePropertyPhoto",
       "method": "POST",
       "path": "/api/public/mobile/properties/$id/photos",
@@ -34408,6 +36172,45 @@
         },
         "required": [
           "summary"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "unarchiveMobileProperty",
+      "method": "DELETE",
+      "path": "/api/public/mobile/properties/$id/archive",
+      "file": "src/routes/api/public/mobile/properties.$id.archive.ts",
+      "summary": "Readuce proprietatea în circulație, cu statusul dinaintea arhivării.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "message"
         ],
         "additionalProperties": false
       }
@@ -36538,6 +38341,7 @@
     "src/lib/api-schemas/mobile-habi-tour.ts": "sha256:269409d0efb6663e6316842212eefd566811de0f90699ae78c79fa6c54f01dff",
     "src/lib/api-schemas/mobile-platform-admin.ts": "sha256:4deff4cfce2c55e1fbb6955fdf4eaa93ce9340a70f35fede36a4346337683000",
     "src/lib/api-schemas/mobile-platform.ts": "sha256:0e78f995e4375c99ea878066e2e4dc5e2e796f5edea95fb6b51bc6e13c4c7caf",
+    "src/lib/api-schemas/mobile-property-actions.ts": "sha256:9c8fe49afaf9c2262d17c93072fee9fb3ed6ce732a2b334e6c5050be744289df",
     "src/lib/api-schemas/mobile.ts": "sha256:7f3ee3607a6428dcd3fd8c4d76aef1ef7846f82af2e8b26abd0456b1164a4133",
     "src/lib/blog-share-image.ts": "sha256:ba228ccb5fe9f758e7f44485b107fbf08d0ccfe5d3774abec54b9134a6d1185b",
     "src/lib/bucharest-sector.ts": "sha256:7bf1cfe7c8b2422d9374a936d8654ffa4b9cbbdb579f745ae45be0a39e0320a7",
@@ -36642,6 +38446,7 @@
     "src/lib/mobile-platform.ts": "sha256:64efddbfb85ed31558b9087cbf9f3e1e6c6e568d5cfaf3f5fa1bdda4cdefa533",
     "src/lib/mobile-portals.server.ts": "sha256:77acc94fd6857ab64a90904f7496cf7b4fa1a4bd12dc1d5594f6baad2313cdb7",
     "src/lib/mobile-portals.ts": "sha256:4a5670c46477c22ffccbc32e267c561b3cca540f1618db848f6120347e7192d7",
+    "src/lib/mobile-property-actions.server.ts": "sha256:9bd390a737245bdbda9f791dea63312123334bdbed9bb632811a78c8064d731e",
     "src/lib/mobile-property.ts": "sha256:3c2efbeb0f7d4ff791ed910cf11adcd2e4d37cfd24091cc018b420e71a9b0c36",
     "src/lib/mobile-published-portals.server.ts": "sha256:3549d2393bc35466dba550dbfc93f0c7f80ca793252b0e26f73dc29de541abeb",
     "src/lib/mobile-published-portals.ts": "sha256:1da86b6465b2a660785f4588b433a1692e1c779034080858a498fe43140fdbf9",
@@ -37021,6 +38826,7 @@
     "src/routes/api/public/mobile/owner-listings.$id.ts": "sha256:9fcb5f7f5ce6a0d088535d709efa524dfaeb1183d7ce525e5d505dab86cd6d51",
     "src/routes/api/public/mobile/owner-listings.ts": "sha256:d158ca309d3f1ec22c4fa0039d5ffba0c6f9faa92d1142476b78b187b5fa6cfd",
     "src/routes/api/public/mobile/owner-places.ts": "sha256:7aae74a809d9428006d2efd08681c919209003978f6adbc3212770c6934a711f",
+    "src/routes/api/public/mobile/owner-reports.$id.ts": "sha256:a2cd93d5e0a4475cf67b194817a029627324975eb693381c0ffc6a61e662f99c",
     "src/routes/api/public/mobile/platform.agencies.$id.ts": "sha256:e0efb823dd4aa3f95df1bfc0cd8a29db9ef68735e0fd4494005363fb69122ee7",
     "src/routes/api/public/mobile/platform.agencies.ts": "sha256:8675c8c7a9f66a299f3232d42a55339f866318e6acf1662139dd483d7bea5545",
     "src/routes/api/public/mobile/platform.portals.$id.ts": "sha256:703d7c72c6ab2a2149ffc999aac736698be5b8bb8adceb355b57477a90584778",
@@ -37036,11 +38842,22 @@
     "src/routes/api/public/mobile/platform.ts": "sha256:0e8eb6d63dab9375603113412fde2c32efeb41df6d73b18de406071f3e6a5aee",
     "src/routes/api/public/mobile/platform.users.$id.ts": "sha256:6728f271309ce9af8e928c49af5561b9f60d6b4729e7a9fed73f8fa9deba3731",
     "src/routes/api/public/mobile/platform.users.ts": "sha256:0f1b70040ca8642d8bfb0b2735886e96c7d610d07683577cce7bdc8ebc2c841f",
+    "src/routes/api/public/mobile/properties.$id.actions.ts": "sha256:9eb789c350cfff29053cd214561e77e1ce7826fe0d6d6a938ddad346ba0a7412",
+    "src/routes/api/public/mobile/properties.$id.agent.ts": "sha256:ad96b152226b536b6380cde4b3a988d067b7e3e45d4b719dfda682e273c42a45",
+    "src/routes/api/public/mobile/properties.$id.archive.ts": "sha256:052c7fdaf3cf1953a186ab6512cbbd17d54fa5919bcaedc4b731b1acdb6cd374",
     "src/routes/api/public/mobile/properties.$id.autofill.ts": "sha256:ee97f93de1b782346ed62c237970da434cc17903778be55f3cc2fc53a042fc8e",
     "src/routes/api/public/mobile/properties.$id.check.ts": "sha256:e8a40b4f19690de3d26e291316c0e971423f0f0afeed9dbd0f29e9f35253937c",
+    "src/routes/api/public/mobile/properties.$id.clone.ts": "sha256:9260e415af8eb2a312e896f8dc72f8ff598c8445b12024f5e3b3ef1e4f8ea114",
+    "src/routes/api/public/mobile/properties.$id.collaborator-link.ts": "sha256:720c122706be32086b8913faed9034ecfdfdd169b6da0791aaf15c90762a1f47",
+    "src/routes/api/public/mobile/properties.$id.delete.ts": "sha256:924280a5e6da45927c9dc4171b43c9362340d6071a7511507dcc269d1052445d",
+    "src/routes/api/public/mobile/properties.$id.documents.$docId.ts": "sha256:da073b296890ff62223f8eaa9d858464d64b608eac70f21823d10530b928eca7",
+    "src/routes/api/public/mobile/properties.$id.documents.ts": "sha256:7cd5827b42ff04ddc153cd9a7dd0ca098920042f54ad7c33b5f254fca4324772",
     "src/routes/api/public/mobile/properties.$id.form.ts": "sha256:2e44c132eb618aa6bb88c94fa705890abb7efee7cface6426f7b0df80abe3444",
+    "src/routes/api/public/mobile/properties.$id.offer.ts": "sha256:0373502fc03ce7ab56cd2e203505febb2da1f598702dcd5a3de8c21d128e8f98",
+    "src/routes/api/public/mobile/properties.$id.owner-report.ts": "sha256:ee0982008faee0975b23ca03575c2872c099abac29804ae03c37edf458a989e7",
     "src/routes/api/public/mobile/properties.$id.photos.$photoId.ts": "sha256:2fa08ffa88d1f15b3b99b61fd1d5b44d44fb790e0cfe984076a08ac11b2dd1ca",
     "src/routes/api/public/mobile/properties.$id.photos.ts": "sha256:1d88dca6773ac03f0abcdc6d29d51c5bac12da278bb554e3749d61f8e2ee7c76",
+    "src/routes/api/public/mobile/properties.$id.portal-stats.ts": "sha256:f5fef7868078a108fc281482d7259cba298c63e88dee3ef69afadb933b096962",
     "src/routes/api/public/mobile/properties.$id.portals.ts": "sha256:ac864210693f281311926e7277c0c0081e8ad090f7c18543bbf874060c0508c4",
     "src/routes/api/public/mobile/properties.$id.status.ts": "sha256:540f248b5016ae07ab2e35aa2900aa6a4e6d5883f571dfd36242ca8af48c2303",
     "src/routes/api/public/mobile/properties.$id.texts.ts": "sha256:f82fbf21edf8153058a21946e5ea78454a03ce0c4a9b0e826e6686e05a17ad31",

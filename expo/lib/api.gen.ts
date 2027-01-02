@@ -35,6 +35,20 @@ function _knownEnums(value: unknown, shape: EnumShape): unknown {
   return value;
 }
 
+export interface ActMobileOwnerReportInput {
+  id: string;
+  action: "email" | "skip" | "whatsapp";
+}
+export interface ActMobileOwnerReportOutput {
+  done: boolean;
+  message: string;
+}
+/** Trimite raportul pe e-mail, îl marchează trimis pe WhatsApp sau îl omite. */
+export function actMobileOwnerReport(input: ActMobileOwnerReportInput): Promise<ActMobileOwnerReportOutput> {
+  const { id, ...rest } = input;
+  return api.post<ActMobileOwnerReportOutput>(`/api/public/mobile/owner-reports/${encodeURIComponent(String(id))}`, rest);
+}
+
 export interface AddMobileLeadNoteInput {
   id: string;
   text: string;
@@ -65,6 +79,26 @@ export interface AddMobileOwnerListingCommentOutput {
 export function addMobileOwnerListingComment(input: AddMobileOwnerListingCommentInput): Promise<AddMobileOwnerListingCommentOutput> {
   const { id, ...rest } = input;
   return api.post<AddMobileOwnerListingCommentOutput>(`/api/public/mobile/owner-listings/${encodeURIComponent(String(id))}/comments`, rest);
+}
+
+export interface AddMobilePropertyDocumentInput {
+  id: string;
+  path: string;
+  name: string;
+}
+export interface AddMobilePropertyDocumentOutput {
+  documents: {
+    id: string;
+    name: string;
+    detail: string;
+  }[];
+  emptyTitle: string;
+  emptyNote: string;
+}
+/** Adaugă în listă documentul deja încărcat. */
+export function addMobilePropertyDocument(input: AddMobilePropertyDocumentInput): Promise<AddMobilePropertyDocumentOutput> {
+  const { id, ...rest } = input;
+  return api.put<AddMobilePropertyDocumentOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/documents`, rest);
 }
 
 export interface AddMobilePropertyPhotoInput {
@@ -155,6 +189,19 @@ export interface AnalyzeMobileLeadOutput {
 export function analyzeMobileLead(input: AnalyzeMobileLeadInput): Promise<AnalyzeMobileLeadOutput> {
   const { id, ...rest } = input;
   return api.post<AnalyzeMobileLeadOutput>(`/api/public/mobile/leads/${encodeURIComponent(String(id))}/ai`, rest);
+}
+
+export interface ArchiveMobilePropertyInput {
+  id: string;
+}
+export interface ArchiveMobilePropertyOutput {
+  status: string;
+  message: string;
+}
+/** Arhivează proprietatea; retragerile de pe portaluri rulează în fundal. */
+export function archiveMobileProperty(input: ArchiveMobilePropertyInput): Promise<ArchiveMobilePropertyOutput> {
+  const { id, ...rest } = input;
+  return api.post<ArchiveMobilePropertyOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/archive`, rest);
 }
 
 export interface CancelMobileContractInput {
@@ -740,6 +787,20 @@ export function checkMobileSignIn(): Promise<CheckMobileSignInOutput> {
   return api.get<CheckMobileSignInOutput>(`/api/public/mobile/sign-in-check`);
 }
 
+export interface CloneMobilePropertyInput {
+  id: string;
+}
+export interface CloneMobilePropertyOutput {
+  id: string;
+  reference: string | null;
+  message: string;
+}
+/** Clonează anunțul, cu pozele, documentele și textele lui; fără publicări pe portaluri. */
+export function cloneMobileProperty(input: CloneMobilePropertyInput): Promise<CloneMobilePropertyOutput> {
+  const { id, ...rest } = input;
+  return api.post<CloneMobilePropertyOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/clone`, rest);
+}
+
 export interface ConfirmMobileCallRequestInput {
   kind: "contact" | "lead";
   id: string;
@@ -900,6 +961,20 @@ export interface CreateMobileCollaborationProposalOutput {
 /** Propune un client al agentului pe o ofertă parteneră; agenția sursă vede doar numele clientului. */
 export function createMobileCollaborationProposal(input: CreateMobileCollaborationProposalInput): Promise<CreateMobileCollaborationProposalOutput> {
   return api.post<CreateMobileCollaborationProposalOutput>(`/api/public/mobile/collaboration/proposals`, input);
+}
+
+export interface CreateMobileCollaboratorLinkInput {
+  id: string;
+}
+export interface CreateMobileCollaboratorLinkOutput {
+  code: string;
+  link: string;
+  message: string;
+}
+/** Generează linkul neutru al ofertei pentru colaboratori. */
+export function createMobileCollaboratorLink(input: CreateMobileCollaboratorLinkInput): Promise<CreateMobileCollaboratorLinkOutput> {
+  const { id, ...rest } = input;
+  return api.post<CreateMobileCollaboratorLinkOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/collaborator-link`, rest);
 }
 
 export interface CreateMobileContactInput {
@@ -1817,6 +1892,21 @@ export function deleteMobileFloorPlan(input: DeleteMobileFloorPlanInput): Promis
   return api.delete<DeleteMobileFloorPlanOutput>(`/api/public/mobile/floor-plans/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
+export interface DeleteMobilePropertyInput {
+  id: string;
+  confirmed: boolean;
+}
+export interface DeleteMobilePropertyOutput {
+  done: boolean;
+  message: string;
+  withdrawals: number;
+}
+/** Șterge anunțul după confirmare; retragerile de pe portaluri intră în coadă. */
+export function deleteMobileProperty(input: DeleteMobilePropertyInput): Promise<DeleteMobilePropertyOutput> {
+  const { id, ...rest } = input;
+  return api.post<DeleteMobilePropertyOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/delete`, rest);
+}
+
 export interface DeleteMobileStudioItemInput {
   id: string;
 }
@@ -1946,6 +2036,19 @@ export interface GenerateMobileAcpReportOutput {
 export function generateMobileAcpReport(input: GenerateMobileAcpReportInput): Promise<GenerateMobileAcpReportOutput> {
   const { id, ...rest } = input;
   return api.post<GenerateMobileAcpReportOutput>(`/api/public/mobile/acp/${encodeURIComponent(String(id))}/reports`, rest);
+}
+
+export interface GenerateMobileOwnerReportInput {
+  id: string;
+}
+export interface GenerateMobileOwnerReportOutput {
+  done: boolean;
+  message: string;
+}
+/** Generează raportul lunii încheiate ca ciornă; nu trimite nimic. */
+export function generateMobileOwnerReport(input: GenerateMobileOwnerReportInput): Promise<GenerateMobileOwnerReportOutput> {
+  const { id, ...rest } = input;
+  return api.post<GenerateMobileOwnerReportOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/owner-report`, rest);
 }
 
 export interface GetMobileAccountDeletionOutput {
@@ -3454,6 +3557,49 @@ export function getMobileOwnerListing(input: GetMobileOwnerListingInput): Promis
   return api.get<GetMobileOwnerListingOutput>(`/api/public/mobile/owner-listings/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
+export interface GetMobileOwnerReportLinksInput {
+  id: string;
+}
+export interface GetMobileOwnerReportLinksOutput {
+  pdfUrl: string;
+  text: string;
+  phone: string | null;
+}
+/** Adresa PDF-ului unui raport și textul scurt pentru WhatsApp. */
+export function getMobileOwnerReportLinks(input: GetMobileOwnerReportLinksInput): Promise<GetMobileOwnerReportLinksOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobileOwnerReportLinksOutput>(`/api/public/mobile/owner-reports/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface GetMobileOwnerReportsInput {
+  id: string;
+}
+export interface GetMobileOwnerReportsOutput {
+  allowed: boolean;
+  hasOwner: boolean;
+  enabled: boolean;
+  title: string;
+  note: string;
+  generate: string;
+  empty: string;
+  reports: {
+    id: string;
+    period: string;
+    statusLabel: string;
+    tone: "info" | "success" | "neutral" | "warning" | "__unknown__";
+    detail: string | null;
+    problem: string | null;
+    preview: string | null;
+    hasPdf: boolean;
+    canSend: boolean;
+  }[];
+}
+/** Raportul pentru proprietar: setarea și istoricul. */
+export function getMobileOwnerReports(input: GetMobileOwnerReportsInput): Promise<GetMobileOwnerReportsOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobileOwnerReportsOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/owner-report` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"reports":{"items":{"props":{"tone":{"enum":["info","success","neutral","warning"]}}}}}}) as GetMobileOwnerReportsOutput);
+}
+
 export interface GetMobilePlatformAgencyInput {
   id: string;
 }
@@ -3708,6 +3854,84 @@ export function getMobileProperty(input: GetMobilePropertyInput): Promise<GetMob
   return api.get<GetMobilePropertyOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"deal":{"enum":["sale","rent"]},"status":{"enum":["draft","active","reserved","negotiation","sold","rented","expired","archived"]}}}) as GetMobilePropertyOutput);
 }
 
+export interface GetMobilePropertyActionsInput {
+  id: string;
+}
+export interface GetMobilePropertyActionsOutput {
+  offer: {
+    reason: string | null;
+  };
+  collaborator: {
+    reason: string | null;
+  };
+  clone: boolean;
+  archive: {
+    can: boolean;
+    archived: boolean;
+  };
+  remove: {
+    can: boolean;
+    question: string;
+    text: string;
+    confirm: string;
+  };
+  agent: {
+    name: string | null;
+    canChange: boolean;
+  };
+  documents: number | null;
+  ownerReport: boolean;
+}
+/** Ce acțiuni are cel conectat în fișa proprietății, cu regulile site-ului. */
+export function getMobilePropertyActions(input: GetMobilePropertyActionsInput): Promise<GetMobilePropertyActionsOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobilePropertyActionsOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/actions` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface GetMobilePropertyAgentsInput {
+  id: string;
+}
+export interface GetMobilePropertyAgentsOutput {
+  current: {
+    id: string;
+    name: string;
+  } | null;
+  agents: {
+    id: string;
+    name: string;
+  }[];
+  label: string;
+  note: string;
+  confirm: string;
+}
+/** Agentul responsabil și colegii activi către care poate fi mutat anunțul; doar pentru administrator. */
+export function getMobilePropertyAgents(input: GetMobilePropertyAgentsInput): Promise<GetMobilePropertyAgentsOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobilePropertyAgentsOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/agent` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface GetMobilePropertyArchiveInput {
+  id: string;
+}
+export interface GetMobilePropertyArchiveOutput {
+  archived: boolean;
+  canArchive: boolean;
+  title: string;
+  note: string;
+  blocked: string | null;
+  blockers: {
+    id: string;
+    name: string;
+    status: string;
+    blocks: boolean;
+  }[];
+}
+/** Dacă proprietatea se poate arhiva și ce o blochează. */
+export function getMobilePropertyArchive(input: GetMobilePropertyArchiveInput): Promise<GetMobilePropertyArchiveOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobilePropertyArchiveOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/archive` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface GetMobilePropertyFormInput {
   id: string;
 }
@@ -3755,6 +3979,42 @@ export interface GetMobilePropertyFormOutput {
 export function getMobilePropertyForm(input: GetMobilePropertyFormInput): Promise<GetMobilePropertyFormOutput> {
   const { id, ...rest } = input;
   return api.get<GetMobilePropertyFormOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/form` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"status":{"enum":["draft","active","reserved","negotiation","sold","rented","expired","archived"]}}}) as GetMobilePropertyFormOutput);
+}
+
+export interface GetMobilePropertyOfferInput {
+  id: string;
+  kind: "client" | "collaborator";
+  q?: string;
+}
+export interface GetMobilePropertyOfferOutput {
+  title: string;
+  reason: string | null;
+  note: string | null;
+  needsLink: boolean;
+  code: string | null;
+  link: string | null;
+  message: string;
+  handoff: string;
+  channels: {
+    id: "whatsapp" | "email" | "sms" | "copy" | "__unknown__";
+    label: string;
+  }[];
+  recipients: {
+    key: string;
+    name: string;
+    detail: string;
+    phone: string | null;
+    email: string | null;
+    contactId: string | null;
+    leadId: string | null;
+    agentId: string | null;
+    message: string;
+  }[];
+}
+/** Oferta pregătită pentru un client sau pentru un colaborator: motivul pentru care nu se poate trimite, mesajul, linkul și destinatarii găsiți. */
+export function getMobilePropertyOffer(input: GetMobilePropertyOfferInput): Promise<GetMobilePropertyOfferOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobilePropertyOfferOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/offer` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"channels":{"items":{"props":{"id":{"enum":["whatsapp","email","sms","copy"]}}}}}}) as GetMobilePropertyOfferOutput);
 }
 
 export interface GetMobilePropertyPortalsInput {
@@ -3828,6 +4088,27 @@ export interface GetMobilePropertyPortalsOutput {
 export function getMobilePropertyPortals(input: GetMobilePropertyPortalsInput): Promise<GetMobilePropertyPortalsOutput> {
   const { id, ...rest } = input;
   return api.get<GetMobilePropertyPortalsOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/portals` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"extras":{"items":{"props":{"state":{"enum":["not_configured","coming_soon","not_selected","selected","syncing","needs_packet","published","in_feed","error","expired","withdrawn"]},"stateTone":{"enum":["published","pending","error","inactive"]}}}},"portals":{"items":{"props":{"state":{"enum":["not_configured","coming_soon","not_selected","selected","syncing","needs_packet","published","in_feed","error","expired","withdrawn"]},"stateTone":{"enum":["published","pending","error","inactive"]}}}}}}) as GetMobilePropertyPortalsOutput);
+}
+
+export interface GetMobilePropertyPortalStatsInput {
+  id: string;
+}
+export interface GetMobilePropertyPortalStatsOutput {
+  period: string;
+  empty: string;
+  portals: {
+    id: string;
+    name: string;
+    figures: {
+      label: string;
+      value: number;
+    }[];
+  }[];
+}
+/** Vizualizări, contacte și favorite pe portaluri în ultimele 30 de zile. */
+export function getMobilePropertyPortalStats(input: GetMobilePropertyPortalStatsInput): Promise<GetMobilePropertyPortalStatsOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobilePropertyPortalStatsOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/portal-stats` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
 export interface GetMobilePropertyTextsInput {
@@ -5495,6 +5776,24 @@ export function listMobileProperties(input: ListMobilePropertiesInput = {}): Pro
   return api.get<ListMobilePropertiesOutput>(`/api/public/mobile/properties` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"properties":{"items":{"props":{"deal":{"enum":["sale","rent"]},"status":{"enum":["draft","active","reserved","negotiation","sold","rented","expired","archived"]}}}}}}) as ListMobilePropertiesOutput);
 }
 
+export interface ListMobilePropertyDocumentsInput {
+  id: string;
+}
+export interface ListMobilePropertyDocumentsOutput {
+  documents: {
+    id: string;
+    name: string;
+    detail: string;
+  }[];
+  emptyTitle: string;
+  emptyNote: string;
+}
+/** Documentele proprietății, cele mai noi primele. */
+export function listMobilePropertyDocuments(input: ListMobilePropertyDocumentsInput): Promise<ListMobilePropertyDocumentsOutput> {
+  const { id, ...rest } = input;
+  return api.get<ListMobilePropertyDocumentsOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/documents` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface ListMobilePropertyPhotosInput {
   id: string;
 }
@@ -5636,6 +5935,20 @@ export function openMobileContractDocument(input: OpenMobileContractDocumentInpu
   return api.post<OpenMobileContractDocumentOutput>(`/api/public/mobile/contracts/${encodeURIComponent(String(id))}/document`, rest);
 }
 
+export interface OpenMobilePropertyDocumentInput {
+  id: string;
+  docId: string;
+}
+export interface OpenMobilePropertyDocumentOutput {
+  url: string;
+  name: string;
+}
+/** Adresa temporară a unui document, pentru deschidere. */
+export function openMobilePropertyDocument(input: OpenMobilePropertyDocumentInput): Promise<OpenMobilePropertyDocumentOutput> {
+  const { id, docId, ...rest } = input;
+  return api.get<OpenMobilePropertyDocumentOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/documents/${encodeURIComponent(String(docId))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface PostMobileCollaborationMessageInput {
   id: string;
   body: string;
@@ -5710,6 +6023,31 @@ export interface PrepareMobileMatchAlertDraftOutput {
 export function prepareMobileMatchAlertDraft(input: PrepareMobileMatchAlertDraftInput): Promise<PrepareMobileMatchAlertDraftOutput> {
   const { id, ...rest } = input;
   return api.post<PrepareMobileMatchAlertDraftOutput>(`/api/public/mobile/match-alerts/${encodeURIComponent(String(id))}/draft`, rest);
+}
+
+export interface PrepareMobilePropertyOfferInput {
+  id: string;
+  kind: "client" | "collaborator";
+  channel: "whatsapp" | "email" | "sms" | "copy";
+  recipient: string;
+  message: string;
+  sendKey: string;
+  contactId?: string | null;
+  leadId?: string | null;
+  code?: string;
+  agentId?: string | null;
+  recipientName?: string;
+}
+export interface PrepareMobilePropertyOfferOutput {
+  message: string;
+  link: string;
+  phone: string | null;
+  url: string | null;
+}
+/** Verifică trimiterea înainte ca telefonul să deschidă WhatsApp, SMS sau meniul de distribuire. */
+export function prepareMobilePropertyOffer(input: PrepareMobilePropertyOfferInput): Promise<PrepareMobilePropertyOfferOutput> {
+  const { id, ...rest } = input;
+  return api.put<PrepareMobilePropertyOfferOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/offer`, rest);
 }
 
 export interface PreviewMobileContactDeletionInput {
@@ -5830,6 +6168,21 @@ export function publishMobileProperty(input: PublishMobilePropertyInput): Promis
   return api.post<PublishMobilePropertyOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/portals`, rest);
 }
 
+export interface ReassignMobilePropertyInput {
+  id: string;
+  agentId: string;
+}
+export interface ReassignMobilePropertyOutput {
+  done: boolean;
+  message: string;
+  warnings: string[];
+}
+/** Schimbă agentul responsabil, cu regulile site-ului. */
+export function reassignMobileProperty(input: ReassignMobilePropertyInput): Promise<ReassignMobilePropertyOutput> {
+  const { id, ...rest } = input;
+  return api.post<ReassignMobilePropertyOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/agent`, rest);
+}
+
 export interface RedeemMobileGoogleSignInInput {
   secret: string;
   code: string;
@@ -5896,6 +6249,25 @@ export interface RemoveMobileLeadOutput {
 export function removeMobileLead(input: RemoveMobileLeadInput): Promise<RemoveMobileLeadOutput> {
   const { id, ...rest } = input;
   return api.delete<RemoveMobileLeadOutput>(`/api/public/mobile/leads/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface RemoveMobilePropertyDocumentInput {
+  id: string;
+  docId: string;
+}
+export interface RemoveMobilePropertyDocumentOutput {
+  documents: {
+    id: string;
+    name: string;
+    detail: string;
+  }[];
+  emptyTitle: string;
+  emptyNote: string;
+}
+/** Șterge definitiv un document al proprietății. */
+export function removeMobilePropertyDocument(input: RemoveMobilePropertyDocumentInput): Promise<RemoveMobilePropertyDocumentOutput> {
+  const { id, docId, ...rest } = input;
+  return api.delete<RemoveMobilePropertyDocumentOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/documents/${encodeURIComponent(String(docId))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
 export interface RemoveMobilePropertyPhotoInput {
@@ -6132,6 +6504,20 @@ export function reviewMobileAcpComparables(input: ReviewMobileAcpComparablesInpu
   return api.post<ReviewMobileAcpComparablesOutput>(`/api/public/mobile/acp/${encodeURIComponent(String(id))}/review`, rest);
 }
 
+export interface RevokeMobileCollaboratorLinkInput {
+  id: string;
+  code: string;
+}
+export interface RevokeMobileCollaboratorLinkOutput {
+  done: boolean;
+  message: string;
+}
+/** Dezactivează codul linkului neutru. */
+export function revokeMobileCollaboratorLink(input: RevokeMobileCollaboratorLinkInput): Promise<RevokeMobileCollaboratorLinkOutput> {
+  const { id, ...rest } = input;
+  return api.delete<RevokeMobileCollaboratorLinkOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/collaborator-link` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface SaveMobileAgencySettingsInput {
   values?: {
     name?: string;
@@ -6310,6 +6696,20 @@ export interface SaveMobileHabiLookOutput {
 /** Salvează cum arată Habi pentru utilizatorul conectat: o alegere din listă, standard sau „mai târziu”; opțional, și numele lui. */
 export function saveMobileHabiLook(input: SaveMobileHabiLookInput): Promise<SaveMobileHabiLookOutput> {
   return api.post<SaveMobileHabiLookOutput>(`/api/public/mobile/habi-look`, input);
+}
+
+export interface SaveMobileOwnerReportSettingInput {
+  id: string;
+  enabled: boolean;
+}
+export interface SaveMobileOwnerReportSettingOutput {
+  done: boolean;
+  message: string;
+}
+/** Pornește sau oprește raportul lunar pentru proprietar. */
+export function saveMobileOwnerReportSetting(input: SaveMobileOwnerReportSettingInput): Promise<SaveMobileOwnerReportSettingOutput> {
+  const { id, ...rest } = input;
+  return api.put<SaveMobileOwnerReportSettingOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/owner-report`, rest);
 }
 
 export interface SaveMobilePropertyTextsInput {
@@ -6502,6 +6902,29 @@ export interface SendMobileHabiMessageOutput {
 /** Un mesaj către Habi, rutat ca pe site (conversație, agent CRM, plan sau text de marketing). O acțiune propusă se execută doar după aprobare. */
 export function sendMobileHabiMessage(input: SendMobileHabiMessageInput): Promise<SendMobileHabiMessageOutput> {
   return api.post<SendMobileHabiMessageOutput>(`/api/public/mobile/habi`, input).then((data) => _knownEnums(data, {"props":{"approval":{"anyOf":{"object":{"props":{"source":{"enum":["crm","manager"]}}}}},"opens":{"anyOf":{"string":{"enum":["property_check"]}}}}}) as SendMobileHabiMessageOutput);
+}
+
+export interface SendMobilePropertyOfferInput {
+  id: string;
+  kind: "client" | "collaborator";
+  channel: "whatsapp" | "email" | "sms" | "copy";
+  recipient: string;
+  message: string;
+  sendKey: string;
+  contactId?: string | null;
+  leadId?: string | null;
+  code?: string;
+  agentId?: string | null;
+  recipientName?: string;
+}
+export interface SendMobilePropertyOfferOutput {
+  done: boolean;
+  message: string;
+}
+/** Înregistrează oferta trimisă; pe e-mail o trimite serverul, ca pe site. */
+export function sendMobilePropertyOffer(input: SendMobilePropertyOfferInput): Promise<SendMobilePropertyOfferOutput> {
+  const { id, ...rest } = input;
+  return api.post<SendMobilePropertyOfferOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/offer`, rest);
 }
 
 export interface SendMobileWhatsappTextInput {
@@ -7002,6 +7425,20 @@ export function startMobileFloorPlanUpload(): Promise<StartMobileFloorPlanUpload
   return api.post<StartMobileFloorPlanUploadOutput>(`/api/public/mobile/floor-plans/upload`);
 }
 
+export interface StartMobilePropertyDocumentInput {
+  id: string;
+  name: string;
+}
+export interface StartMobilePropertyDocumentOutput {
+  path: string;
+  uploadUrl: string;
+}
+/** Pregătește încărcarea unui document: întoarce adresa la care telefonul trimite fișierul. */
+export function startMobilePropertyDocument(input: StartMobilePropertyDocumentInput): Promise<StartMobilePropertyDocumentOutput> {
+  const { id, ...rest } = input;
+  return api.post<StartMobilePropertyDocumentOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/documents`, rest);
+}
+
 export interface StartMobilePropertyPhotoInput {
   id: string;
 }
@@ -7102,6 +7539,19 @@ export interface SummarizeMobileContactOutput {
 export function summarizeMobileContact(input: SummarizeMobileContactInput): Promise<SummarizeMobileContactOutput> {
   const { id, ...rest } = input;
   return api.post<SummarizeMobileContactOutput>(`/api/public/mobile/contacts/${encodeURIComponent(String(id))}/summary`, rest);
+}
+
+export interface UnarchiveMobilePropertyInput {
+  id: string;
+}
+export interface UnarchiveMobilePropertyOutput {
+  status: string;
+  message: string;
+}
+/** Readuce proprietatea în circulație, cu statusul dinaintea arhivării. */
+export function unarchiveMobileProperty(input: UnarchiveMobilePropertyInput): Promise<UnarchiveMobilePropertyOutput> {
+  const { id, ...rest } = input;
+  return api.delete<UnarchiveMobilePropertyOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/archive` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
 export interface UpdateMobileActivityInput {

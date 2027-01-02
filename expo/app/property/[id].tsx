@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { FlatList, Platform, Pressable, ScrollView, Share, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,6 +19,7 @@ import { ZoomTarget } from "@/components/ui/ZoomLink";
 import { roomsLabel, statusNote } from "@/lib/data";
 import { readable } from "@/lib/layout";
 import { STATUS_CHOICES, type StatusChoice, statusName, statusWithdraws } from "@/lib/listing";
+import { type ActionKey, actionGroups, type PropertyActions } from "@/lib/property-actions";
 import { price } from "@/lib/schedule";
 import { call } from "@/lib/screen";
 import { problemText, useStore } from "@/lib/store";
@@ -45,7 +46,20 @@ export default function PropertyScreen() {
   const toast = useToast();
   const property = store.property(id);
   const detail = store.propertyDetail(id);
-  const { loadProperty } = store;
+  const { loadProperty, fetchPropertyActions } = store;
+  // MB1: what else the agent may do with this property, as the CRM says; read again whenever the record comes back into view.
+  const [actions, setActions] = useState<PropertyActions | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      fetchPropertyActions(id).then((answer) => {
+        if (live) setActions(answer);
+      });
+      return () => {
+        live = false;
+      };
+    }, [id, fetchPropertyActions]),
+  );
 
   const load = useCallback(() => {
     setFailed(null);
@@ -104,6 +118,17 @@ export default function PropertyScreen() {
       setPendingStatus(null);
       applyStatus(status);
     }
+  };
+
+  const openAction = (key: ActionKey) => {
+    if (key === "offer") router.push({ pathname: "/property-offer", params: { id: property.id, kind: "client" } });
+    else if (key === "collaborator") router.push({ pathname: "/property-offer", params: { id: property.id, kind: "collaborator" } });
+    else if (key === "activity") router.push({ pathname: "/activity-form", params: { propertyId: property.id } });
+    else if (key === "commission") router.push({ pathname: "/commissions/edit", params: { propertyId: property.id } });
+    else if (key === "documents") router.push({ pathname: "/property-documents", params: { id: property.id } });
+    else if (key === "stats") router.push({ pathname: "/property-stats", params: { id: property.id } });
+    else if (key === "report") router.push({ pathname: "/property-owner-report", params: { id: property.id } });
+    else router.push({ pathname: "/property-more", params: { id: property.id } });
   };
 
   const share = () => {
@@ -204,6 +229,17 @@ export default function PropertyScreen() {
             {statusProblem ? <Text className="font-m text-[15px] leading-[20px] text-destructive">{statusProblem}</Text> : null}
           </View>
         ) : null}
+
+        {actionGroups(actions).map((group) => (
+          <View key={group.title || "more"}>
+            {group.title ? <SectionTitle className="mt-group">{group.title}</SectionTitle> : <View className="h-[12px]" />}
+            <View className="overflow-hidden rounded-card bg-card">
+              {group.rows.map((row, i) => (
+                <NavRow key={row.key} first={i === 0} label={row.label} detail={row.detail} onPress={() => openAction(row.key)} />
+              ))}
+            </View>
+          </View>
+        ))}
 
         {detail?.owner ? (
           <>

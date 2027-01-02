@@ -303,6 +303,7 @@ import { Route as ApiPublicMobileHabiHistoryRouteImport } from './routes/api/pub
 import { Route as ApiPublicMobileLeadsIdRouteImport } from './routes/api/public/mobile/leads.$id'
 import { Route as ApiPublicMobileMatchAlertsIdRouteImport } from './routes/api/public/mobile/match-alerts.$id'
 import { Route as ApiPublicMobileOwnerListingsIdRouteImport } from './routes/api/public/mobile/owner-listings.$id'
+import { Route as ApiPublicMobileOwnerReportsIdRouteImport } from './routes/api/public/mobile/owner-reports.$id'
 import { Route as ApiPublicMobilePlatformAgenciesRouteImport } from './routes/api/public/mobile/platform.agencies'
 import { Route as ApiPublicMobilePlatformPortalsRouteImport } from './routes/api/public/mobile/platform.portals'
 import { Route as ApiPublicMobilePlatformRegistrationsRouteImport } from './routes/api/public/mobile/platform.registrations'
@@ -391,10 +392,20 @@ import { Route as ApiPublicMobilePlatformRegistrationsIdRouteImport } from './ro
 import { Route as ApiPublicMobilePlatformSubscriptionsIdRouteImport } from './routes/api/public/mobile/platform.subscriptions.$id'
 import { Route as ApiPublicMobilePlatformTicketsIdRouteImport } from './routes/api/public/mobile/platform.tickets.$id'
 import { Route as ApiPublicMobilePlatformUsersIdRouteImport } from './routes/api/public/mobile/platform.users.$id'
+import { Route as ApiPublicMobilePropertiesIdActionsRouteImport } from './routes/api/public/mobile/properties.$id.actions'
+import { Route as ApiPublicMobilePropertiesIdAgentRouteImport } from './routes/api/public/mobile/properties.$id.agent'
+import { Route as ApiPublicMobilePropertiesIdArchiveRouteImport } from './routes/api/public/mobile/properties.$id.archive'
 import { Route as ApiPublicMobilePropertiesIdAutofillRouteImport } from './routes/api/public/mobile/properties.$id.autofill'
 import { Route as ApiPublicMobilePropertiesIdCheckRouteImport } from './routes/api/public/mobile/properties.$id.check'
+import { Route as ApiPublicMobilePropertiesIdCloneRouteImport } from './routes/api/public/mobile/properties.$id.clone'
+import { Route as ApiPublicMobilePropertiesIdCollaboratorLinkRouteImport } from './routes/api/public/mobile/properties.$id.collaborator-link'
+import { Route as ApiPublicMobilePropertiesIdDeleteRouteImport } from './routes/api/public/mobile/properties.$id.delete'
+import { Route as ApiPublicMobilePropertiesIdDocumentsRouteImport } from './routes/api/public/mobile/properties.$id.documents'
 import { Route as ApiPublicMobilePropertiesIdFormRouteImport } from './routes/api/public/mobile/properties.$id.form'
+import { Route as ApiPublicMobilePropertiesIdOfferRouteImport } from './routes/api/public/mobile/properties.$id.offer'
+import { Route as ApiPublicMobilePropertiesIdOwnerReportRouteImport } from './routes/api/public/mobile/properties.$id.owner-report'
 import { Route as ApiPublicMobilePropertiesIdPhotosRouteImport } from './routes/api/public/mobile/properties.$id.photos'
+import { Route as ApiPublicMobilePropertiesIdPortalStatsRouteImport } from './routes/api/public/mobile/properties.$id.portal-stats'
 import { Route as ApiPublicMobilePropertiesIdPortalsRouteImport } from './routes/api/public/mobile/properties.$id.portals'
 import { Route as ApiPublicMobilePropertiesIdStatusRouteImport } from './routes/api/public/mobile/properties.$id.status'
 import { Route as ApiPublicMobilePropertiesIdTextsRouteImport } from './routes/api/public/mobile/properties.$id.texts'
@@ -436,6 +447,7 @@ import { Route as ApiPublicMobileCollaborationProposalsIdStatusRouteImport } fro
 import { Route as ApiPublicMobileDevelopmentsIdPortalsResumeRouteImport } from './routes/api/public/mobile/developments.$id.portals.resume'
 import { Route as ApiPublicMobileLeadsIdAiRequestRouteImport } from './routes/api/public/mobile/leads.$id.ai.request'
 import { Route as ApiPublicMobilePlatformTicketsIdStatusRouteImport } from './routes/api/public/mobile/platform.tickets.$id.status'
+import { Route as ApiPublicMobilePropertiesIdDocumentsDocIdRouteImport } from './routes/api/public/mobile/properties.$id.documents.$docId'
 import { Route as ApiPublicMobilePropertiesIdPhotosPhotoIdRouteImport } from './routes/api/public/mobile/properties.$id.photos.$photoId'
 import { Route as ApiPublicPartnerV1LeadsIdMessagesRouteImport } from './routes/api/public/partner/v1/leads.$id.messages'
 import { Route as ApiPublicPartnerV1ListingsIdPublicationRouteImport } from './routes/api/public/partner/v1/listings.$id.publication'
@@ -2097,6 +2109,12 @@ const ApiPublicMobileOwnerListingsIdRoute =
     path: '/$id',
     getParentRoute: () => ApiPublicMobileOwnerListingsRoute,
   } as any)
+const ApiPublicMobileOwnerReportsIdRoute =
+  ApiPublicMobileOwnerReportsIdRouteImport.update({
+    id: '/api/public/mobile/owner-reports/$id',
+    path: '/api/public/mobile/owner-reports/$id',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobilePlatformAgenciesRoute =
   ApiPublicMobilePlatformAgenciesRouteImport.update({
     id: '/agencies',
@@ -2614,6 +2632,24 @@ const ApiPublicMobilePlatformUsersIdRoute =
     path: '/$id',
     getParentRoute: () => ApiPublicMobilePlatformUsersRoute,
   } as any)
+const ApiPublicMobilePropertiesIdActionsRoute =
+  ApiPublicMobilePropertiesIdActionsRouteImport.update({
+    id: '/actions',
+    path: '/actions',
+    getParentRoute: () => ApiPublicMobilePropertiesIdRoute,
+  } as any)
+const ApiPublicMobilePropertiesIdAgentRoute =
+  ApiPublicMobilePropertiesIdAgentRouteImport.update({
+    id: '/agent',
+    path: '/agent',
+    getParentRoute: () => ApiPublicMobilePropertiesIdRoute,
+  } as any)
+const ApiPublicMobilePropertiesIdArchiveRoute =
+  ApiPublicMobilePropertiesIdArchiveRouteImport.update({
+    id: '/archive',
+    path: '/archive',
+    getParentRoute: () => ApiPublicMobilePropertiesIdRoute,
+  } as any)
 const ApiPublicMobilePropertiesIdAutofillRoute =
   ApiPublicMobilePropertiesIdAutofillRouteImport.update({
     id: '/autofill',
@@ -2626,16 +2662,58 @@ const ApiPublicMobilePropertiesIdCheckRoute =
     path: '/check',
     getParentRoute: () => ApiPublicMobilePropertiesIdRoute,
   } as any)
+const ApiPublicMobilePropertiesIdCloneRoute =
+  ApiPublicMobilePropertiesIdCloneRouteImport.update({
+    id: '/clone',
+    path: '/clone',
+    getParentRoute: () => ApiPublicMobilePropertiesIdRoute,
+  } as any)
+const ApiPublicMobilePropertiesIdCollaboratorLinkRoute =
+  ApiPublicMobilePropertiesIdCollaboratorLinkRouteImport.update({
+    id: '/collaborator-link',
+    path: '/collaborator-link',
+    getParentRoute: () => ApiPublicMobilePropertiesIdRoute,
+  } as any)
+const ApiPublicMobilePropertiesIdDeleteRoute =
+  ApiPublicMobilePropertiesIdDeleteRouteImport.update({
+    id: '/delete',
+    path: '/delete',
+    getParentRoute: () => ApiPublicMobilePropertiesIdRoute,
+  } as any)
+const ApiPublicMobilePropertiesIdDocumentsRoute =
+  ApiPublicMobilePropertiesIdDocumentsRouteImport.update({
+    id: '/documents',
+    path: '/documents',
+    getParentRoute: () => ApiPublicMobilePropertiesIdRoute,
+  } as any)
 const ApiPublicMobilePropertiesIdFormRoute =
   ApiPublicMobilePropertiesIdFormRouteImport.update({
     id: '/form',
     path: '/form',
     getParentRoute: () => ApiPublicMobilePropertiesIdRoute,
   } as any)
+const ApiPublicMobilePropertiesIdOfferRoute =
+  ApiPublicMobilePropertiesIdOfferRouteImport.update({
+    id: '/offer',
+    path: '/offer',
+    getParentRoute: () => ApiPublicMobilePropertiesIdRoute,
+  } as any)
+const ApiPublicMobilePropertiesIdOwnerReportRoute =
+  ApiPublicMobilePropertiesIdOwnerReportRouteImport.update({
+    id: '/owner-report',
+    path: '/owner-report',
+    getParentRoute: () => ApiPublicMobilePropertiesIdRoute,
+  } as any)
 const ApiPublicMobilePropertiesIdPhotosRoute =
   ApiPublicMobilePropertiesIdPhotosRouteImport.update({
     id: '/photos',
     path: '/photos',
+    getParentRoute: () => ApiPublicMobilePropertiesIdRoute,
+  } as any)
+const ApiPublicMobilePropertiesIdPortalStatsRoute =
+  ApiPublicMobilePropertiesIdPortalStatsRouteImport.update({
+    id: '/portal-stats',
+    path: '/portal-stats',
     getParentRoute: () => ApiPublicMobilePropertiesIdRoute,
   } as any)
 const ApiPublicMobilePropertiesIdPortalsRoute =
@@ -2882,6 +2960,12 @@ const ApiPublicMobilePlatformTicketsIdStatusRoute =
     id: '/status',
     path: '/status',
     getParentRoute: () => ApiPublicMobilePlatformTicketsIdRoute,
+  } as any)
+const ApiPublicMobilePropertiesIdDocumentsDocIdRoute =
+  ApiPublicMobilePropertiesIdDocumentsDocIdRouteImport.update({
+    id: '/$docId',
+    path: '/$docId',
+    getParentRoute: () => ApiPublicMobilePropertiesIdDocumentsRoute,
   } as any)
 const ApiPublicMobilePropertiesIdPhotosPhotoIdRoute =
   ApiPublicMobilePropertiesIdPhotosPhotoIdRouteImport.update({
@@ -3243,6 +3327,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/leads/$id': typeof ApiPublicMobileLeadsIdRouteWithChildren
   '/api/public/mobile/match-alerts/$id': typeof ApiPublicMobileMatchAlertsIdRouteWithChildren
   '/api/public/mobile/owner-listings/$id': typeof ApiPublicMobileOwnerListingsIdRouteWithChildren
+  '/api/public/mobile/owner-reports/$id': typeof ApiPublicMobileOwnerReportsIdRoute
   '/api/public/mobile/platform/agencies': typeof ApiPublicMobilePlatformAgenciesRouteWithChildren
   '/api/public/mobile/platform/portals': typeof ApiPublicMobilePlatformPortalsRouteWithChildren
   '/api/public/mobile/platform/registrations': typeof ApiPublicMobilePlatformRegistrationsRouteWithChildren
@@ -3332,10 +3417,20 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/platform/subscriptions/$id': typeof ApiPublicMobilePlatformSubscriptionsIdRoute
   '/api/public/mobile/platform/tickets/$id': typeof ApiPublicMobilePlatformTicketsIdRouteWithChildren
   '/api/public/mobile/platform/users/$id': typeof ApiPublicMobilePlatformUsersIdRoute
+  '/api/public/mobile/properties/$id/actions': typeof ApiPublicMobilePropertiesIdActionsRoute
+  '/api/public/mobile/properties/$id/agent': typeof ApiPublicMobilePropertiesIdAgentRoute
+  '/api/public/mobile/properties/$id/archive': typeof ApiPublicMobilePropertiesIdArchiveRoute
   '/api/public/mobile/properties/$id/autofill': typeof ApiPublicMobilePropertiesIdAutofillRoute
   '/api/public/mobile/properties/$id/check': typeof ApiPublicMobilePropertiesIdCheckRoute
+  '/api/public/mobile/properties/$id/clone': typeof ApiPublicMobilePropertiesIdCloneRoute
+  '/api/public/mobile/properties/$id/collaborator-link': typeof ApiPublicMobilePropertiesIdCollaboratorLinkRoute
+  '/api/public/mobile/properties/$id/delete': typeof ApiPublicMobilePropertiesIdDeleteRoute
+  '/api/public/mobile/properties/$id/documents': typeof ApiPublicMobilePropertiesIdDocumentsRouteWithChildren
   '/api/public/mobile/properties/$id/form': typeof ApiPublicMobilePropertiesIdFormRoute
+  '/api/public/mobile/properties/$id/offer': typeof ApiPublicMobilePropertiesIdOfferRoute
+  '/api/public/mobile/properties/$id/owner-report': typeof ApiPublicMobilePropertiesIdOwnerReportRoute
   '/api/public/mobile/properties/$id/photos': typeof ApiPublicMobilePropertiesIdPhotosRouteWithChildren
+  '/api/public/mobile/properties/$id/portal-stats': typeof ApiPublicMobilePropertiesIdPortalStatsRoute
   '/api/public/mobile/properties/$id/portals': typeof ApiPublicMobilePropertiesIdPortalsRoute
   '/api/public/mobile/properties/$id/status': typeof ApiPublicMobilePropertiesIdStatusRoute
   '/api/public/mobile/properties/$id/texts': typeof ApiPublicMobilePropertiesIdTextsRoute
@@ -3377,6 +3472,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/developments/$id/portals/resume': typeof ApiPublicMobileDevelopmentsIdPortalsResumeRoute
   '/api/public/mobile/leads/$id/ai/request': typeof ApiPublicMobileLeadsIdAiRequestRoute
   '/api/public/mobile/platform/tickets/$id/status': typeof ApiPublicMobilePlatformTicketsIdStatusRoute
+  '/api/public/mobile/properties/$id/documents/$docId': typeof ApiPublicMobilePropertiesIdDocumentsDocIdRoute
   '/api/public/mobile/properties/$id/photos/$photoId': typeof ApiPublicMobilePropertiesIdPhotosPhotoIdRoute
   '/api/public/partner/v1/leads/$id/messages': typeof ApiPublicPartnerV1LeadsIdMessagesRoute
   '/api/public/partner/v1/listings/$id/publication': typeof ApiPublicPartnerV1ListingsIdPublicationRoute
@@ -3678,6 +3774,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/leads/$id': typeof ApiPublicMobileLeadsIdRouteWithChildren
   '/api/public/mobile/match-alerts/$id': typeof ApiPublicMobileMatchAlertsIdRouteWithChildren
   '/api/public/mobile/owner-listings/$id': typeof ApiPublicMobileOwnerListingsIdRouteWithChildren
+  '/api/public/mobile/owner-reports/$id': typeof ApiPublicMobileOwnerReportsIdRoute
   '/api/public/mobile/platform/agencies': typeof ApiPublicMobilePlatformAgenciesRouteWithChildren
   '/api/public/mobile/platform/portals': typeof ApiPublicMobilePlatformPortalsRouteWithChildren
   '/api/public/mobile/platform/registrations': typeof ApiPublicMobilePlatformRegistrationsRouteWithChildren
@@ -3767,10 +3864,20 @@ export interface FileRoutesByTo {
   '/api/public/mobile/platform/subscriptions/$id': typeof ApiPublicMobilePlatformSubscriptionsIdRoute
   '/api/public/mobile/platform/tickets/$id': typeof ApiPublicMobilePlatformTicketsIdRouteWithChildren
   '/api/public/mobile/platform/users/$id': typeof ApiPublicMobilePlatformUsersIdRoute
+  '/api/public/mobile/properties/$id/actions': typeof ApiPublicMobilePropertiesIdActionsRoute
+  '/api/public/mobile/properties/$id/agent': typeof ApiPublicMobilePropertiesIdAgentRoute
+  '/api/public/mobile/properties/$id/archive': typeof ApiPublicMobilePropertiesIdArchiveRoute
   '/api/public/mobile/properties/$id/autofill': typeof ApiPublicMobilePropertiesIdAutofillRoute
   '/api/public/mobile/properties/$id/check': typeof ApiPublicMobilePropertiesIdCheckRoute
+  '/api/public/mobile/properties/$id/clone': typeof ApiPublicMobilePropertiesIdCloneRoute
+  '/api/public/mobile/properties/$id/collaborator-link': typeof ApiPublicMobilePropertiesIdCollaboratorLinkRoute
+  '/api/public/mobile/properties/$id/delete': typeof ApiPublicMobilePropertiesIdDeleteRoute
+  '/api/public/mobile/properties/$id/documents': typeof ApiPublicMobilePropertiesIdDocumentsRouteWithChildren
   '/api/public/mobile/properties/$id/form': typeof ApiPublicMobilePropertiesIdFormRoute
+  '/api/public/mobile/properties/$id/offer': typeof ApiPublicMobilePropertiesIdOfferRoute
+  '/api/public/mobile/properties/$id/owner-report': typeof ApiPublicMobilePropertiesIdOwnerReportRoute
   '/api/public/mobile/properties/$id/photos': typeof ApiPublicMobilePropertiesIdPhotosRouteWithChildren
+  '/api/public/mobile/properties/$id/portal-stats': typeof ApiPublicMobilePropertiesIdPortalStatsRoute
   '/api/public/mobile/properties/$id/portals': typeof ApiPublicMobilePropertiesIdPortalsRoute
   '/api/public/mobile/properties/$id/status': typeof ApiPublicMobilePropertiesIdStatusRoute
   '/api/public/mobile/properties/$id/texts': typeof ApiPublicMobilePropertiesIdTextsRoute
@@ -3812,6 +3919,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/developments/$id/portals/resume': typeof ApiPublicMobileDevelopmentsIdPortalsResumeRoute
   '/api/public/mobile/leads/$id/ai/request': typeof ApiPublicMobileLeadsIdAiRequestRoute
   '/api/public/mobile/platform/tickets/$id/status': typeof ApiPublicMobilePlatformTicketsIdStatusRoute
+  '/api/public/mobile/properties/$id/documents/$docId': typeof ApiPublicMobilePropertiesIdDocumentsDocIdRoute
   '/api/public/mobile/properties/$id/photos/$photoId': typeof ApiPublicMobilePropertiesIdPhotosPhotoIdRoute
   '/api/public/partner/v1/leads/$id/messages': typeof ApiPublicPartnerV1LeadsIdMessagesRoute
   '/api/public/partner/v1/listings/$id/publication': typeof ApiPublicPartnerV1ListingsIdPublicationRoute
@@ -4119,6 +4227,7 @@ export interface FileRoutesById {
   '/api/public/mobile/leads/$id': typeof ApiPublicMobileLeadsIdRouteWithChildren
   '/api/public/mobile/match-alerts/$id': typeof ApiPublicMobileMatchAlertsIdRouteWithChildren
   '/api/public/mobile/owner-listings/$id': typeof ApiPublicMobileOwnerListingsIdRouteWithChildren
+  '/api/public/mobile/owner-reports/$id': typeof ApiPublicMobileOwnerReportsIdRoute
   '/api/public/mobile/platform/agencies': typeof ApiPublicMobilePlatformAgenciesRouteWithChildren
   '/api/public/mobile/platform/portals': typeof ApiPublicMobilePlatformPortalsRouteWithChildren
   '/api/public/mobile/platform/registrations': typeof ApiPublicMobilePlatformRegistrationsRouteWithChildren
@@ -4208,10 +4317,20 @@ export interface FileRoutesById {
   '/api/public/mobile/platform/subscriptions/$id': typeof ApiPublicMobilePlatformSubscriptionsIdRoute
   '/api/public/mobile/platform/tickets/$id': typeof ApiPublicMobilePlatformTicketsIdRouteWithChildren
   '/api/public/mobile/platform/users/$id': typeof ApiPublicMobilePlatformUsersIdRoute
+  '/api/public/mobile/properties/$id/actions': typeof ApiPublicMobilePropertiesIdActionsRoute
+  '/api/public/mobile/properties/$id/agent': typeof ApiPublicMobilePropertiesIdAgentRoute
+  '/api/public/mobile/properties/$id/archive': typeof ApiPublicMobilePropertiesIdArchiveRoute
   '/api/public/mobile/properties/$id/autofill': typeof ApiPublicMobilePropertiesIdAutofillRoute
   '/api/public/mobile/properties/$id/check': typeof ApiPublicMobilePropertiesIdCheckRoute
+  '/api/public/mobile/properties/$id/clone': typeof ApiPublicMobilePropertiesIdCloneRoute
+  '/api/public/mobile/properties/$id/collaborator-link': typeof ApiPublicMobilePropertiesIdCollaboratorLinkRoute
+  '/api/public/mobile/properties/$id/delete': typeof ApiPublicMobilePropertiesIdDeleteRoute
+  '/api/public/mobile/properties/$id/documents': typeof ApiPublicMobilePropertiesIdDocumentsRouteWithChildren
   '/api/public/mobile/properties/$id/form': typeof ApiPublicMobilePropertiesIdFormRoute
+  '/api/public/mobile/properties/$id/offer': typeof ApiPublicMobilePropertiesIdOfferRoute
+  '/api/public/mobile/properties/$id/owner-report': typeof ApiPublicMobilePropertiesIdOwnerReportRoute
   '/api/public/mobile/properties/$id/photos': typeof ApiPublicMobilePropertiesIdPhotosRouteWithChildren
+  '/api/public/mobile/properties/$id/portal-stats': typeof ApiPublicMobilePropertiesIdPortalStatsRoute
   '/api/public/mobile/properties/$id/portals': typeof ApiPublicMobilePropertiesIdPortalsRoute
   '/api/public/mobile/properties/$id/status': typeof ApiPublicMobilePropertiesIdStatusRoute
   '/api/public/mobile/properties/$id/texts': typeof ApiPublicMobilePropertiesIdTextsRoute
@@ -4253,6 +4372,7 @@ export interface FileRoutesById {
   '/api/public/mobile/developments/$id/portals/resume': typeof ApiPublicMobileDevelopmentsIdPortalsResumeRoute
   '/api/public/mobile/leads/$id/ai/request': typeof ApiPublicMobileLeadsIdAiRequestRoute
   '/api/public/mobile/platform/tickets/$id/status': typeof ApiPublicMobilePlatformTicketsIdStatusRoute
+  '/api/public/mobile/properties/$id/documents/$docId': typeof ApiPublicMobilePropertiesIdDocumentsDocIdRoute
   '/api/public/mobile/properties/$id/photos/$photoId': typeof ApiPublicMobilePropertiesIdPhotosPhotoIdRoute
   '/api/public/partner/v1/leads/$id/messages': typeof ApiPublicPartnerV1LeadsIdMessagesRoute
   '/api/public/partner/v1/listings/$id/publication': typeof ApiPublicPartnerV1ListingsIdPublicationRoute
@@ -4560,6 +4680,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/leads/$id'
     | '/api/public/mobile/match-alerts/$id'
     | '/api/public/mobile/owner-listings/$id'
+    | '/api/public/mobile/owner-reports/$id'
     | '/api/public/mobile/platform/agencies'
     | '/api/public/mobile/platform/portals'
     | '/api/public/mobile/platform/registrations'
@@ -4649,10 +4770,20 @@ export interface FileRouteTypes {
     | '/api/public/mobile/platform/subscriptions/$id'
     | '/api/public/mobile/platform/tickets/$id'
     | '/api/public/mobile/platform/users/$id'
+    | '/api/public/mobile/properties/$id/actions'
+    | '/api/public/mobile/properties/$id/agent'
+    | '/api/public/mobile/properties/$id/archive'
     | '/api/public/mobile/properties/$id/autofill'
     | '/api/public/mobile/properties/$id/check'
+    | '/api/public/mobile/properties/$id/clone'
+    | '/api/public/mobile/properties/$id/collaborator-link'
+    | '/api/public/mobile/properties/$id/delete'
+    | '/api/public/mobile/properties/$id/documents'
     | '/api/public/mobile/properties/$id/form'
+    | '/api/public/mobile/properties/$id/offer'
+    | '/api/public/mobile/properties/$id/owner-report'
     | '/api/public/mobile/properties/$id/photos'
+    | '/api/public/mobile/properties/$id/portal-stats'
     | '/api/public/mobile/properties/$id/portals'
     | '/api/public/mobile/properties/$id/status'
     | '/api/public/mobile/properties/$id/texts'
@@ -4694,6 +4825,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/developments/$id/portals/resume'
     | '/api/public/mobile/leads/$id/ai/request'
     | '/api/public/mobile/platform/tickets/$id/status'
+    | '/api/public/mobile/properties/$id/documents/$docId'
     | '/api/public/mobile/properties/$id/photos/$photoId'
     | '/api/public/partner/v1/leads/$id/messages'
     | '/api/public/partner/v1/listings/$id/publication'
@@ -4995,6 +5127,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/leads/$id'
     | '/api/public/mobile/match-alerts/$id'
     | '/api/public/mobile/owner-listings/$id'
+    | '/api/public/mobile/owner-reports/$id'
     | '/api/public/mobile/platform/agencies'
     | '/api/public/mobile/platform/portals'
     | '/api/public/mobile/platform/registrations'
@@ -5084,10 +5217,20 @@ export interface FileRouteTypes {
     | '/api/public/mobile/platform/subscriptions/$id'
     | '/api/public/mobile/platform/tickets/$id'
     | '/api/public/mobile/platform/users/$id'
+    | '/api/public/mobile/properties/$id/actions'
+    | '/api/public/mobile/properties/$id/agent'
+    | '/api/public/mobile/properties/$id/archive'
     | '/api/public/mobile/properties/$id/autofill'
     | '/api/public/mobile/properties/$id/check'
+    | '/api/public/mobile/properties/$id/clone'
+    | '/api/public/mobile/properties/$id/collaborator-link'
+    | '/api/public/mobile/properties/$id/delete'
+    | '/api/public/mobile/properties/$id/documents'
     | '/api/public/mobile/properties/$id/form'
+    | '/api/public/mobile/properties/$id/offer'
+    | '/api/public/mobile/properties/$id/owner-report'
     | '/api/public/mobile/properties/$id/photos'
+    | '/api/public/mobile/properties/$id/portal-stats'
     | '/api/public/mobile/properties/$id/portals'
     | '/api/public/mobile/properties/$id/status'
     | '/api/public/mobile/properties/$id/texts'
@@ -5129,6 +5272,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/developments/$id/portals/resume'
     | '/api/public/mobile/leads/$id/ai/request'
     | '/api/public/mobile/platform/tickets/$id/status'
+    | '/api/public/mobile/properties/$id/documents/$docId'
     | '/api/public/mobile/properties/$id/photos/$photoId'
     | '/api/public/partner/v1/leads/$id/messages'
     | '/api/public/partner/v1/listings/$id/publication'
@@ -5435,6 +5579,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/leads/$id'
     | '/api/public/mobile/match-alerts/$id'
     | '/api/public/mobile/owner-listings/$id'
+    | '/api/public/mobile/owner-reports/$id'
     | '/api/public/mobile/platform/agencies'
     | '/api/public/mobile/platform/portals'
     | '/api/public/mobile/platform/registrations'
@@ -5524,10 +5669,20 @@ export interface FileRouteTypes {
     | '/api/public/mobile/platform/subscriptions/$id'
     | '/api/public/mobile/platform/tickets/$id'
     | '/api/public/mobile/platform/users/$id'
+    | '/api/public/mobile/properties/$id/actions'
+    | '/api/public/mobile/properties/$id/agent'
+    | '/api/public/mobile/properties/$id/archive'
     | '/api/public/mobile/properties/$id/autofill'
     | '/api/public/mobile/properties/$id/check'
+    | '/api/public/mobile/properties/$id/clone'
+    | '/api/public/mobile/properties/$id/collaborator-link'
+    | '/api/public/mobile/properties/$id/delete'
+    | '/api/public/mobile/properties/$id/documents'
     | '/api/public/mobile/properties/$id/form'
+    | '/api/public/mobile/properties/$id/offer'
+    | '/api/public/mobile/properties/$id/owner-report'
     | '/api/public/mobile/properties/$id/photos'
+    | '/api/public/mobile/properties/$id/portal-stats'
     | '/api/public/mobile/properties/$id/portals'
     | '/api/public/mobile/properties/$id/status'
     | '/api/public/mobile/properties/$id/texts'
@@ -5569,6 +5724,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/developments/$id/portals/resume'
     | '/api/public/mobile/leads/$id/ai/request'
     | '/api/public/mobile/platform/tickets/$id/status'
+    | '/api/public/mobile/properties/$id/documents/$docId'
     | '/api/public/mobile/properties/$id/photos/$photoId'
     | '/api/public/partner/v1/leads/$id/messages'
     | '/api/public/partner/v1/listings/$id/publication'
@@ -5758,6 +5914,7 @@ export interface RootRouteChildren {
   ApiPublicHomepitchV1PropertiesRoute: typeof ApiPublicHomepitchV1PropertiesRouteWithChildren
   ApiPublicListingsMediaIdRoute: typeof ApiPublicListingsMediaIdRoute
   ApiPublicMetaOauthCallbackRoute: typeof ApiPublicMetaOauthCallbackRoute
+  ApiPublicMobileOwnerReportsIdRoute: typeof ApiPublicMobileOwnerReportsIdRoute
   ApiPublicNeutralOfferMediaCodeIndexRoute: typeof ApiPublicNeutralOfferMediaCodeIndexRoute
   ApiPublicPartnerV1SplatRoute: typeof ApiPublicPartnerV1SplatRoute
   ApiPublicPartnerV1AgenciesRoute: typeof ApiPublicPartnerV1AgenciesRouteWithChildren
@@ -7878,6 +8035,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobileOwnerListingsIdRouteImport
       parentRoute: typeof ApiPublicMobileOwnerListingsRoute
     }
+    '/api/public/mobile/owner-reports/$id': {
+      id: '/api/public/mobile/owner-reports/$id'
+      path: '/api/public/mobile/owner-reports/$id'
+      fullPath: '/api/public/mobile/owner-reports/$id'
+      preLoaderRoute: typeof ApiPublicMobileOwnerReportsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/platform/agencies': {
       id: '/api/public/mobile/platform/agencies'
       path: '/agencies'
@@ -8494,6 +8658,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobilePlatformUsersIdRouteImport
       parentRoute: typeof ApiPublicMobilePlatformUsersRoute
     }
+    '/api/public/mobile/properties/$id/actions': {
+      id: '/api/public/mobile/properties/$id/actions'
+      path: '/actions'
+      fullPath: '/api/public/mobile/properties/$id/actions'
+      preLoaderRoute: typeof ApiPublicMobilePropertiesIdActionsRouteImport
+      parentRoute: typeof ApiPublicMobilePropertiesIdRoute
+    }
+    '/api/public/mobile/properties/$id/agent': {
+      id: '/api/public/mobile/properties/$id/agent'
+      path: '/agent'
+      fullPath: '/api/public/mobile/properties/$id/agent'
+      preLoaderRoute: typeof ApiPublicMobilePropertiesIdAgentRouteImport
+      parentRoute: typeof ApiPublicMobilePropertiesIdRoute
+    }
+    '/api/public/mobile/properties/$id/archive': {
+      id: '/api/public/mobile/properties/$id/archive'
+      path: '/archive'
+      fullPath: '/api/public/mobile/properties/$id/archive'
+      preLoaderRoute: typeof ApiPublicMobilePropertiesIdArchiveRouteImport
+      parentRoute: typeof ApiPublicMobilePropertiesIdRoute
+    }
     '/api/public/mobile/properties/$id/autofill': {
       id: '/api/public/mobile/properties/$id/autofill'
       path: '/autofill'
@@ -8508,6 +8693,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobilePropertiesIdCheckRouteImport
       parentRoute: typeof ApiPublicMobilePropertiesIdRoute
     }
+    '/api/public/mobile/properties/$id/clone': {
+      id: '/api/public/mobile/properties/$id/clone'
+      path: '/clone'
+      fullPath: '/api/public/mobile/properties/$id/clone'
+      preLoaderRoute: typeof ApiPublicMobilePropertiesIdCloneRouteImport
+      parentRoute: typeof ApiPublicMobilePropertiesIdRoute
+    }
+    '/api/public/mobile/properties/$id/collaborator-link': {
+      id: '/api/public/mobile/properties/$id/collaborator-link'
+      path: '/collaborator-link'
+      fullPath: '/api/public/mobile/properties/$id/collaborator-link'
+      preLoaderRoute: typeof ApiPublicMobilePropertiesIdCollaboratorLinkRouteImport
+      parentRoute: typeof ApiPublicMobilePropertiesIdRoute
+    }
+    '/api/public/mobile/properties/$id/delete': {
+      id: '/api/public/mobile/properties/$id/delete'
+      path: '/delete'
+      fullPath: '/api/public/mobile/properties/$id/delete'
+      preLoaderRoute: typeof ApiPublicMobilePropertiesIdDeleteRouteImport
+      parentRoute: typeof ApiPublicMobilePropertiesIdRoute
+    }
+    '/api/public/mobile/properties/$id/documents': {
+      id: '/api/public/mobile/properties/$id/documents'
+      path: '/documents'
+      fullPath: '/api/public/mobile/properties/$id/documents'
+      preLoaderRoute: typeof ApiPublicMobilePropertiesIdDocumentsRouteImport
+      parentRoute: typeof ApiPublicMobilePropertiesIdRoute
+    }
     '/api/public/mobile/properties/$id/form': {
       id: '/api/public/mobile/properties/$id/form'
       path: '/form'
@@ -8515,11 +8728,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobilePropertiesIdFormRouteImport
       parentRoute: typeof ApiPublicMobilePropertiesIdRoute
     }
+    '/api/public/mobile/properties/$id/offer': {
+      id: '/api/public/mobile/properties/$id/offer'
+      path: '/offer'
+      fullPath: '/api/public/mobile/properties/$id/offer'
+      preLoaderRoute: typeof ApiPublicMobilePropertiesIdOfferRouteImport
+      parentRoute: typeof ApiPublicMobilePropertiesIdRoute
+    }
+    '/api/public/mobile/properties/$id/owner-report': {
+      id: '/api/public/mobile/properties/$id/owner-report'
+      path: '/owner-report'
+      fullPath: '/api/public/mobile/properties/$id/owner-report'
+      preLoaderRoute: typeof ApiPublicMobilePropertiesIdOwnerReportRouteImport
+      parentRoute: typeof ApiPublicMobilePropertiesIdRoute
+    }
     '/api/public/mobile/properties/$id/photos': {
       id: '/api/public/mobile/properties/$id/photos'
       path: '/photos'
       fullPath: '/api/public/mobile/properties/$id/photos'
       preLoaderRoute: typeof ApiPublicMobilePropertiesIdPhotosRouteImport
+      parentRoute: typeof ApiPublicMobilePropertiesIdRoute
+    }
+    '/api/public/mobile/properties/$id/portal-stats': {
+      id: '/api/public/mobile/properties/$id/portal-stats'
+      path: '/portal-stats'
+      fullPath: '/api/public/mobile/properties/$id/portal-stats'
+      preLoaderRoute: typeof ApiPublicMobilePropertiesIdPortalStatsRouteImport
       parentRoute: typeof ApiPublicMobilePropertiesIdRoute
     }
     '/api/public/mobile/properties/$id/portals': {
@@ -8808,6 +9042,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/mobile/platform/tickets/$id/status'
       preLoaderRoute: typeof ApiPublicMobilePlatformTicketsIdStatusRouteImport
       parentRoute: typeof ApiPublicMobilePlatformTicketsIdRoute
+    }
+    '/api/public/mobile/properties/$id/documents/$docId': {
+      id: '/api/public/mobile/properties/$id/documents/$docId'
+      path: '/$docId'
+      fullPath: '/api/public/mobile/properties/$id/documents/$docId'
+      preLoaderRoute: typeof ApiPublicMobilePropertiesIdDocumentsDocIdRouteImport
+      parentRoute: typeof ApiPublicMobilePropertiesIdDocumentsRoute
     }
     '/api/public/mobile/properties/$id/photos/$photoId': {
       id: '/api/public/mobile/properties/$id/photos/$photoId'
@@ -9810,6 +10051,21 @@ const ApiPublicMobilePlatformRouteWithChildren =
     ApiPublicMobilePlatformRouteChildren,
   )
 
+interface ApiPublicMobilePropertiesIdDocumentsRouteChildren {
+  ApiPublicMobilePropertiesIdDocumentsDocIdRoute: typeof ApiPublicMobilePropertiesIdDocumentsDocIdRoute
+}
+
+const ApiPublicMobilePropertiesIdDocumentsRouteChildren: ApiPublicMobilePropertiesIdDocumentsRouteChildren =
+  {
+    ApiPublicMobilePropertiesIdDocumentsDocIdRoute:
+      ApiPublicMobilePropertiesIdDocumentsDocIdRoute,
+  }
+
+const ApiPublicMobilePropertiesIdDocumentsRouteWithChildren =
+  ApiPublicMobilePropertiesIdDocumentsRoute._addFileChildren(
+    ApiPublicMobilePropertiesIdDocumentsRouteChildren,
+  )
+
 interface ApiPublicMobilePropertiesIdPhotosRouteChildren {
   ApiPublicMobilePropertiesIdPhotosPhotoIdRoute: typeof ApiPublicMobilePropertiesIdPhotosPhotoIdRoute
 }
@@ -9826,10 +10082,20 @@ const ApiPublicMobilePropertiesIdPhotosRouteWithChildren =
   )
 
 interface ApiPublicMobilePropertiesIdRouteChildren {
+  ApiPublicMobilePropertiesIdActionsRoute: typeof ApiPublicMobilePropertiesIdActionsRoute
+  ApiPublicMobilePropertiesIdAgentRoute: typeof ApiPublicMobilePropertiesIdAgentRoute
+  ApiPublicMobilePropertiesIdArchiveRoute: typeof ApiPublicMobilePropertiesIdArchiveRoute
   ApiPublicMobilePropertiesIdAutofillRoute: typeof ApiPublicMobilePropertiesIdAutofillRoute
   ApiPublicMobilePropertiesIdCheckRoute: typeof ApiPublicMobilePropertiesIdCheckRoute
+  ApiPublicMobilePropertiesIdCloneRoute: typeof ApiPublicMobilePropertiesIdCloneRoute
+  ApiPublicMobilePropertiesIdCollaboratorLinkRoute: typeof ApiPublicMobilePropertiesIdCollaboratorLinkRoute
+  ApiPublicMobilePropertiesIdDeleteRoute: typeof ApiPublicMobilePropertiesIdDeleteRoute
+  ApiPublicMobilePropertiesIdDocumentsRoute: typeof ApiPublicMobilePropertiesIdDocumentsRouteWithChildren
   ApiPublicMobilePropertiesIdFormRoute: typeof ApiPublicMobilePropertiesIdFormRoute
+  ApiPublicMobilePropertiesIdOfferRoute: typeof ApiPublicMobilePropertiesIdOfferRoute
+  ApiPublicMobilePropertiesIdOwnerReportRoute: typeof ApiPublicMobilePropertiesIdOwnerReportRoute
   ApiPublicMobilePropertiesIdPhotosRoute: typeof ApiPublicMobilePropertiesIdPhotosRouteWithChildren
+  ApiPublicMobilePropertiesIdPortalStatsRoute: typeof ApiPublicMobilePropertiesIdPortalStatsRoute
   ApiPublicMobilePropertiesIdPortalsRoute: typeof ApiPublicMobilePropertiesIdPortalsRoute
   ApiPublicMobilePropertiesIdStatusRoute: typeof ApiPublicMobilePropertiesIdStatusRoute
   ApiPublicMobilePropertiesIdTextsRoute: typeof ApiPublicMobilePropertiesIdTextsRoute
@@ -9837,13 +10103,33 @@ interface ApiPublicMobilePropertiesIdRouteChildren {
 
 const ApiPublicMobilePropertiesIdRouteChildren: ApiPublicMobilePropertiesIdRouteChildren =
   {
+    ApiPublicMobilePropertiesIdActionsRoute:
+      ApiPublicMobilePropertiesIdActionsRoute,
+    ApiPublicMobilePropertiesIdAgentRoute:
+      ApiPublicMobilePropertiesIdAgentRoute,
+    ApiPublicMobilePropertiesIdArchiveRoute:
+      ApiPublicMobilePropertiesIdArchiveRoute,
     ApiPublicMobilePropertiesIdAutofillRoute:
       ApiPublicMobilePropertiesIdAutofillRoute,
     ApiPublicMobilePropertiesIdCheckRoute:
       ApiPublicMobilePropertiesIdCheckRoute,
+    ApiPublicMobilePropertiesIdCloneRoute:
+      ApiPublicMobilePropertiesIdCloneRoute,
+    ApiPublicMobilePropertiesIdCollaboratorLinkRoute:
+      ApiPublicMobilePropertiesIdCollaboratorLinkRoute,
+    ApiPublicMobilePropertiesIdDeleteRoute:
+      ApiPublicMobilePropertiesIdDeleteRoute,
+    ApiPublicMobilePropertiesIdDocumentsRoute:
+      ApiPublicMobilePropertiesIdDocumentsRouteWithChildren,
     ApiPublicMobilePropertiesIdFormRoute: ApiPublicMobilePropertiesIdFormRoute,
+    ApiPublicMobilePropertiesIdOfferRoute:
+      ApiPublicMobilePropertiesIdOfferRoute,
+    ApiPublicMobilePropertiesIdOwnerReportRoute:
+      ApiPublicMobilePropertiesIdOwnerReportRoute,
     ApiPublicMobilePropertiesIdPhotosRoute:
       ApiPublicMobilePropertiesIdPhotosRouteWithChildren,
+    ApiPublicMobilePropertiesIdPortalStatsRoute:
+      ApiPublicMobilePropertiesIdPortalStatsRoute,
     ApiPublicMobilePropertiesIdPortalsRoute:
       ApiPublicMobilePropertiesIdPortalsRoute,
     ApiPublicMobilePropertiesIdStatusRoute:
@@ -10364,6 +10650,7 @@ const rootRouteChildren: RootRouteChildren = {
     ApiPublicHomepitchV1PropertiesRouteWithChildren,
   ApiPublicListingsMediaIdRoute: ApiPublicListingsMediaIdRoute,
   ApiPublicMetaOauthCallbackRoute: ApiPublicMetaOauthCallbackRoute,
+  ApiPublicMobileOwnerReportsIdRoute: ApiPublicMobileOwnerReportsIdRoute,
   ApiPublicNeutralOfferMediaCodeIndexRoute:
     ApiPublicNeutralOfferMediaCodeIndexRoute,
   ApiPublicPartnerV1SplatRoute: ApiPublicPartnerV1SplatRoute,

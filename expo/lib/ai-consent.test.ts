@@ -67,6 +67,7 @@ const AI_OPERATIONS = [
   "createMobileContract",
   "startMobileStudio",
   "startMobileFloorPlan",
+  "generateMobileOwnerReport",
 ];
 
 test("IP2: fiecare funcție cu AI din aplicație trece prin poarta de acord înainte de cerere", () => {

@@ -111,16 +111,5 @@ export const deleteProperty = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ propertyId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const ctx = context as unknown as { userId: string; supabase: RpcClient };
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { enqueueStatusWithdrawals } = await import("@/lib/portals/status-withdraw.server");
-    const { logOperation } = await import("@/lib/portals.functions");
-    const { clearProperstarCache } = await import("@/lib/portals/properstar/cache");
-    const out = await deletePropertyCore(
-      ctx.supabase,
-      supabaseAdmin as never,
-      { propertyId: data.propertyId, actorId: ctx.userId },
-      { enqueue: enqueueStatusWithdrawals, logOperation: async (i) => void (await logOperation(i)) },
-    );
-    clearProperstarCache(out.organizationId);
-    return out;
+    return (await import("@/lib/property-delete.server")).deletePropertyForUser(ctx, data.propertyId);
   });
