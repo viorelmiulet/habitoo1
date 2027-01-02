@@ -97,9 +97,9 @@ const coverOf = (item: { path: string; file: string; cover: string }) => {
 const jpeg = (file: string) => readFileSync(`public/assets/${file}`).toString("latin1");
 
 describe("SP6 — imaginile de distribuire, legate de titlu, copertă și model", () => {
-  it("sunt 83: fiecare pagină publică cu imagine proprie și fiecare articol cu copertă aleasă, fiecare notată o singură dată", () => {
+  it("sunt 84: fiecare pagină publică cu imagine proprie și fiecare articol cu copertă aleasă, fiecare notată o singură dată", () => {
     expect(items).toHaveLength(PUBLIC_COVER_PATHS.size + Object.keys(BLOG_COVERS).length);
-    expect(items).toHaveLength(83);
+    expect(items).toHaveLength(84);
     expect(Object.keys(SHARE_MANIFEST).sort()).toEqual(items.map((item) => item.file).sort());
   });
 
@@ -138,7 +138,7 @@ describe("SP6 — imaginile de distribuire, legate de titlu, copertă și model"
     expect(sharePrint("Titlu inventat", '{"glyph":"lea"}')).not.toBe(base);
     expect(sharePrint("Titlu inventat", '{"glyph":"pro"}', "model-vechi")).not.toBe(base);
     expect(SHARE_MODEL).toBe("sp6");
-    expect(new Set(Object.values(SHARE_MANIFEST).map((entry) => entry.print)).size).toBe(83);
+    expect(new Set(Object.values(SHARE_MANIFEST).map((entry) => entry.print)).size).toBe(84);
   });
 
   it("adresa imaginii poartă amprenta ei, deci rețelele o reîncarcă numai când s-a schimbat", () => {

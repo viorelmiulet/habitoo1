@@ -13,6 +13,7 @@ Apeși Publică în fișa proprietății, iar anunțul pleacă imediat spre port
 * [La Cheie](/integrari/la-cheie)
 * [Imospot.ro](/integrari/imospot)
 * [imo24.ro](/integrari/imo24)
+* [Vrexa.ro](/integrari/vrexa)
 * [HomeZZ.ro + Lajumate.ro](/integrari/homezz)
 * [ZonaTa.ro](/integrari/zonata)
 * [HomeDirect.ro](/integrari/homedirect)
@@ -49,6 +50,7 @@ Bifezi portalul la ofertele alese, iar portalul le preia singur, periodic. Modif
 Mesajele clienților de pe aceste portaluri ajung ca lead-uri în Habitoo, la agentul proprietății, fără să le copiezi de mână.
 
 * [Properstar](/integrari/properstar)
+* [Vrexa.ro](/integrari/vrexa)
 * [HomeZZ.ro + Lajumate.ro](/integrari/homezz)
 * [Storia.ro + OLX.ro](/integrari/storia)
 * [Housera.ro](/integrari/housera)
@@ -87,6 +89,7 @@ Mesajele de pe portalurile compatibile ajung ca lead-uri la agentul proprietăț
 | [La Cheie](/integrari/la-cheie) | Da | Da | Da | Nu |
 | [Imospot.ro](/integrari/imospot) | Da | Da | Da | Nu |
 | [imo24.ro](/integrari/imo24) | Da | Da | Da | Nu |
+| [Vrexa.ro](/integrari/vrexa) | Da | Da | Da | Da |
 | [HomeZZ.ro + Lajumate.ro](/integrari/homezz) | Da | Da | Da | Da |
 | [ZonaTa.ro](/integrari/zonata) | Da | Da | Da | Nu |
 | [HomeDirect.ro](/integrari/homedirect) | Da | Da | Da | Nu |
@@ -218,6 +221,16 @@ Publici cu poze și agent responsabil trimise automat.
 
 [Vezi detalii](/integrari/imo24)
 
+### Vrexa.ro
+
+Publici direct, vezi verificarea Vrexa și primești mesajele ca lead-uri.
+
+* Publicare directă
+* Retragere automată
+* Lead-uri în CRM
+
+[Vezi detalii](/integrari/vrexa)
+
 ### HomeZZ.ro + Lajumate.ro
 
 Prin integrarea HomeZZ.ro publici anunțurile agenției direct din Habitoo, iar ele apar automat și pe Lajumate.ro. Adaugi, actualizezi, retragi și reactivezi anunțurile din CRM, fără să introduci din nou oferta pe portal. O proprietate oferită la vânzare și la închiriere devine două anunțuri separate, cu până la 18 fotografii fiecare.
@@ -243,6 +256,7 @@ Fără cheie de introdus; conturile se creează la primul anunț.
 
 * Publicare directă
 * Retragere automată
+* Activezi singur
 
 [Vezi detalii](/integrari/homedirect)
 
@@ -252,6 +266,7 @@ Habitoo trimite anunțurile agenției direct pe Vumsi.com, prin contul de parten
 
 * Publicare directă
 * Retragere automată
+* Activezi singur
 
 [Vezi detalii](/integrari/vumsi)
 

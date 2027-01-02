@@ -282,7 +282,9 @@ describe("AP1 — data paginilor publice schimbate", () => {
     expect(contentModified("/integrari/vumsi")).toBe("2027-01-02");
     expect(contentModified("/integrari/homedirect")).toBe("2027-01-02");
     expect(contentModified("/integrari/storia")).toBe("2026-12-29");
-    expect(contentModified("/integrari/imobiliare-ro")).toBe("2026-12-30");
-    expect(contentModified("/integrari")).toBe("2026-12-29");
+    // IN1 (aceeași zi): lista /integrari și paginile cu activarea corectată au primit și ele data nouă.
+    expect(contentModified("/integrari/imobiliare-ro")).toBe("2027-01-02");
+    expect(contentModified("/integrari")).toBe("2027-01-02");
+    expect(contentModified("/integrari/imove")).toBe("2026-11-17");
   });
 });

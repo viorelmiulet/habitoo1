@@ -80,8 +80,8 @@ describe("/integrari — HTML de server", () => {
   });
 
   it("titlul păstrează textul întreg, cu numărul de portaluri", () => {
-    const title = `Integrări cu ${portalsLabel(34)} imobiliare din România`;
-    const html = renderToString(<h1><CountedTitle title={title} count={34} /></h1>);
+    const title = `Integrări cu ${portalsLabel(36)} imobiliare din România`;
+    const html = renderToString(<h1><CountedTitle title={title} count={36} /></h1>);
     expect(html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, "")).toBe(title);
     expect(html).toContain("data-count-up");
   });
@@ -136,12 +136,12 @@ describe("/integrari — după încărcare", () => {
 describe("/integrari — mișcare redusă", () => {
   it("nu se animă nimic: fără rulare, fără linii desenate, fără numărătoare, fără intrări", async () => {
     reduced = true;
-    await mount(<><IntegrationsIllustration /><IntegrationsOverview /><h1><CountedTitle title="Integrări cu 34 de portaluri" count={34} /></h1>{demo}</>);
+    await mount(<><IntegrationsIllustration /><IntegrationsOverview /><h1><CountedTitle title="Integrări cu 36 de portaluri" count={36} /></h1>{demo}</>);
     for (const tour of host.querySelectorAll(".demo-tour")) expect(tour.getAttribute("data-play")).toBeNull();
     expect(host.querySelector(".draw-line--in")).toBeNull();
     expect(host.querySelector(".anim-in")).toBeNull();
     expect(host.querySelector(".anim-wait")).toBeNull();
-    expect(host.querySelector("[data-count-up]")!.textContent).toBe("34");
+    expect(host.querySelector("[data-count-up]")!.textContent).toBe("36");
     expect(host.querySelector("[data-count-up]")!.getAttribute("data-motion")).toBe("static");
     const before = host.querySelector(".demo-screen");
     act(() => replay().click());

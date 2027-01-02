@@ -8,7 +8,7 @@ import { isKeyRequestPortal } from "./imospot-key-request";
 export const INTEGRATION_PAGES_LASTMOD = "2026-12-13";
 
 /** Portaluri unde Habitoo preia efectiv mesajele ca lead-uri (webhook/parser în cod). */
-const LEAD_PORTALS = new Set(["storia", "vdi", "properstar", "housera", "homezz"]);
+const LEAD_PORTALS = new Set(["storia", "vdi", "vrexa", "properstar", "housera", "homezz"]);
 
 type Content = {
   slug: string;
@@ -214,17 +214,39 @@ const CONTENT: Record<string, Content> = {
       "Pozele proprietății și agentul responsabil se trimit automat împreună cu anunțul. Astfel, pentru oferta publicată pe imo24.ro se folosește agentul care se ocupă de proprietate în Habitoo, fără să completezi separat aceste informații la fiecare trimitere.",
       "Dacă aceeași proprietate este oferită atât la vânzare, cât și la închiriere, pe imo24.ro se trimit două anunțuri: unul pentru fiecare tranzacție. Integrarea nu folosește creditele și nici promovările imo24 din Habitoo.",
     ],
-    activation: "Administratorul agenției cere activarea din Setări → Portaluri, iar echipa Habitoo o aprobă. Agenția generează cheia în panoul imo24.ro, cu drept de scriere, iar echipa Habitoo o introduce pentru conectare.",
+    activation: "Administratorul agenției generează cheia în panoul imo24.ro, cu drept de scriere, o introduce în Habitoo, la Setări → Portaluri, și activează singur portalul. Nu trebuie să aștepte aprobarea echipei Habitoo.",
     notes: [
       "Cheia trebuie generată în panoul imo24.ro cu drept de scriere, pentru a putea trimite anunțurile.",
       "Pozele și agentul responsabil se trimit automat la publicarea ofertei.",
       "Creditele și promovările imo24 nu se folosesc din Habitoo.",
     ],
     faq: [
-      { q: "Cine introduce cheia imo24.ro?", a: "Agenția o generează în panoul imo24.ro, cu drept de scriere, iar echipa Habitoo o introduce. Activarea este cerută de administratorul agenției din Setări → Portaluri și aprobată de echipa Habitoo." },
+      { q: "Cine introduce cheia imo24.ro?", a: "Administratorul agenției. O generează în panoul imo24.ro, cu drept de scriere, o introduce în Setări → Portaluri, poate testa conexiunea și activează singur portalul, fără aprobarea echipei Habitoo." },
       { q: "Cum apare o proprietate oferită și la vânzare, și la închiriere?", a: "Se trimit două anunțuri pe imo24.ro, unul pentru vânzare și unul pentru închiriere. Pozele și agentul responsabil sunt trimise automat împreună cu oferta." },
       { q: "Pot folosi creditele sau promovările imo24 din Habitoo?", a: "Nu. Integrarea acoperă publicarea, actualizarea și retragerea anunțurilor, dar nu folosește creditele și promovările imo24 din Habitoo." },
     ],
+  },
+  vrexa: {
+    slug: "vrexa",
+    name: "Vrexa.ro",
+    description: "Publici, actualizezi și retragi anunțurile pe Vrexa.ro din Habitoo CRM: vezi rezultatul verificării, iar mesajele clienților ajung ca lead-uri în CRM.",
+    intro: [
+      "Habitoo trimite anunțurile agenției direct pe Vrexa.ro, din fișa proprietății, fără să le introduci din nou pe portal. O proprietate oferită și la vânzare, și la închiriere devine două anunțuri separate, cu până la 20 de poze fiecare.",
+      "Fiecare anunț trimis trece prin verificarea făcută de Vrexa. În Habitoo vezi, pe cardul portalului, dacă anunțul este în verificare, publicat, cu linkul lui, sau respins, cu motivul primit de la Vrexa. La o respingere, agentul responsabil primește o notificare. Și modificările trimise ulterior trec din nou prin verificare.",
+      "Mesajele pe care clienții le scriu pe Vrexa.ro ajung în Habitoo ca lead-uri, legate de proprietate și de agentul ei, iar agentul poate răspunde din Habitoo. Mesajele sosesc numai dacă sunt pornite în contul Vrexa al agenției.",
+    ],
+    activation: "Administratorul agenției generează datele de acces în contul Vrexa al agenției, la Configurare agenție, în secțiunea de integrare: un identificator și un cod secret, afișat o singură dată. Le introduce în Habitoo, la Setări → Portaluri, testează conexiunea și activează singur portalul. Codul secret se păstrează criptat.",
+    notes: [
+      "Datele de acces le generează agenția în contul Vrexa; codul secret se afișează acolo o singură dată.",
+      "Anunțul are nevoie de poziția pe hartă, de un titlu de cel puțin 10 caractere și de o descriere de cel puțin 50.",
+      "Retragerea scoate anunțul de pe Vrexa.ro; îl poți publica din nou oricând.",
+    ],
+    faq: [
+      { q: "De unde iau datele de acces Vrexa?", a: "Administratorul agenției le generează în contul Vrexa, la Configurare agenție, în secțiunea de integrare, apoi le introduce în Habitoo, la Setări → Portaluri." },
+      { q: "De ce anunțul apare în verificare?", a: "Vrexa verifică fiecare anunț înainte să îl afișeze, inclusiv după o modificare. Habitoo arată rezultatul primit: în verificare, publicat, cu linkul anunțului, sau respins, cu motivul. La respingere, agentul responsabil primește o notificare." },
+      { q: "Unde văd mesajele clienților de pe Vrexa.ro?", a: "Mesajele ajung în Habitoo ca lead-uri, la agentul proprietății, care poate răspunde din Habitoo. Dacă mesajele sunt oprite în contul Vrexa al agenției, le pornești de acolo, din secțiunea de integrare." },
+    ],
+    website: { href: "https://vrexa.ro", label: "vrexa.ro" },
   },
   zonata: {
     slug: "zonata",
@@ -235,14 +257,14 @@ const CONTENT: Record<string, Content> = {
       "Anunțul trimis trece prin verificarea automată ZonaTa. În Habitoo vezi dacă este În verificare, Publicat sau Respins, iar în cazul respingerii vezi și motivul. La fiecare anunț se trimit cel mult 10 poze.",
       "Retragerea lasă anunțul inactiv în contul ZonaTa al agenției și permite republicarea lui. Dacă proprietatea este oferită și la vânzare, și la închiriere, se trimit două anunțuri separate, câte unul pentru fiecare tranzacție.",
     ],
-    activation: "Administratorul agenției cere activarea din Setări → Portaluri, iar echipa Habitoo o aprobă. Agenția creează cheia în contul ZonaTa, din Contul meu, în secțiunea cheilor de conectare, iar echipa Habitoo o introduce.",
+    activation: "Administratorul agenției creează cheia în contul ZonaTa, din Contul meu, în secțiunea cheilor de conectare, o introduce în Habitoo, la Setări → Portaluri, și activează singur portalul. Nu trebuie să aștepte aprobarea echipei Habitoo.",
     notes: [
       "Publicarea reală cere pachetul Enterprise cu acces pentru conectare, plătit de agenție la ZonaTa.",
       "ZonaTa verifică automat anunțul; rezultatul și motivul unei respingeri se văd în Habitoo.",
       "Se trimit maximum 10 poze; o proprietate oferită la vânzare și închiriere devine două anunțuri.",
     ],
     faq: [
-      { q: "De unde iau cheia ZonaTa?", a: "Agenția creează cheia în contul ZonaTa, din Contul meu, în secțiunea cheilor de conectare. Echipa Habitoo o introduce după cererea de activare făcută de administrator din Setări → Portaluri." },
+      { q: "De unde iau cheia ZonaTa?", a: "Agenția creează cheia în contul ZonaTa, din Contul meu, în secțiunea cheilor de conectare. Administratorul agenției o introduce în Setări → Portaluri, poate testa conexiunea și activează singur portalul." },
       { q: "De ce anunțul apare În verificare sau Respins?", a: "ZonaTa verifică automat anunțul înainte de publicare. Habitoo afișează rezultatul primit: În verificare, Publicat sau Respins. Dacă anunțul este respins, vezi și motivul transmis de ZonaTa." },
       { q: "Pot republica un anunț retras?", a: "Da. Retragerea îl lasă inactiv în contul ZonaTa, fără să-l elimine definitiv. Îl poți republica; pentru publicarea reală agenția trebuie să aibă pachetul Enterprise cu acces pentru conectare." },
     ],
@@ -275,16 +297,16 @@ const CONTENT: Record<string, Content> = {
     intro: [
       "Integrarea Imopedia.ro îți permite să publici anunțurile din Habitoo, să trimiți actualizările și să retragi ofertele de pe portal. Lucrezi cu proprietatea din CRM, iar aceste acțiuni se fac din același loc, fără să rescrii anunțul separat.",
       "Pozele proprietății se încarcă automat pe Imopedia odată cu trimiterea anunțului. Când actualizezi oferta, folosești integrarea pentru a trimite modificările, iar când nu mai vrei anunțul pe portal îl poți retrage din Habitoo.",
-      "Dacă bifezi Promovat pentru ofertă, Habitoo trimite anunțul ca Gold pe Imopedia. Datele de acces pentru conectare sunt emise de Imopedia, iar echipa Habitoo le introduce după aprobarea cererii de activare a agenției.",
+      "Dacă bifezi Promovat pentru ofertă, Habitoo trimite anunțul ca Gold pe Imopedia. Datele de acces pentru conectare sunt emise de Imopedia, iar administratorul agenției le introduce în Habitoo și activează singur portalul.",
     ],
-    activation: "Administratorul agenției cere activarea din Setări → Portaluri, iar echipa Habitoo o aprobă. Imopedia emite utilizatorul, parola și ID-ul agenției; le soliciți la support@imopedia.ro, iar echipa Habitoo le introduce pentru conectare.",
+    activation: "Imopedia emite utilizatorul, parola și ID-ul agenției; le soliciți la support@imopedia.ro. Administratorul agenției le introduce în Habitoo, la Setări → Portaluri, și activează singur portalul, fără aprobarea echipei Habitoo.",
     notes: [
-      "Utilizatorul, parola și ID-ul agenției sunt emise de Imopedia și introduse de echipa Habitoo.",
+      "Utilizatorul, parola și ID-ul agenției sunt emise de Imopedia și introduse de administratorul agenției.",
       "Integrarea acoperă publicarea, actualizarea și retragerea; pozele se încarcă automat pe portal.",
       "Bifa Promovat trimite anunțul ca Gold pe Imopedia.",
     ],
     faq: [
-      { q: "De unde primesc datele de acces Imopedia?", a: "Imopedia le emite pentru agenție: utilizator, parolă și ID agenție. Le soliciți la support@imopedia.ro, iar echipa Habitoo le introduce după aprobarea activării cerute din Setări → Portaluri." },
+      { q: "De unde primesc datele de acces Imopedia?", a: "Imopedia le emite pentru agenție: utilizator, parolă și ID agenție. Le soliciți la support@imopedia.ro, apoi administratorul agenției le introduce în Setări → Portaluri și activează singur portalul." },
       { q: "Pozele se încarcă separat pe Imopedia?", a: "Nu trebuie să le încarci separat pentru anunțul trimis prin integrare. Habitoo încarcă automat pozele proprietății pe Imopedia, împreună cu publicarea ofertei din CRM." },
       { q: "Cum trimit un anunț ca Gold?", a: "Bifezi Promovat pentru ofertă în Habitoo. La trimitere, anunțul este trimis ca Gold pe Imopedia. Publicarea, actualizarea și retragerea rămân disponibile din fișa proprietății." },
     ],
@@ -384,7 +406,7 @@ const CONTENT: Record<string, Content> = {
       "Conectezi contul agenției o singură dată. De atunci, apeși Publică în Habitoo, iar anunțul ajunge online pe Imobiliare.ro, cu poze, cu watermark-ul agenției dacă l-ai activat. Agenții echipei se sincronizează automat la prima publicare.",
       "Când modifici proprietatea, trimiți varianta nouă tot cu Publică, iar dacă renunți la anunț îl retragi dintr-un clic.",
     ],
-    activation: "Administratorul agenției solicită activarea din Setări → Portaluri, iar echipa Habitoo o aprobă. Apoi conectezi contul agenției de pe Imobiliare.ro cu utilizatorul și parola lui; parola se folosește doar o dată, la conectare.",
+    activation: "Administratorul agenției intră în Setări → Portaluri, conectează contul agenției de pe Imobiliare.ro cu utilizatorul și parola lui și activează singur portalul, fără aprobarea echipei Habitoo. Parola se folosește doar o dată, la conectare.",
     notes: [
       "Locația anunțului trebuie aleasă până la nivel de zonă, din lista portalului.",
       "Retragerea trece anunțul în ciornă pe portal, deci îl poți republica oricând.",
@@ -506,7 +528,7 @@ const CONTENT: Record<string, Content> = {
       "Habitoo îți dă o cheie pe care o introduci o singură dată în contul HomePitch, în secțiunea de setări CRM. Cheia acoperă toți agenții agenției.",
       "Dacă vrei ca oferta să apară mai repede, poți activa importul instant: la bifarea ofertei, HomePitch este anunțat imediat.",
     ],
-    activation: "Administratorul agenției solicită activarea din Setări → Portaluri, iar echipa Habitoo o aprobă. Apoi copiezi cheia afișată în Habitoo și o introduci în contul HomePitch, la setările CRM.",
+    activation: "Administratorul agenției activează singur HomePitch.ro din Setări → Portaluri, fără aprobarea echipei Habitoo. Tot acolo generează cheia, pe care o copiază și o introduce în contul HomePitch, la setările CRM.",
     notes: [
       "Oferta are nevoie de locație pe hartă, agent cu email, titlu, descriere și preț în euro.",
       "Ofertele cu preț în altă monedă decât euro nu se trimit.",

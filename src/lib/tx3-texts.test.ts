@@ -10,7 +10,7 @@ import { INTEGRATION_PAGES } from "@/lib/portals/integration-pages";
 import { IMOBILIARE_CARD_PROMOTION_IDS } from "@/lib/portals/imobiliare/card-promotions";
 import { imobiliarePromotion } from "@/lib/portals/imobiliare/promotions";
 import { partnerAgenciesFaq, partnerListingRules } from "@/components/marketing/partner-agencies-content";
-import { CONTENT_MODIFIED, SLUG_PAGE_MODIFIED, TX1_REVISION, TX3_REVISION, contentModified } from "@/lib/marketing/content-revisions";
+import { CONTENT_MODIFIED, IN1_DYNAMIC_SLUGS, IN1_REVISION, SLUG_PAGE_MODIFIED, TX1_REVISION, TX3_REVISION, contentModified } from "@/lib/marketing/content-revisions";
 import { FEATURE_PAGES } from "@/lib/marketing/feature-pages";
 import { publicHead } from "@/components/marketing/public-head";
 import { buildStaticSitemapXml } from "@/lib/blog-discovery";
@@ -123,18 +123,22 @@ describe("Agenții partenere: profilul public", () => {
 describe("data „Actualizat”", () => {
   it("se schimbă numai pe paginile cu text schimbat la TX1 și acum", () => {
     expect([TX1_REVISION, TX3_REVISION]).toEqual(["2026-12-29", "2026-12-30"]);
-    for (const path of ["/functionalitati", "/integrari", "/dezvoltatori", "/aplicatie-mobila", "/comparatie", "/alternative", "/termeni", "/anunturi-proprietari", "/analiza-comparativa-de-piata", "/functionalitati/proprietati", "/integrari/storia"]) expect(contentModified(path), path).toBe(TX1_REVISION);
-    for (const path of ["/agentii", "/integrari/imobiliare-ro"]) expect(contentModified(path), path).toBe(TX3_REVISION);
-    expect(Object.entries({ ...CONTENT_MODIFIED, ...SLUG_PAGE_MODIFIED }).filter(([, date]) => date === TX3_REVISION).map(([path]) => path).sort()).toEqual(["/", "/agentii", "/comparatie/cost-crm-pe-agentie-vs-pe-agent", "/integrari/imobiliare-ro", "/intrebari-frecvente", "/preturi"]); // cu paginile de la TX4
+    for (const path of ["/functionalitati", "/dezvoltatori", "/aplicatie-mobila", "/comparatie", "/alternative", "/termeni", "/anunturi-proprietari", "/analiza-comparativa-de-piata", "/functionalitati/proprietati", "/integrari/storia"]) expect(contentModified(path), path).toBe(TX1_REVISION);
+    for (const path of ["/agentii"]) expect(contentModified(path), path).toBe(TX3_REVISION);
+    // IN1: lista /integrari, pagina nouă Vrexa.ro și paginile cu activarea corectată.
+    for (const path of ["/integrari", "/integrari/vrexa", "/integrari/imo24", "/integrari/zonata", "/integrari/imopedia", "/integrari/imobiliare-ro", "/integrari/homepitch", "/integrari/vind-ro", "/integrari/cauta-ro", "/integrari/propri-ro", "/integrari/vand-ro"]) expect(contentModified(path), path).toBe(IN1_REVISION);
+    expect(Object.entries({ ...CONTENT_MODIFIED, ...SLUG_PAGE_MODIFIED }).filter(([, date]) => date === TX3_REVISION).map(([path]) => path).sort()).toEqual(["/", "/agentii", "/comparatie/cost-crm-pe-agentie-vs-pe-agent", "/intrebari-frecvente", "/preturi"]); // cu paginile de la TX4
   });
   it("paginile neatinse își păstrează data", () => {
     expect(contentModified("/despre")).toBe("2026-09-27");
     expect(contentModified("/dictionar-imobiliar")).toBe("2026-12-26");
-    for (const path of ["/contact", "/import-proprietati", "/colaborare-intre-agentii", "/comisioane-agenti-imobiliari", "/extensie-chrome", "/functionalitati/ansambluri-rezidentiale", "/functionalitati/echipa-si-roluri", "/integrari/imove", "/integrari/homepitch", "/integrari/catalog-facebook", "/integrari/mvaimobiliare", "/integrari/portal-adaugat-din-superadmin"]) expect(contentModified(path), path).toBe("2026-11-17");
+    for (const path of ["/contact", "/import-proprietati", "/colaborare-intre-agentii", "/comisioane-agenti-imobiliari", "/extensie-chrome", "/functionalitati/ansambluri-rezidentiale", "/functionalitati/echipa-si-roluri", "/integrari/imove", "/integrari/catalog-facebook", "/integrari/mvaimobiliare", "/integrari/portal-adaugat-din-superadmin"]) expect(contentModified(path), path).toBe("2026-11-17");
   });
   it("fiecare adresă din lista paginilor schimbate există", () => {
     const known = new Set([...FEATURE_PAGES.map((p) => `/functionalitati/${p.slug}`), ...INTEGRATION_PAGES.map((p) => `/integrari/${p.slug}`)]);
-    for (const path of Object.keys(SLUG_PAGE_MODIFIED)) expect(known.has(path), path).toBe(true);
+    // IN1: portalurile adăugate din SuperAdmin au pagină numai cât sunt publice în baza de date, nu în registrul din cod.
+    const dynamic = new Set(IN1_DYNAMIC_SLUGS.map((slug) => `/integrari/${slug}`));
+    for (const path of Object.keys(SLUG_PAGE_MODIFIED)) expect(known.has(path) || dynamic.has(path), path).toBe(true);
   });
   it("textul, datele structurate și sitemap-ul au aceeași dată", () => {
     for (const path of ["/agentii", "/integrari/imobiliare-ro", "/preturi"]) {

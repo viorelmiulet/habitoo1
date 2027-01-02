@@ -3557,6 +3557,13 @@
       "when": 1798912138982,
       "tag": "0507_du1_workspaces",
       "breakpoints": true
+    },
+    {
+      "idx": 508,
+      "version": "7",
+      "when": 1798916990778,
+      "tag": "0508_in1_vind_ro_public",
+      "breakpoints": true
     }
   ]
 }

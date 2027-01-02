@@ -16,6 +16,7 @@ const summaries: Record<string, string> = {
   imobiliare_ro: "Anunțurile și agenții tăi ajung împreună pe portal.",
   imospot: "Publici, actualizezi și retragi anunțurile, fără dubluri.",
   imo24: "Publici cu poze și agent responsabil trimise automat.",
+  vrexa: "Publici direct, vezi verificarea Vrexa și primești mesajele ca lead-uri.",
   zonata: "Trimiți până la 10 poze și vezi rezultatul verificării ZonaTa.",
   homedirect: "Fără cheie de introdus; conturile se creează la primul anunț.",
   imopedia: "Publici cu poze automate și trimiți Gold prin bifa Promovat.",

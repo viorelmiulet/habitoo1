@@ -2,6 +2,7 @@
 Imaginile de distribuire (1200×630) ale paginilor publice și ale articolelor de blog, făcute din coperta fiecăreia.
 
 Rulare, cu serverul de dezvoltare pornit:  bun scripts/share-images/paths.ts | python3 scripts/share-images/shoot.py [adresa-serverului]
+Cu `SHARE_ONLY=/integrari/vrexa` în față face numai imaginea acelei pagini (mai multe adrese, cu virgulă).
 Cu `SHARE_ONLY=capturi` în față reface numai imaginile ale căror coperte arată o captură a interfeței (după `scripts/site-shots`).
 Deschide fiecare pagină, fotografiază coperta ei (`.sp-cv`), citește titlul (`h1`) și compune imaginea după modelul
 `SHARE_MODEL`: fundal bleumarin, sigla reală, titlul în Onest, Habi standard auriu lângă adresa site-ului și coperta în dreapta
@@ -62,6 +63,11 @@ async def main():
     # CP1: `SHARE_ONLY=capturi` reface numai imaginile ale căror coperte arată o captură a interfeței; restul rămân cum sunt.
     if os.environ.get("SHARE_ONLY") == "capturi":
         paths = [item for item in paths if "|capturi " in item["cover"]]
+        manifest = json.loads((ROOT / "src/lib/marketing/share-images.manifest.json").read_text())
+    # IN1: `SHARE_ONLY=/integrari/vrexa` (una sau mai multe adrese, cu virgulă) face numai imaginile acelor pagini.
+    elif os.environ.get("SHARE_ONLY", "").startswith("/"):
+        only = set(os.environ["SHARE_ONLY"].split(","))
+        paths = [item for item in paths if item["path"] in only]
         manifest = json.loads((ROOT / "src/lib/marketing/share-images.manifest.json").read_text())
     async with async_playwright() as p:
         browser = await p.chromium.launch()

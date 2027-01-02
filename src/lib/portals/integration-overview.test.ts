@@ -44,7 +44,7 @@ describe("public integrations overview", () => {
     expect(def?.configuration_schema.fields).toEqual([]);
   });
   it("only implemented lead integrations advertise lead intake", () => {
-    expect(INTEGRATION_OVERVIEW.filter((p) => p.badges.includes("Lead-uri în CRM")).map((p) => p.id).sort()).toEqual(["homezz", "housera", "mvaimobiliare", "properstar", "storia", "vdi"]);
+    expect(INTEGRATION_OVERVIEW.filter((p) => p.badges.includes("Lead-uri în CRM")).map((p) => p.id).sort()).toEqual(["homezz", "housera", "mvaimobiliare", "properstar", "storia", "vdi", "vrexa"]);
   });
   it("Housera card shows lead intake between withdrawal and self-activation", () => {
     const def = getPortalDefinition("housera");
@@ -98,11 +98,11 @@ describe("public integrations overview", () => {
 
   });
   it("sitemap dates only the updated overview", () => {
-    expect(buildStaticSitemapXml()).toContain("<loc>https://www.habitoo.ro/integrari</loc>\n    <lastmod>2026-12-29</lastmod>");
+    expect(buildStaticSitemapXml()).toContain("<loc>https://www.habitoo.ro/integrari</loc>\n    <lastmod>2027-01-02</lastmod>"); // IN1: lista a primit Vrexa.ro și vind.ro
     // Paginile de integrare au data ultimei schimbări de text: corectura TX1 (2026-12-29) pentru cele atinse atunci,
     // TX3 (2026-12-30) pentru Imobiliare.ro și data comună SEO1 (2026-11-17) pentru cele neatinse.
     expect(buildStaticSitemapXml()).toContain("<loc>https://www.habitoo.ro/integrari/storia</loc>\n    <lastmod>2026-12-29</lastmod>");
-    expect(buildStaticSitemapXml()).toContain("/integrari/imobiliare-ro</loc>\n    <lastmod>2026-12-30</lastmod>");
+    expect(buildStaticSitemapXml()).toContain("/integrari/imobiliare-ro</loc>\n    <lastmod>2027-01-02</lastmod>"); // IN1: activarea corectată
     expect(buildStaticSitemapXml()).toContain("/integrari/imove</loc>\n    <lastmod>2026-11-17</lastmod>");
   });
 });

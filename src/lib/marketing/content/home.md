@@ -62,6 +62,7 @@ Alegi unde apare anunțul. Când proprietatea se vinde, se retrage automat de pe
 * [La Cheie](/integrari/la-cheie)
 * [Imospot.ro](/integrari/imospot)
 * [imo24.ro](/integrari/imo24)
+* [Vrexa.ro](/integrari/vrexa)
 * [HomeZZ.ro + Lajumate.ro](/integrari/homezz)
 * [ZonaTa.ro](/integrari/zonata)
 * [HomeDirect.ro](/integrari/homedirect)
