@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 import { PortalOutcome, PropertyPortals, PublishingExtraOutcome } from "@/lib/api-schemas/mobile";
 import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import { phoneLinkBase } from "@/lib/mobile-links";
+import { scheduleForm, SCHEDULE_TEXT, storiaRenewView } from "@/lib/mobile-portal-hub";
 import { mobilePortalRefusal, mobilePortalRows, mobilePortalRules } from "@/lib/mobile-portals";
 import { loadMobileExtrasState, loadMobilePortalContext, mobileExtraSavers } from "@/lib/mobile-portals.server";
 import { applyMobileExtras, mobileExtraRows } from "@/lib/mobile-publishing-extras";
@@ -45,7 +46,15 @@ export const Route = createFileRoute("/api/public/mobile/properties/$id/portals"
           const origin = phoneLinkBase(request);
           const blocked = matrix.contactBlocks?.[input.id] ?? null;
           const extras = await loadMobileExtrasState({ supabase, userId, organizationId, agentOnly, propertyId: input.id }, matrix.canManage);
+          const cells = matrix.properties[input.id] ?? [];
+          // MB3: prelungirea automată Storia, numai cu Storia activată; o citire eșuată lasă cardul fără ea.
+          const storiaRenew = matrix.canManage && cells.some((cell) => cell.portalId === "storia" && cell.availability === "available" && cell.configured)
+            ? await import("@/lib/portals/storia/auto-renew-property.server").then((module) => module.readPropertyStoriaAutoRenew({ organizationId, propertyId: input.id })).then(storiaRenewView).catch(() => null)
+            : null;
+          const form = scheduleForm(Date.now());
           return {
+            scheduling: { button: SCHEDULE_TEXT.button, save: SCHEDULE_TEXT.save, change: SCHEDULE_TEXT.change, publishNow: SCHEDULE_TEXT.publishNow, cancel: SCHEDULE_TEXT.cancel, ...form },
+            storiaRenew,
             extras: mobileExtraRows(extras, origin),
             portals: mobilePortalRows(matrix.properties[input.id] ?? [], mobilePortalRules({ ...context, contactBlock: blocked, canManage: matrix.canManage }), origin),
             blocked,

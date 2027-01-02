@@ -117,8 +117,11 @@ export type AgencyPortalCatalogItem = {
 /** Catalogul platformei, cu statusul agenției din sesiune. READ-ONLY. */
 export const getAgencyPortalCatalog = createServerFn({ method: "POST" })
   .middleware([requireActiveOrgAuth])
-  .handler(async ({ context }): Promise<AgencyPortalCatalogItem[]> => {
-    const organizationId = await requireOrgAdminOrg(context as unknown as AuthContext);
+  .handler(async ({ context }): Promise<AgencyPortalCatalogItem[]> => agencyPortalCatalogForSession(context as unknown as AuthContext));
+
+/** MB3: catalogul agenției din sesiune, același pentru Setări → Portaluri și pentru aplicația de telefon. */
+export async function agencyPortalCatalogForSession(context: AuthContext): Promise<AgencyPortalCatalogItem[]> {
+    const organizationId = await requireOrgAdminOrg(context);
     const admin = await loadAdmin();
 
     const [{ data: connections }, { data: requests }, { data: catalogTokens }, { data: catalogLogs }] = await Promise.all([
@@ -224,7 +227,7 @@ export const getAgencyPortalCatalog = createServerFn({ method: "POST" })
           : null,
       };
     });
-  });
+}
 
 /** Nucleul cererii de activare, pentru agenția din sesiune. */
 export async function requestPortalActivationForSession(

@@ -1,7 +1,8 @@
 import { router } from "expo-router";
 import { Rise, useRise } from "@/components/app/Rise";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, View } from "react-native";
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, useWindowDimensions, View, type ViewInstance } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Empty } from "@/components/app/Empty";
 import { Icon } from "@/components/app/Icon";
@@ -10,16 +11,20 @@ import { Photo } from "@/components/app/Photo";
 import { SearchField } from "@/components/app/SearchField";
 import { Segments } from "@/components/app/Segments";
 import { TabActionFab } from "@/components/tab-action";
+import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
+import { useToastClearance } from "@/components/ui/Toast";
 import { ZoomLink } from "@/components/ui/ZoomLink";
+import { holdSelection } from "@/lib/bulk-selection";
 import type { PropertyListItem } from "@/lib/data";
 import { readable } from "@/lib/layout";
+import { BULK_DONE, BULK_PUBLISH, BULK_SELECT, BULK_WITHDRAW, selectionLine, toggleListing } from "@/lib/portal-hub";
 import { cardPrice, propertyCardLabel, propertyFacts, propertyTags } from "@/lib/properties";
 import { price } from "@/lib/schedule";
 import { useTabPadding } from "@/lib/screen";
 import { useStore } from "@/lib/store";
 import { tabAction } from "@/lib/tabs";
-import { useTagTones, useThemeColors } from "@/lib/theme";
+import { brand, useTagTones, useThemeColors } from "@/lib/theme";
 
 type Filter = "toate" | "sale" | "rent";
 
@@ -36,6 +41,14 @@ export default function PropertiesScreen() {
   const [query, setQuery] = useState(store.propertyFilter.q);
   const filter: Filter = store.propertyFilter.deal === "sale" || store.propertyFilter.deal === "rent" ? store.propertyFilter.deal : "toate";
   const { searchProperties, propertyFilter } = store;
+  // MB3: several listings at once, for „Publică” and „Retrage” through the site's queue; null when not choosing.
+  const [chosen, setChosen] = useState<string[] | null>(null);
+  const openBulk = (mode: "publish" | "withdraw") => {
+    if (!chosen || chosen.length === 0) return;
+    holdSelection(chosen);
+    setChosen(null);
+    router.push({ pathname: "/portal-bulk", params: { mode } });
+  };
   const latest = useRef(propertyFilter);
   latest.current = propertyFilter;
 
@@ -61,9 +74,16 @@ export default function PropertiesScreen() {
         ListHeaderComponent={
           <View className="pb-[12px]">
             <View className="gap-[12px] px-[20px]">
-              <Text accessibilityRole="header" className="font-mx tracking-[-0.7px] text-[28px] leading-[34px] text-foreground">
-                Proprietăți
-              </Text>
+              <View className="flex-row items-center justify-between gap-[12px]">
+                <Text accessibilityRole="header" className="flex-1 font-mx tracking-[-0.7px] text-[28px] leading-[34px] text-foreground">
+                  Proprietăți
+                </Text>
+                {ready && store.properties.length > 0 ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={chosen ? BULK_DONE : `${BULK_SELECT} mai multe anunțuri`} className="min-h-[44px] min-w-[44px] items-end justify-center active:opacity-60" onPress={() => setChosen(chosen ? null : [])}>
+                    <Text className="font-mb text-[16px] leading-[22px] text-brass-text">{chosen ? BULK_DONE : BULK_SELECT}</Text>
+                  </Pressable>
+                ) : null}
+              </View>
               {ready ? (
                 <>
                   <SearchField value={query} onChangeText={setQuery} placeholder="Caută după zonă, adresă sau referință" accessibilityLabel="Caută proprietăți" />
@@ -95,13 +115,47 @@ export default function PropertiesScreen() {
         ListFooterComponent={ready && store.propertiesLoading && store.properties.length > 0 ? <ActivityIndicator className="my-inset" /> : undefined}
         renderItem={({ item, index }) => (
             <Rise by={rise} index={index}>
-              <PropertyRow property={item} />
+              <PropertyRow property={item} picking={chosen ? { picked: chosen.includes(item.id), onToggle: () => setChosen((was) => (was ? toggleListing(was, item.id) : was)) } : undefined} />
             </Rise>
           )}
       />
-      <TabActionFab action={tabAction} />
+      {chosen ? (
+        <View className="gap-[8px] border-t border-border bg-background px-[20px] pb-[12px] pt-[10px]">
+          <BarLift />
+          <Text accessibilityLiveRegion="polite" className="font-ms text-[14px] leading-[19px] text-muted-foreground">
+            {selectionLine(chosen.length)}
+          </Text>
+          <View className="flex-row gap-[10px]">
+            <View className="flex-1">
+              <Button className="min-h-[48px]" disabled={chosen.length === 0} onPress={() => openBulk("publish")}>
+                {BULK_PUBLISH}
+              </Button>
+            </View>
+            <View className="flex-1">
+              <Button variant="tinted" className="min-h-[48px]" disabled={chosen.length === 0} onPress={() => openBulk("withdraw")}>
+                {BULK_WITHDRAW}
+              </Button>
+            </View>
+          </View>
+        </View>
+      ) : (
+        <TabActionFab action={tabAction} />
+      )}
     </KeyboardAvoidingView>
   );
+}
+
+/**
+ * The selection bar stands above the bottom bar, so it says how high its top edge is from the safe-area edge:
+ * short messages and the assistant's bubble then stand above it, never over its buttons.
+ */
+function BarLift() {
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const ref = useRef<ViewInstance>(null);
+  const [top, setTop] = useState<number | null>(null);
+  useToastClearance(top === null ? 0 : Math.max(0, height - insets.bottom - top));
+  return <View ref={ref} pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={() => ref.current?.measureInWindow((_x, y) => setTop(Math.round(y)))} />;
 }
 
 function Separator() {
@@ -127,16 +181,14 @@ function PropertyCardSkeletons({ className }: { className?: string }) {
   );
 }
 
-export function PropertyRow({ property }: { property: PropertyListItem }) {
+export function PropertyRow({ property, picking }: { property: PropertyListItem; picking?: { picked: boolean; onToggle: () => void } | undefined }) {
   const tones = useTagTones();
   const colors = useThemeColors();
   const cost = price(property.price, property.deal, property.currency, property.pricePlusVat);
   const facts = propertyFacts(property);
   const tags = propertyTags(property);
   const reference = property.reference?.trim();
-  return (
-    <View className="px-[20px]">
-      <ZoomLink href={`/property/${property.id}`} accessibilityLabel={propertyCardLabel(property, cost)}>
+  const body = (
         <View className="overflow-hidden rounded-[20px] bg-card">
           <Photo flat url={property.photoUrl} style={{ width: "100%", height: 124 }} />
           <View className="gap-[2px] px-[14px] pb-[14px] pt-[12px]">
@@ -179,6 +231,26 @@ export function PropertyRow({ property }: { property: PropertyListItem }) {
             ) : null}
           </View>
         </View>
+  );
+  if (picking) {
+    // While choosing, a tap ticks the listing instead of opening it.
+    return (
+      <View className="px-[20px]">
+        <Pressable accessibilityRole="checkbox" accessibilityLabel={propertyCardLabel(property, cost)} accessibilityState={{ checked: picking.picked }} aria-checked={picking.picked} onPress={picking.onToggle} className="active:opacity-80">
+          <View className="rounded-[22px]" style={{ borderWidth: 2, borderColor: picking.picked ? brand.brass : "transparent" }}>
+            {body}
+            <View className="absolute right-[10px] top-[10px] h-[30px] w-[30px] items-center justify-center rounded-full" style={picking.picked ? { backgroundColor: brand.brass } : { borderWidth: 2, borderColor: colors.card, backgroundColor: colors.background }}>
+              {picking.picked ? <Icon name="check" size={18} weight={2.4} color={brand.navy} /> : null}
+            </View>
+          </View>
+        </Pressable>
+      </View>
+    );
+  }
+  return (
+    <View className="px-[20px]">
+      <ZoomLink href={`/property/${property.id}`} accessibilityLabel={propertyCardLabel(property, cost)}>
+        {body}
       </ZoomLink>
     </View>
   );

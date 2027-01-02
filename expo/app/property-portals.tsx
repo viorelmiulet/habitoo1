@@ -1,11 +1,13 @@
-import { Stack, useLocalSearchParams } from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/components/app/Icon";
 import { LoadError } from "@/components/app/LoadError";
+import { DateField } from "@/components/native";
 import { PortalLogos } from "@/components/app/PortalLogos";
+import { SwitchPill } from "@/components/app/SwitchPill";
 import { PortalSearchEmpty, PortalSearchField } from "@/components/app/PortalSearch";
 import { SkeletonRows } from "@/components/app/Skeleton";
 import { Empty } from "@/components/app/Empty";
@@ -15,6 +17,7 @@ import { useToast, ToastHost } from "@/components/ui/Toast";
 import { success, tick } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import { extraChecks, type Portal, portalActiveLine, portalAnnouncement, portalChecks, portalGrid, portalInitials, portalLock, portalLogos, portalPending, portalPendingLine, portalSlots, portalStateView, portalTicked, portalToggle, type PropertyPortals, type PublishingExtra, publishingExtras, publishSummary } from "@/lib/listing";
+import { scheduleInput, scheduleOffer, scheduleStart } from "@/lib/portal-hub";
 import { searchPortals } from "@/lib/portal-search";
 import { problemText, useStore } from "@/lib/store";
 import { brand, space, useThemeColors, useWaitingTones } from "@/lib/theme";
@@ -41,6 +44,9 @@ export default function PropertyPortalsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [details, setDetails] = useState<{ name: string; text: string; bad: boolean } | null>(null);
   const [query, setQuery] = useState("");
+  // MB3: the scheduled publication, „Publică acum”, „Retrimite” and Storia's automatic renewal, each one operation.
+  const [planning, setPlanning] = useState<{ portal: Portal; at: Date } | null>(null);
+  const [acting, setActing] = useState<string | null>(null);
   const viewport = useWindowDimensions();
   const grid = portalGrid(viewport.width, viewport.fontScale);
   const waiting = useWaitingTones();
@@ -99,12 +105,32 @@ export default function PropertyPortalsScreen() {
       .finally(() => setSending(false));
   };
 
+  const act = (key: string, run: () => Promise<{ done?: boolean; message: string }>, fallback: string) => {
+    if (acting) return;
+    setActing(key);
+    setProblem(null);
+    run()
+      .then(async (answer) => {
+        if (answer.done === false) toast.error(answer.message);
+        else {
+          success();
+          toast.show({ message: answer.message });
+        }
+        setPlanning(null);
+        await load(true);
+      })
+      .catch((error: unknown) => toast.error(problemText(error, fallback)))
+      .finally(() => setActing(null));
+  };
+
   const card = (portal: Portal | PublishingExtra) => {
     // A changed tick on one of the first three cards says when it takes effect, as on the site.
     const explained = "note" in portal ? (portalTicked(portal, changed) !== portal.selected ? "Se aplică la următoarea apăsare pe „Publică”." : portal.note) : null;
     const initials = "initials" in portal && portal.initials ? portal.initials : portalInitials(portal.name);
     const ticked = portalTicked(portal, changed);
     const lock = portalLock(portal);
+    const offer = "note" in portal ? null : scheduleOffer(portal, data?.scheduling);
+    const resend = "note" in portal ? null : (portal.resend ?? null);
     const { label, tone } = portalStateView(portal);
     const slots = portalSlots(portal);
     const note = portal.error ?? portal.warning;
@@ -146,7 +172,7 @@ export default function PropertyPortalsScreen() {
           </View>
           {slots ? <Text variant="caption" className="text-[14px] leading-[19px]">{slots}</Text> : null}
           {explained ? <Text variant="caption" className="text-[14px] leading-[19px]">{explained}</Text> : null}
-          {lock ? <Text variant="caption" className="text-[14px] leading-[19px]">{lock}</Text> : null}
+          {offer?.line ? <Text className="font-ms text-[14px] leading-[19px] text-brass-text">{offer.line}</Text> : lock ? <Text variant="caption" className="text-[14px] leading-[19px]">{lock}</Text> : null}
           {note ? (
             <Text numberOfLines={2} className={cn("font-m text-[14px] leading-[19px]", portal.error ? "text-destructive" : "text-muted-foreground")}>
               {note}
@@ -162,6 +188,49 @@ export default function PropertyPortalsScreen() {
           >
             <Text className="font-ms text-[15px] leading-[20px] text-brass-text">Detalii</Text>
           </Pressable>
+        ) : null}
+        {offer && (offer.create || offer.change) && !("note" in portal) ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${offer.create ?? offer.change}, ${portal.name}`}
+            disabled={acting !== null}
+            className="min-h-[44px] min-w-[44px] justify-center self-start active:opacity-60"
+            onPress={() => {
+              const at = scheduleStart(portal, data?.scheduling);
+              if (at) setPlanning({ portal, at });
+            }}
+          >
+            <Text className="font-ms text-[15px] leading-[20px] text-brass-text">{offer.create ?? offer.change}</Text>
+          </Pressable>
+        ) : null}
+        {offer?.publishNow ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`${offer.publishNow}, ${portal.name}`} disabled={acting !== null} className="min-h-[44px] min-w-[44px] justify-center self-start active:opacity-60" onPress={() => act(`now:${portal.id}`, () => store.sendPortal(id, portal.id, "publish_now"), "Anunțul nu a putut fi trimis. Încearcă din nou.")}>
+            <Text className="font-ms text-[15px] leading-[20px] text-brass-text">{acting === `now:${portal.id}` ? "Se trimite…" : offer.publishNow}</Text>
+          </Pressable>
+        ) : null}
+        {offer?.cancel ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`${offer.cancel}, ${portal.name}`} disabled={acting !== null} className="min-h-[44px] min-w-[44px] justify-center self-start active:opacity-60" onPress={() => act(`cancel:${portal.id}`, () => store.cancelPortalSchedule(id, portal.id), "Programarea nu a putut fi anulată. Încearcă din nou.")}>
+            <Text className="font-ms text-[15px] leading-[20px] text-destructive">{acting === `cancel:${portal.id}` ? "Se anulează…" : offer.cancel}</Text>
+          </Pressable>
+        ) : null}
+        {resend ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`${resend}, ${portal.name}`} disabled={acting !== null || sending} className="min-h-[44px] min-w-[44px] justify-center self-start active:opacity-60" onPress={() => act(`resend:${portal.id}`, () => store.sendPortal(id, portal.id, "resend"), "Anunțul nu a putut fi retrimis. Încearcă din nou.")}>
+            <Text className="font-ms text-[15px] leading-[20px] text-brass-text">{acting === `resend:${portal.id}` ? "Se trimite…" : resend}</Text>
+          </Pressable>
+        ) : null}
+        {portal.id === "storia" && data?.storiaRenew ? (
+          <View className="gap-[2px] pt-[4px]">
+            <View className="min-h-[44px] flex-row items-center justify-between gap-[8px]">
+              <Text className="flex-1 font-ms text-[14px] leading-[19px] text-foreground">{data.storiaRenew.label}</Text>
+              <SwitchPill label={`${data.storiaRenew.label} Storia`} value={data.storiaRenew.value} disabled={acting !== null} onChange={(next) => act("renew", () => store.setStoriaRenew(id, next), "Prelungirea automată nu a putut fi salvată.")} />
+            </View>
+            <Text variant="caption" className="text-[13px] leading-[18px]">{data.storiaRenew.note}</Text>
+            {data.storiaRenew.reset ? (
+              <Pressable accessibilityRole="button" disabled={acting !== null} className="min-h-[44px] justify-center self-start active:opacity-60" onPress={() => act("renew", () => store.setStoriaRenew(id, null), "Prelungirea automată nu a putut fi salvată.")}>
+                <Text className="font-ms text-[14px] leading-[19px] text-brass-text">{data.storiaRenew.reset}</Text>
+              </Pressable>
+            ) : null}
+          </View>
         ) : null}
         {portal.publicUrl ? (
           <Pressable
@@ -237,10 +306,42 @@ export default function PropertyPortalsScreen() {
               <Text variant="caption" className="text-center">
                 Trimiterea continuă în fundal. Trage în jos ca să vezi starea nouă.
               </Text>
+              <Button variant="ghost" className="min-h-[48px]" onPress={() => router.push("/portal-republish")}>
+                Republică anunțurile
+              </Button>
             </View>
           ) : undefined
         }
       />
+      <Modal visible={planning !== null} transparent animationType="fade" onRequestClose={() => setPlanning(null)}>
+        <View className="flex-1 items-center justify-center p-margin">
+          <Pressable accessibilityRole="button" accessibilityLabel="Renunță" className="absolute bottom-0 left-0 right-0 top-0 bg-black/50 dark:bg-black/60" onPress={() => setPlanning(null)} />
+          <View accessibilityViewIsModal className="w-full gap-item rounded-card bg-card p-inset" style={{ maxWidth: 480 }}>
+            <Text accessibilityRole="header" className="font-mb text-[19px] leading-[25px]">
+              {`${data?.scheduling?.button ?? "Publicare programată"} — ${planning?.portal.name ?? ""}`}
+            </Text>
+            <Text variant="caption" className="text-[14px] leading-[19px]">{data?.scheduling?.note ?? ""}</Text>
+            {planning ? (
+              <View className="rounded-card bg-secondary px-inset py-stack">
+                <DateField label="Data" value={planning.at} onChange={(at) => setPlanning((was) => (was ? { ...was, at } : was))} />
+                <View className="my-stack h-hairline bg-border" />
+                <DateField label="Ora" value={planning.at} onChange={(at) => setPlanning((was) => (was ? { ...was, at } : was))} mode="time" />
+              </View>
+            ) : null}
+            <Button
+              className="min-h-[48px]"
+              disabled={acting !== null}
+              onPress={() => (planning ? act(`plan:${planning.portal.id}`, () => store.schedulePortal(id, planning.portal.id, scheduleInput(planning.at)), "Programarea nu a putut fi salvată. Încearcă din nou.") : undefined)}
+            >
+              {acting?.startsWith("plan:") ? "Se programează…" : (data?.scheduling?.save ?? "Programează")}
+            </Button>
+            <Button variant="tinted" className="min-h-[48px]" disabled={acting !== null} onPress={() => setPlanning(null)}>
+              Renunță
+            </Button>
+          </View>
+        </View>
+        <ToastHost edge="top" open={planning !== null} />
+      </Modal>
       <Modal visible={details !== null} transparent animationType="fade" onRequestClose={() => setDetails(null)}>
         <View className="flex-1 items-center justify-center p-margin">
           <Pressable accessibilityRole="button" accessibilityLabel="Închide" className="absolute bottom-0 left-0 right-0 top-0 bg-black/50 dark:bg-black/60" onPress={() => setDetails(null)} />

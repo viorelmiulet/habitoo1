@@ -444,13 +444,16 @@ describe("MB2 contractul operațiilor pentru telefon: numai adăugiri", () => {
   });
   it("operațiile noi sunt exact cele ale MB1 și MB2, toate cu autentificare", () => {
     const old = new Set(published.operations.map((op) => op.name));
-    expect(now.operations.filter((op) => !old.has(op.name)).map((op) => op.name).sort()).toEqual([...MB1, ...NEW].sort());
+    // Comparat cu contractul salvat la MB2 (`42e1ea3e`): operațiile adăugate după el au testele lor.
+    expect(read("42e1ea3e").operations.filter((op) => !old.has(op.name)).map((op) => op.name).sort()).toEqual([...MB1, ...NEW].sort());
+    for (const name of [...MB1, ...NEW]) expect([name, now.operations.some((op) => op.name === name)]).toEqual([name, true]);
     for (const op of now.operations.filter((o) => NEW.includes(o.name))) expect([op.name, op.public]).toEqual([op.name, false]);
   });
   it("operațiile existente au primit doar câmpuri noi în răspuns: `promotion` și `studioUrl`", () => {
     const before = new Map(afterMb1.operations.map((op) => [op.name, JSON.stringify([op.input, op.output])]));
     const touched = now.operations.filter((op) => before.has(op.name) && before.get(op.name) !== JSON.stringify([op.input, op.output])).map((op) => op.name);
-    expect(touched.sort()).toEqual(["getMobileLinks", "getMobilePropertyActions"]);
+    // MB3 a adăugat câmpuri opționale la portalurile anunțului; testul lui verifică separat că sunt numai adăugiri.
+    expect(touched.filter((name) => name !== "getMobilePropertyPortals").sort()).toEqual(["getMobileLinks", "getMobilePropertyActions"]);
   });
   it("compararea chiar prinde o schimbare care ar strica o versiune instalată", () => {
     const op = (over: Partial<ContractOp> = {}): ContractOp => ({ name: "x", method: "GET", path: "/x", public: false, input: { type: "object", properties: { id: { type: "string" } }, required: ["id"] }, output: { type: "object", properties: { a: { type: "string" }, k: { type: "string", enum: ["u"] } }, required: ["a"] }, ...over });

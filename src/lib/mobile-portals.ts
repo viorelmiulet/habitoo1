@@ -1,7 +1,8 @@
 import { publicPortalLogoSrc } from "@/components/app/PortalLogo";
 import type { PropertyPortalCell } from "@/lib/portals.functions";
 import { portalCardState, portalNoSlotsMessage, portalSlotLine, type PortalSlotFigures, type PortalTickLock, portalTickLock } from "@/lib/portals/portal-tick";
-import { portalLogoIds } from "@/lib/portals/registry";
+import { canSchedulePortal, resendLabel, SCHEDULE_TEXT, scheduleView } from "@/lib/mobile-portal-hub";
+import { portalCanPublish, portalLogoIds } from "@/lib/portals/registry";
 import { sortPromotionPortals } from "@/lib/promotion-portal-order";
 
 /** Adresele absolute ale logo-urilor unui portal, din aceeași sursă ca pe site; perechile (Storia + OLX) le trimit pe toate. */
@@ -26,6 +27,8 @@ export function sortPublishingPortals<T>(items: readonly T[], portalIdOf: (item:
 
 export type MobilePortalRules = {
   scheduled: ReadonlySet<string>;
+  /** MB3: momentul fiecărei programări; fără el cardul spune doar că publicarea este programată. */
+  scheduledAt: ReadonlyMap<string, string>;
   busy: ReadonlySet<string>;
   latestFailed: ReadonlySet<string>;
   slots: ReadonlyMap<string, PortalSlotFigures>;
@@ -36,7 +39,7 @@ export type MobilePortalRules = {
 
 /** Fără date în plus: doar programările, ca înainte de PT2. */
 export function mobilePortalRules(over: Partial<MobilePortalRules> = {}): MobilePortalRules {
-  return { scheduled: new Set(), busy: new Set(), latestFailed: new Set(), slots: new Map(), contactBlock: null, canManage: true, ...over };
+  return { scheduled: new Set(), scheduledAt: new Map(), busy: new Set(), latestFailed: new Set(), slots: new Map(), contactBlock: null, canManage: true, ...over };
 }
 
 /** Bifa unui portal, cu regulile din fila Publicare de pe site (`portalTickLock`); `value` este bifa de pe ecran. */
@@ -69,7 +72,7 @@ export function mobilePortalLockReason(lock: PortalTickLock, cell: PropertyPorta
     case "not_configured":
       return "Portalul nu este conectat. Conectează-l din Setări, pe site.";
     case "scheduled":
-      return "Publicarea e programată pe site.";
+      return SCHEDULE_TEXT.lock(rules.scheduledAt.get(cell.portalId));
     case "busy":
       return "Portalul are o operațiune în curs. Încearcă din nou după ce se termină.";
     case "no_slots":
@@ -106,6 +109,11 @@ export function mobilePortalRows(cells: readonly PropertyPortalCell[], rules: Mo
       scheduled: rules.scheduled.has(cell.portalId),
       lock: lock ? mobilePortalLockReason(lock, raw, rules) : null,
       slots: portalSlotLine(rules.slots.get(cell.portalId)),
+      // MB3: programarea, butonul ei și retrimiterea, cu condițiile cardului de pe site.
+      schedule: rules.scheduledAt.has(cell.portalId) ? scheduleView(rules.scheduledAt.get(cell.portalId) as string) : null,
+      canSchedule: canSchedulePortal({ canManage: rules.canManage, canPublish: portalCanPublish(raw.portalId), configured: raw.configured, selected: raw.selected, scheduled: rules.scheduled.has(raw.portalId), lock: rules.contactBlock ? "contact" : lock }),
+      canManageSchedule: rules.canManage && rules.scheduled.has(raw.portalId),
+      resend: resendLabel({ portalId: raw.portalId, canManage: rules.canManage, configured: raw.configured, available: raw.availability === "available", busy, error: raw.state === "error" || Boolean(raw.lastError), unconfirmed: raw.unconfirmedUpdate === true, lastSyncAt: raw.lastSyncAt }),
     };
   });
 }

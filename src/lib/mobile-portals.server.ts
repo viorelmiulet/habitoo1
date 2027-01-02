@@ -1,8 +1,10 @@
 import type { PortalSlotFigures } from "@/lib/portals/portal-tick";
 
 export type MobilePortalContext = {
-  /** Portalurile cu publicare programată pe site. */
+  /** Portalurile cu publicare programată. */
   scheduled: Set<string>;
+  /** Momentul fiecărei programări (MB3). */
+  scheduledAt: Map<string, string>;
   /** Portalurile cu o operațiune în coadă sau în lucru pe acest anunț. */
   busy: Set<string>;
   /** Portalurile a căror ultimă operațiune din jurnal a eșuat. */
@@ -19,7 +21,7 @@ export async function loadMobilePortalContext(input: { organizationId: string; p
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { organizationId, propertyId, userId } = input;
   const [schedules, jobs, journal, property] = await Promise.all([
-    supabaseAdmin.from("portal_publish_schedules").select("portal_key").eq("organization_id", organizationId).eq("property_id", propertyId).eq("status", "scheduled"),
+    supabaseAdmin.from("portal_publish_schedules").select("portal_key, scheduled_at").eq("organization_id", organizationId).eq("property_id", propertyId).eq("status", "scheduled"),
     supabaseAdmin.from("portal_publish_jobs").select("portal_key").eq("organization_id", organizationId).eq("property_id", propertyId).in("status", ["queued", "running"]),
     supabaseAdmin.from("portal_operation_logs").select("portal, success").eq("organization_id", organizationId).eq("property_id", propertyId).order("created_at", { ascending: false }).limit(8),
     supabaseAdmin.from("properties").select("assigned_to").eq("organization_id", organizationId).eq("id", propertyId).maybeSingle(),
@@ -57,6 +59,7 @@ export async function loadMobilePortalContext(input: { organizationId: string; p
 
   return {
     scheduled: new Set((schedules.data ?? []).map((row) => row.portal_key)),
+    scheduledAt: new Map((schedules.data ?? []).map((row) => [row.portal_key, row.scheduled_at as string])),
     busy: new Set((jobs.data ?? []).map((row) => row.portal_key)),
     latestFailed,
     slots,

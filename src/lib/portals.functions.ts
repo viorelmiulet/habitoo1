@@ -4082,24 +4082,8 @@ export const getPropertyStoriaAutoRenew = createServerFn({ method: "POST" })
       agentOnly,
       userId: context.userId,
     });
-    const admin = await loadAdmin();
-    const [{ data: property }, { data: org }] = await Promise.all([
-      admin
-        .from("properties")
-        .select("id, storia_auto_renew")
-        .eq("id", data.propertyId)
-        .eq("organization_id", organizationId)
-        .maybeSingle(),
-      admin
-        .from("organizations")
-        .select("storia_auto_republish")
-        .eq("id", organizationId)
-        .maybeSingle(),
-    ]);
-    if (!property) throw new Error("Proprietatea nu a fost găsită.");
-    const agencyDefault = org?.storia_auto_republish === true;
-    const override = (property as { storia_auto_renew: boolean | null }).storia_auto_renew ?? null;
-    return { override, agencyDefault, effective: override ?? agencyDefault };
+    const { readPropertyStoriaAutoRenew } = await import("@/lib/portals/storia/auto-renew-property.server");
+    return readPropertyStoriaAutoRenew({ organizationId, propertyId: data.propertyId });
   });
 
 export const setPropertyStoriaAutoRenew = createServerFn({ method: "POST" })
@@ -4125,19 +4109,8 @@ export const setPropertyStoriaAutoRenew = createServerFn({ method: "POST" })
       agentOnly,
       userId: context.userId,
     });
-    const admin = await loadAdmin();
-    const { error } = await admin
-      .from("properties")
-      .update({ storia_auto_renew: data.override } as never)
-      .eq("id", data.propertyId)
-      .eq("organization_id", organizationId);
-    if (error) throw new Error(error.message);
-    const { enqueueStoriaAutoRenewUpdate } = await import("@/lib/portals/storia/auto-renew.server");
-    const queued = await enqueueStoriaAutoRenewUpdate(admin, {
-      organizationId, propertyId: data.propertyId, actorId: context.userId,
-      superadmin,
-    });
-    return { ok: true, queued };
+    const { writePropertyStoriaAutoRenew } = await import("@/lib/portals/storia/auto-renew-property.server");
+    return writePropertyStoriaAutoRenew({ organizationId, propertyId: data.propertyId, override: data.override, actorId: context.userId, superadmin });
   });
 
 /* ------------------- coada durabilă de publicare (portal_publish_jobs) ------------------- */

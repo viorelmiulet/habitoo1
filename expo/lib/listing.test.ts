@@ -50,7 +50,7 @@ describe("publicarea pe portaluri", () => {
     expect(portalLock(portal({ missing: ["Etaj", "Descriere"] }))).toBe("Lipsesc: Etaj, Descriere.");
     expect(portalLock(portal({ selected: true, missing: ["Etaj"] }))).toBeNull();
     expect(portalLock(portal({}))).toBeNull();
-    expect(portalLock(portal({ selected: true, scheduled: true }))).toBe("Publicarea e programată pe site.");
+    expect(portalLock(portal({ selected: true, scheduled: true }))).toBe("Publicarea este programată.");
   });
 
   test("se trimit bifele schimbate peste cele salvate, fără portalurile programate", () => {
@@ -176,7 +176,7 @@ describe("PT2 — bifa respectă regulile de pe site", () => {
   test("bifa blocată de server nu se schimbă în niciun sens și își arată motivul", () => {
     const noSlots = served({ id: "homezz", name: "HomeZZ", lock: "Nu mai ai locuri libere de publicare pe acest portal.", slots: "2 din 2 sloturi" });
     const busy = served({ id: "zup", selected: true, lock: "Portalul are o operațiune în curs. Încearcă din nou după ce se termină." });
-    for (const locked of [noSlots, busy, served({ lock: "Agentul responsabil nu are telefon." }), served({ scheduled: true, lock: "Publicarea e programată pe site." }), served({ missing: ["Etaj"], lock: "Lipsesc: Etaj." })]) {
+    for (const locked of [noSlots, busy, served({ lock: "Agentul responsabil nu are telefon." }), served({ scheduled: true, lock: "Publicarea este programată." }), served({ missing: ["Etaj"], lock: "Lipsesc: Etaj." })]) {
       expect(portalLock(locked)).toBe(locked.lock);
       expect(portalToggle(locked, {})).toBeNull();
     }
@@ -209,7 +209,7 @@ describe("PT2 — bifa respectă regulile de pe site", () => {
       served({ id: "a", selected: true, state: "published", stateLabel: "Publicat", stateTone: "published" }),
       served({ id: "b" }),
       served({ id: "c", selected: true, state: "syncing", stateLabel: "Se sincronizează", stateTone: "pending" }),
-      served({ id: "d", scheduled: true, lock: "Publicarea e programată pe site." }),
+      served({ id: "d", scheduled: true, lock: "Publicarea este programată." }),
     ];
     expect(portalActiveLine(portals)).toBe("Publicat pe 1 din 4 portaluri");
     expect(portalActiveLine([...portals, served({ id: "e", state: "in_feed", stateLabel: "Publicat", stateTone: "published" })])).toBe("Publicat pe 2 din 5 portaluri");
@@ -225,7 +225,7 @@ describe("PT2 — bifa respectă regulile de pe site", () => {
   });
 
   test("bifele trimise la „Publică” sunt aceleași ca înainte când nimic nu e blocat", () => {
-    const portals = [served({ id: "a", selected: true }), served({ id: "b" }), served({ id: "c", scheduled: true, lock: "Publicarea e programată pe site." })];
+    const portals = [served({ id: "a", selected: true }), served({ id: "b" }), served({ id: "c", scheduled: true, lock: "Publicarea este programată." })];
     expect(portalChecks(portals, portalToggle(portals[1] as Portal, {}) ?? {})).toEqual([
       { portalId: "a", enabled: true },
       { portalId: "b", enabled: true },

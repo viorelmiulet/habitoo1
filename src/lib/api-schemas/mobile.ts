@@ -389,12 +389,20 @@ export const PropertyPortal = z.object({
   publicUrl: z.string().nullable(),
   /** Câmpurile cerute de portal care lipsesc din anunț. */
   missing: z.array(z.string()),
-  /** Publicarea e programată pe site; telefonul nu o atinge. */
+  /** Publicarea e programată; bifa rămâne blocată până la anulare sau „Publică acum”. */
   scheduled: z.boolean(),
   /** De ce bifa nu poate fi schimbată acum, cu regulile de pe site; null când poate. */
   lock: z.string().nullable(),
   /** „X din Y sloturi”, la portalurile unde agentul are locuri alocate. */
   slots: z.string().nullable(),
+  /** MB3: programarea portalului, cu data și ora României de pus înapoi în fereastră. */
+  schedule: z.object({ at: z.iso.datetime({ offset: true }), label: z.string(), date: z.string(), time: z.string() }).nullable().optional(),
+  /** MB3: butonul „Publicare programată” se poate arăta, cu regulile cardului de pe site. */
+  canSchedule: z.boolean().optional(),
+  /** MB3: „Publică acum” și „Anulează programarea” se pot arăta. */
+  canManageSchedule: z.boolean().optional(),
+  /** MB3: „Retrimite” sau „Reîncearcă”, când cardul de pe site are butonul. */
+  resend: z.string().nullable().optional(),
 });
 
 /** Catalog Facebook, site-ul agenției și Colaborare Habitoo: aceleași carduri ca portalurile, plus explicația de pe site. */
@@ -415,6 +423,12 @@ export const PropertyPortals = z.object({
   blocked: z.string().nullable(),
   /** Câmpurile obligatorii lipsă ale anunțului; null când e complet. */
   missing: z.string().nullable(),
+  /** MB3: ce propune fereastra de programare (ora României) și cuvintele ei. */
+  scheduling: z
+    .object({ button: z.string(), note: z.string(), save: z.string(), change: z.string(), publishNow: z.string(), cancel: z.string(), date: z.string(), time: z.string(), minDate: z.string(), maxDate: z.string() })
+    .optional(),
+  /** MB3: prelungirea automată Storia a acestui anunț; lipsește când Storia nu este activată sau citirea a eșuat. */
+  storiaRenew: z.object({ label: z.string(), value: z.boolean(), note: z.string(), reset: z.string().nullable() }).nullable().optional(),
 });
 
 export const PortalOutcome = z.object({ portalId: z.string(), name: z.string(), queued: z.boolean(), message: z.string().nullable() });

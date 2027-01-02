@@ -128,7 +128,7 @@ describe("PT2 — bifa portalului pe telefon respectă regulile de pe site", () 
   });
 
   it("publicare programată și câmpuri lipsă: bifa blocată, cu motiv", () => {
-    expect(row(cell("zup", { selected: true }), mobilePortalRules({ scheduled: new Set(["zup"]) }))?.lock).toBe("Publicarea e programată pe site.");
+    expect(row(cell("zup", { selected: true }), mobilePortalRules({ scheduled: new Set(["zup"]) }))?.lock).toBe("Publicarea este programată.");
     expect(row(cell("zup", { missingRequirements: ["Etaj", "Descriere"] }))?.lock).toBe("Lipsesc: Etaj, Descriere.");
     expect(row(cell("zup", { configured: false, state: "not_configured" }))?.lock).toContain("nu este conectat");
     expect(row(cell("zup"), mobilePortalRules({ canManage: false }))?.lock).toBe("Nu poți schimba portalurile acestui anunț.");

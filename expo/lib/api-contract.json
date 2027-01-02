@@ -753,6 +753,51 @@
       }
     },
     {
+      "name": "cancelMobilePortalSchedule",
+      "method": "DELETE",
+      "path": "/api/public/mobile/properties/$id/portals/schedule",
+      "file": "src/routes/api/public/mobile/properties.$id.portals.schedule.ts",
+      "summary": "Anulează programarea publicării pe un portal.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "portalId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "id",
+          "portalId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "done",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "changeMobilePlatformAgency",
       "method": "POST",
       "path": "/api/public/mobile/platform/agencies/$id",
@@ -10616,6 +10661,299 @@
       }
     },
     {
+      "name": "getMobileAgencyPortal",
+      "method": "GET",
+      "path": "/api/public/mobile/portals/$id",
+      "file": "src/routes/api/public/mobile/portals.$id.ts",
+      "summary": "Pagina unui portal din Setări → Portaluri: starea, pașii și textele lui, ce lipsește și butoanele permise pe telefon.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "logos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "stateLabel": {
+            "type": "string"
+          },
+          "stateTone": {
+            "type": "string",
+            "enum": [
+              "good",
+              "waiting",
+              "bad",
+              "quiet"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "direct",
+              "confirmation",
+              "notice",
+              "site"
+            ]
+          },
+          "hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                },
+                "tone": {
+                  "type": "string",
+                  "enum": [
+                    "plain",
+                    "bad",
+                    "warn"
+                  ]
+                }
+              },
+              "required": [
+                "title",
+                "text",
+                "tone"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                },
+                "done": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "title",
+                "detail",
+                "done"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "consent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "figures": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "activate",
+                    "request",
+                    "cancel_request",
+                    "deactivate"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                },
+                "style": {
+                  "type": "string",
+                  "enum": [
+                    "primary",
+                    "plain",
+                    "danger"
+                  ]
+                },
+                "question": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "questionDetail": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "confirmLabel": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "needsConsent": {
+                  "type": "boolean"
+                },
+                "disabled": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "style",
+                "question",
+                "questionDetail",
+                "confirmLabel",
+                "needsConsent",
+                "disabled"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "logos",
+          "stateLabel",
+          "stateTone",
+          "kind",
+          "hint",
+          "blocks",
+          "steps",
+          "rules",
+          "consent",
+          "missing",
+          "figures",
+          "actions",
+          "links"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobileAgencySettings",
       "method": "GET",
       "path": "/api/public/mobile/agency-settings",
@@ -18613,6 +18951,355 @@
       }
     },
     {
+      "name": "getMobilePortalBulkActivity",
+      "method": "GET",
+      "path": "/api/public/mobile/portal-bulk",
+      "file": "src/routes/api/public/mobile/portal-bulk.ts",
+      "summary": "Progresul publicărilor și retragerilor în grup pornite de utilizator și, pentru loturile date, rezultatul pe fiecare anunț.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "jobIds": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+            }
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "latest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "string"
+                },
+                "active": {
+                  "type": "boolean"
+                },
+                "total": {
+                  "type": "number"
+                },
+                "finished": {
+                  "type": "number"
+                },
+                "failed": {
+                  "type": "number"
+                },
+                "portals": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "line": {
+                        "type": "string"
+                      },
+                      "bad": {
+                        "type": "boolean"
+                      },
+                      "reasons": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "line",
+                      "bad",
+                      "reasons"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "enabled",
+                "title",
+                "line",
+                "active",
+                "total",
+                "finished",
+                "failed",
+                "portals"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "listings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "lines": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "portal": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string"
+                      },
+                      "tone": {
+                        "type": "string",
+                        "enum": [
+                          "good",
+                          "waiting",
+                          "bad",
+                          "quiet"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "portal",
+                      "text",
+                      "tone"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "lines"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "latest",
+          "active",
+          "note",
+          "actions",
+          "listings"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobilePortalBulkState",
+      "method": "POST",
+      "path": "/api/public/mobile/portal-bulk/state",
+      "file": "src/routes/api/public/mobile/portal-bulk.state.ts",
+      "summary": "Numerele ferestrei de grup pentru anunțurile alese: ce se schimbă pe fiecare portal, ce este deja făcut și ce se omite. Nu schimbă nimic.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "propertyIds": {
+            "minItems": 1,
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+            }
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "propertyIds",
+          "enabled"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "portals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "logos": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "selectable": {
+                  "type": "boolean"
+                },
+                "change": {
+                  "type": "number"
+                },
+                "line": {
+                  "type": "string"
+                },
+                "ineligible": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "slots": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "exceeded": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "promotion": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "logos",
+                "selectable",
+                "change",
+                "line",
+                "ineligible",
+                "slots",
+                "exceeded",
+                "promotion"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "blocked": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "messages": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "title",
+                  "messages"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "promoteLabel": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "portals",
+          "blocked",
+          "warning",
+          "promoteLabel"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMobileProfile",
       "method": "GET",
       "path": "/api/public/mobile/me",
@@ -20178,6 +20865,55 @@
                     }
                   ]
                 },
+                "schedule": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "date": {
+                          "type": "string"
+                        },
+                        "time": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "label",
+                        "date",
+                        "time"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "canSchedule": {
+                  "type": "boolean"
+                },
+                "canManageSchedule": {
+                  "type": "boolean"
+                },
+                "resend": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "initials": {
                   "anyOf": [
                     {
@@ -20330,6 +21066,55 @@
                       "type": "null"
                     }
                   ]
+                },
+                "schedule": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|([+-]\\d{2}:\\d{2})))$"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "date": {
+                          "type": "string"
+                        },
+                        "time": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "label",
+                        "date",
+                        "time"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "canSchedule": {
+                  "type": "boolean"
+                },
+                "canManageSchedule": {
+                  "type": "boolean"
+                },
+                "resend": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -20366,6 +21151,92 @@
             "anyOf": [
               {
                 "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scheduling": {
+            "type": "object",
+            "properties": {
+              "button": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "save": {
+                "type": "string"
+              },
+              "change": {
+                "type": "string"
+              },
+              "publishNow": {
+                "type": "string"
+              },
+              "cancel": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string"
+              },
+              "time": {
+                "type": "string"
+              },
+              "minDate": {
+                "type": "string"
+              },
+              "maxDate": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "button",
+              "note",
+              "save",
+              "change",
+              "publishNow",
+              "cancel",
+              "date",
+              "time",
+              "minDate",
+              "maxDate"
+            ],
+            "additionalProperties": false
+          },
+          "storiaRenew": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "boolean"
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "reset": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "label",
+                  "value",
+                  "note",
+                  "reset"
+                ],
+                "additionalProperties": false
               },
               {
                 "type": "null"
@@ -21817,6 +22688,257 @@
           "weeks",
           "agents",
           "webNote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobileRepublish",
+      "method": "GET",
+      "path": "/api/public/mobile/portal-republish",
+      "file": "src/routes/api/public/mobile/portal-republish.ts",
+      "summary": "Ce ar retrimite „Republică anunțurile” și, când rulează sau s-a terminat o republicare, progresul ei.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "mine",
+              "all"
+            ]
+          },
+          "batchId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "feeds": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "mine",
+              "all"
+            ]
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "enum": [
+                    "mine",
+                    "all"
+                  ]
+                },
+                "label": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "label"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "summary": {
+            "type": "string"
+          },
+          "developments": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "blocked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "canStart": {
+            "type": "boolean"
+          },
+          "startLabel": {
+            "type": "string"
+          },
+          "activeBatchId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "batch": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "done": {
+                    "type": "boolean"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "stalled": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "summary": {
+                    "type": "string"
+                  },
+                  "developments": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sections": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string"
+                        },
+                        "bad": {
+                          "type": "boolean"
+                        },
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "bad",
+                        "lines"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "canStop": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "again": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "done",
+                  "title",
+                  "stalled",
+                  "summary",
+                  "developments",
+                  "sections",
+                  "canStop",
+                  "again"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "feeds",
+          "scope",
+          "scopes",
+          "summary",
+          "developments",
+          "lines",
+          "blocked",
+          "canStart",
+          "startLabel",
+          "activeBatchId",
+          "batch"
         ],
         "additionalProperties": false
       }
@@ -24641,6 +25763,90 @@
         "required": [
           "activities",
           "hasMore"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listMobileAgencyPortals",
+      "method": "GET",
+      "path": "/api/public/mobile/portals",
+      "file": "src/routes/api/public/mobile/portals.ts",
+      "summary": "Lista din Setări → Portaluri pentru administratorul agenției: sigle, stare și cum se activează fiecare de pe telefon.",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "intro": {
+            "type": "string"
+          },
+          "portals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "logos": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "stateLabel": {
+                  "type": "string"
+                },
+                "stateTone": {
+                  "type": "string",
+                  "enum": [
+                    "good",
+                    "waiting",
+                    "bad",
+                    "quiet"
+                  ]
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "direct",
+                    "confirmation",
+                    "notice",
+                    "site"
+                  ]
+                },
+                "hint": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "logos",
+                "stateLabel",
+                "stateTone",
+                "kind",
+                "hint"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "intro",
+          "portals"
         ],
         "additionalProperties": false
       }
@@ -34424,6 +35630,61 @@
       }
     },
     {
+      "name": "scheduleMobilePortalPublish",
+      "method": "POST",
+      "path": "/api/public/mobile/properties/$id/portals/schedule",
+      "file": "src/routes/api/public/mobile/properties.$id.portals.schedule.ts",
+      "summary": "Programează publicarea anunțului pe un portal, la data și ora României; o programare existentă se mută la ora nouă.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "portalId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "date": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "time": {
+            "type": "string",
+            "maxLength": 5
+          }
+        },
+        "required": [
+          "id",
+          "portalId",
+          "date",
+          "time"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "done",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "searchMobileArgusListings",
       "method": "GET",
       "path": "/api/public/mobile/argus/search",
@@ -35286,6 +36547,59 @@
       }
     },
     {
+      "name": "sendMobilePropertyPortal",
+      "method": "PUT",
+      "path": "/api/public/mobile/properties/$id/portals/schedule",
+      "file": "src/routes/api/public/mobile/properties.$id.portals.schedule.ts",
+      "summary": "„Publică acum” pe o programare sau „Retrimite” pe un anunț refuzat: trimite anunțul în coada de publicare pentru un singur portal.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "portalId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "publish_now",
+              "resend"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "portalId",
+          "action"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "done",
+          "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "sendMobileWhatsappText",
       "method": "POST",
       "path": "/api/public/mobile/whatsapp/thread",
@@ -35493,6 +36807,328 @@
         "required": [
           "ok",
           "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "setMobileAgencyPortal",
+      "method": "POST",
+      "path": "/api/public/mobile/portals/$id",
+      "file": "src/routes/api/public/mobile/portals.$id.ts",
+      "summary": "Activează pe loc un portal cu activare directă, trimite sau anulează cererea unui portal cu confirmare ori cerere, sau dezactivează portalul după confirmare.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "activate",
+              "request",
+              "cancel_request",
+              "deactivate"
+            ]
+          },
+          "consent": {
+            "type": "boolean"
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "action"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "portal": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "logos": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "stateLabel": {
+                "type": "string"
+              },
+              "stateTone": {
+                "type": "string",
+                "enum": [
+                  "good",
+                  "waiting",
+                  "bad",
+                  "quiet"
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "direct",
+                  "confirmation",
+                  "notice",
+                  "site"
+                ]
+              },
+              "hint": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "blocks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "tone": {
+                      "type": "string",
+                      "enum": [
+                        "plain",
+                        "bad",
+                        "warn"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "text",
+                    "tone"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "done": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "detail",
+                    "done"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "rules": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "consent": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "missing": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "figures": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "actions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "enum": [
+                        "activate",
+                        "request",
+                        "cancel_request",
+                        "deactivate"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "style": {
+                      "type": "string",
+                      "enum": [
+                        "primary",
+                        "plain",
+                        "danger"
+                      ]
+                    },
+                    "question": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "questionDetail": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "confirmLabel": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "needsConsent": {
+                      "type": "boolean"
+                    },
+                    "disabled": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "style",
+                    "question",
+                    "questionDetail",
+                    "confirmLabel",
+                    "needsConsent",
+                    "disabled"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "links": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "logos",
+              "stateLabel",
+              "stateTone",
+              "kind",
+              "hint",
+              "blocks",
+              "steps",
+              "rules",
+              "consent",
+              "missing",
+              "figures",
+              "actions",
+              "links"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "message",
+          "portal"
         ],
         "additionalProperties": false
       }
@@ -37128,6 +38764,84 @@
       }
     },
     {
+      "name": "setMobileStoriaAutoRenew",
+      "method": "POST",
+      "path": "/api/public/mobile/properties/$id/portals/storia-renew",
+      "file": "src/routes/api/public/mobile/properties.$id.portals.storia-renew.ts",
+      "summary": "Salvează prelungirea automată Storia a anunțului (null = setarea agenției), ca bifa de pe cardul Storia de pe site.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "override": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "override"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "storiaRenew": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "boolean"
+              },
+              "note": {
+                "type": "string"
+              },
+              "reset": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "value",
+              "note",
+              "reset"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "message",
+          "storiaRenew"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "setMobileTeamMemberActive",
       "method": "POST",
       "path": "/api/public/mobile/team/$id",
@@ -37583,6 +39297,86 @@
       }
     },
     {
+      "name": "startMobilePortalBulk",
+      "method": "POST",
+      "path": "/api/public/mobile/portal-bulk",
+      "file": "src/routes/api/public/mobile/portal-bulk.ts",
+      "summary": "Pornește publicarea sau retragerea în grup prin coada site-ului, după confirmarea numerelor citite de server.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "propertyIds": {
+            "minItems": 1,
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+            }
+          },
+          "portals": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "portalId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "promoted": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "portalId"
+              ]
+            }
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "propertyIds",
+          "portals",
+          "enabled"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "started": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "jobIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "started",
+          "message",
+          "jobIds"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "startMobilePromotionFile",
       "method": "POST",
       "path": "/api/public/mobile/properties/$id/promotion/file",
@@ -37709,6 +39503,47 @@
         "required": [
           "path",
           "uploadUrl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "startMobileRepublish",
+      "method": "POST",
+      "path": "/api/public/mobile/portal-republish",
+      "file": "src/routes/api/public/mobile/portal-republish.ts",
+      "summary": "Pornește republicarea în fundal, după confirmarea numerelor de pe ecran.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "mine",
+              "all"
+            ]
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "batchId": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "batchId",
+          "message"
         ],
         "additionalProperties": false
       }
@@ -37930,6 +39765,41 @@
         },
         "required": [
           "uploadUrl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "stopMobileRepublish",
+      "method": "DELETE",
+      "path": "/api/public/mobile/portal-republish",
+      "file": "src/routes/api/public/mobile/portal-republish.ts",
+      "summary": "Oprește restul unei republicări blocate.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "batchId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "batchId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
         ],
         "additionalProperties": false
       }
@@ -40242,9 +42112,10 @@
     "src/lib/api-schemas/mobile-habi-tour.ts": "sha256:269409d0efb6663e6316842212eefd566811de0f90699ae78c79fa6c54f01dff",
     "src/lib/api-schemas/mobile-platform-admin.ts": "sha256:4deff4cfce2c55e1fbb6955fdf4eaa93ce9340a70f35fede36a4346337683000",
     "src/lib/api-schemas/mobile-platform.ts": "sha256:0e78f995e4375c99ea878066e2e4dc5e2e796f5edea95fb6b51bc6e13c4c7caf",
+    "src/lib/api-schemas/mobile-portal-hub.ts": "sha256:08ee6b6eb2f29bca8010b5355ae19cf01d09da5e608a6f351c5bd1c2a2c58a33",
     "src/lib/api-schemas/mobile-promotion.ts": "sha256:c6464dcbb30a0b00252166e6f6ebff891e7fb6287aa25b413644fe5847a4026b",
     "src/lib/api-schemas/mobile-property-actions.ts": "sha256:bc8a918c6f0dd793284c3c291a2ee5cecddb8815ed2e33bafb5f0f07efbd1a0e",
-    "src/lib/api-schemas/mobile.ts": "sha256:7f3ee3607a6428dcd3fd8c4d76aef1ef7846f82af2e8b26abd0456b1164a4133",
+    "src/lib/api-schemas/mobile.ts": "sha256:ef42911eed12b656b822265438335797eabcbd07ee8f7f2257f9e81295d5b558",
     "src/lib/blog-share-image.ts": "sha256:ba228ccb5fe9f758e7f44485b107fbf08d0ccfe5d3774abec54b9134a6d1185b",
     "src/lib/bucharest-sector.ts": "sha256:7bf1cfe7c8b2422d9374a936d8654ffa4b9cbbdb579f745ae45be0a39e0320a7",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -40346,8 +42217,10 @@
     "src/lib/mobile-platform-admin.server.ts": "sha256:f52bf29f6ffcce1ce9975d3c91e1737c2de260d529c3a9adc01b6d8b7a7c48d4",
     "src/lib/mobile-platform.server.ts": "sha256:7377e0b5a707509188188911f24ab67dc60fa3474fb805bdbffc7bf6f6d151a1",
     "src/lib/mobile-platform.ts": "sha256:64efddbfb85ed31558b9087cbf9f3e1e6c6e568d5cfaf3f5fa1bdda4cdefa533",
-    "src/lib/mobile-portals.server.ts": "sha256:77acc94fd6857ab64a90904f7496cf7b4fa1a4bd12dc1d5594f6baad2313cdb7",
-    "src/lib/mobile-portals.ts": "sha256:4a5670c46477c22ffccbc32e267c561b3cca540f1618db848f6120347e7192d7",
+    "src/lib/mobile-portal-hub.server.ts": "sha256:365ffe4689ab46a36c45daeac2539893bf39237a4737740506d0dcb39317f425",
+    "src/lib/mobile-portal-hub.ts": "sha256:6d567905109874ff27f29c8ed8277ad825962d7dfba27bb860d68ba7febcfed9",
+    "src/lib/mobile-portals.server.ts": "sha256:002837a937b7753948519ac0db0aed1008e8b85e8ce3d96525a6a7585661283c",
+    "src/lib/mobile-portals.ts": "sha256:f1c3c459e46d316a775263fd3b25b42063999cf40875badea06577a38188dc87",
     "src/lib/mobile-promotion.server.ts": "sha256:3e15d138a7c6f50851931eb07f870609873396c0395885438b8fdce723b1381b",
     "src/lib/mobile-property-actions.server.ts": "sha256:6a5af820a5040c4aa66726265a1b71edaad71f3f2f30e86243658895c97de922",
     "src/lib/mobile-property.ts": "sha256:3c2efbeb0f7d4ff791ed910cf11adcd2e4d37cfd24091cc018b420e71a9b0c36",
@@ -40383,12 +42256,14 @@
     "src/lib/plans.ts": "sha256:b12104231f2aded963b48da87d60146e36e8302c60fecabb59312f0da7be1977",
     "src/lib/portal-catalog.server.ts": "sha256:6ec2014699bd1d12e107e541eefde26f83d5618a76c8de08ca3de4716fc30e1e",
     "src/lib/portal-media/homezz-media.server.ts": "sha256:9bc2e82fe516939069ed7e1642596a2d5732b827945629c0d9f1516e7c76148c",
-    "src/lib/portals.functions.ts": "sha256:6a171193a13bd0b3eb1f039620c0afa9400aa4fcaea49ffb5bff494a15595e00",
+    "src/lib/portals.functions.ts": "sha256:301bb75575ac3cd906dc9ef3a8e85e9e75f42f4b859128624a1a7370ffc964e6",
+    "src/lib/portals/activation-notice.ts": "sha256:40f1ff22cf23dbc0d43da84d0618df76f01ce6bf73003ad1b4aced935e11dc46",
     "src/lib/portals/adapters/olx-direct.server.ts": "sha256:aa9863347198291394c8a9e1faa53af7e2383df651e09f60bdc9b5d711f5fa8d",
     "src/lib/portals/agent-contact.server.ts": "sha256:af5e649478e9c6e69d500c3f9cc17b6d700b46541039138e879cb687948f5377",
     "src/lib/portals/agent-contact.ts": "sha256:78fe13548616b504c51dd2203075692413541931f36872d12f160013aa4178cc",
     "src/lib/portals/bazaruldecase/feed.server.ts": "sha256:cbe9a3504cd693b71a896ddd51eb2f9639e54f1bc429dc4fda99a57cafe7090e",
     "src/lib/portals/bazaruldecase/kyero.ts": "sha256:062d73702b78f32a6fb12d6c4b0feac424ea0b622538d728421d936d89d854ce",
+    "src/lib/portals/bulk-progress.ts": "sha256:c8d0f517138f2b6a22df2de2c070b10d1a2b5e0a526f0c029b9831fc94f00699",
     "src/lib/portals/bulk.server.ts": "sha256:59af8bc886ed5327f8b4cde8a6b1b533776160307e8d7a6f857e30e6b36ced73",
     "src/lib/portals/clickimob/connection-ready.ts": "sha256:c223656380c410bc7218fe6c0017e04807ca144de41f0efae15ce4758e3811d3",
     "src/lib/portals/clickimob/index-feed.server.ts": "sha256:efef1c02140eace0dff20f25662d4c7a910963fd2ccf1fce289ad1ec83484231",
@@ -40398,6 +42273,7 @@
     "src/lib/portals/deselect-cleanup.ts": "sha256:1b26355e2af4d749e60e46c33fe735f12e2373f31e57fc42d97cff260be70970",
     "src/lib/portals/errors.ts": "sha256:9ba89974f8a93765b0c4f2c5702a76e226195ffb28d05fe0c7a4bd8948a3f0ac",
     "src/lib/portals/feed-pickup.ts": "sha256:05e842c331dc33f2965bd654c9357e84c60c0911510f8f0388d489545767a230",
+    "src/lib/portals/grid-state.ts": "sha256:1fb3b4626da463a6922c60fcd9a90d559b92de33b9630601dddbd85e23c0c2d3",
     "src/lib/portals/homepitch/auth.server.ts": "sha256:e3fe1bc11ef161234a7d341fcb001bfdcb9a1fa626bcd6159022311b19675a33",
     "src/lib/portals/homepitch/feed.server.ts": "sha256:396867b6032423aef5aa843ed656a15ef614260096e3642461f186a0384b57d0",
     "src/lib/portals/homepitch/mapper.ts": "sha256:b7132a4960583d08fa8fcdfd79355b58ee8a22ca7dc5bda9954de508fed0cfb8",
@@ -40419,6 +42295,7 @@
     "src/lib/portals/imo24/key.ts": "sha256:5afbe458d12da9e1c2a3963f60ab7911c4f06efb718bef611fafe2376999ab7f",
     "src/lib/portals/imobiliare/imoradar-auto.server.ts": "sha256:f1c6f56cd88375e7388d47be2c603405f25226061f06b65e7043ef921b051f22",
     "src/lib/portals/imopedia/config.ts": "sha256:29edcd9e8e7145be7ea7edb8b216ded407a08a732836a4592c518279c823d898",
+    "src/lib/portals/imospot-key-request.ts": "sha256:4a7673b98382d87675c88f0b3735f4a7326f72d8ed7f6fd13225e6f25adf9111",
     "src/lib/portals/imospot/mapper.ts": "sha256:f04eda43f827e2c15d0a5275dd7023b6e831616d49f8b38e3c75119ae403816a",
     "src/lib/portals/imove/csv.ts": "sha256:313476f2a95050c2d80d2a7cf7f7a34e10950e1233cac0c4a302ed341d724413",
     "src/lib/portals/imove/feed.server.ts": "sha256:59bcb3ef09c23fdd2669be232959daf85848af2907895eea1703e8f35077cfe8",
@@ -40437,6 +42314,8 @@
     "src/lib/portals/ofera/response.ts": "sha256:a2dca6a9e3f0aca369447fc5b433363ec5106ed08c243e6e60866408fb84a750",
     "src/lib/portals/olx/oauth.server.ts": "sha256:ce92444454b564bd174c8e36698bac0df46506c6dc4f43a021ed6118fab539d5",
     "src/lib/portals/paginated-read.server.ts": "sha256:220085529bb98d03f15e580577f2339870c3cd24a031966bf025f83a2603dba8",
+    "src/lib/portals/portal-confirmation.ts": "sha256:f45a18f6fbb267288f53db07484a411487de203ff7b64ca113c240c811173480",
+    "src/lib/portals/portal-grid.ts": "sha256:654126fdcc5018a8bf2c3a96ecb781e11a922e421b37b3b26f72c2596822b2d0",
     "src/lib/portals/portal-state.ts": "sha256:a5d8bcc5ee90e6fe54e91c6cba87b8e5320e0b3c44805918e0b11f6b00945197",
     "src/lib/portals/portal-tick.ts": "sha256:c3a1869d6ed80a5d87e01515b2f3d5a60644f59d81245127d9c73bfd783fab02",
     "src/lib/portals/promotions/withdraw-executor.server.ts": "sha256:41bc830d0b5c973a17f9a526d529d1e10f5a1d0c16c7b4b0638993b9f7b9f7e0",
@@ -40456,10 +42335,12 @@
     "src/lib/portals/registry.ts": "sha256:07cd3e4717774e625dd9890340a4ec26b13a539f58f246eaad98f524141de8c8",
     "src/lib/portals/relay-health.server.ts": "sha256:2dc63188cb6c8f112775dea35dda182d721be61e0a97a2c457c2f0ac60d63ae8",
     "src/lib/portals/republish.server.ts": "sha256:3d446242ccf3368bb74b5c325a5d888c608b981d21c8a4e39337db59b88d3522",
+    "src/lib/portals/republish.ts": "sha256:95f1da5f14ddd574c67a583a210f6ece26ba2f8fb6218c1df35f5241395af3c9",
     "src/lib/portals/slot-withdraw.server.ts": "sha256:c23689b72ac075da6b8575318e0456f9ed3bb67571de53de6ca1ee43404d16c5",
     "src/lib/portals/slots.server.ts": "sha256:3c6ef7d421edeab37f4ad0a67c08dca20ecc2e0b0d62f53498aa494d9df8b52a",
     "src/lib/portals/slots.ts": "sha256:53fafa35321d991cb7f9001c4e82d32cb4c67f44d3b0627536336450913e7555",
     "src/lib/portals/status-withdraw.server.ts": "sha256:840ba7d7b8b81c4417860ffb76c2cdff0fe1fe7ecf3ef6971d24193aeb2fb13e",
+    "src/lib/portals/storia/auto-renew-property.server.ts": "sha256:a1b35317b596f5771f7ad48fbcc4914ee5c2d8773099c6e7e194169d88c5da97",
     "src/lib/portals/storia/development.server.ts": "sha256:34329636fa269cd3bc32e2466f76db89f2245539fc131f1c0c66410ed8fe8d8a",
     "src/lib/portals/storia/leads.server.ts": "sha256:cc6e1a51aac18ae98c038940b8bbe7b5ccb883bebdbc311bc625c8c53a200c43",
     "src/lib/portals/storia/meta-sync.server.ts": "sha256:5d54e87f3e8d2f5efdaab2907af3ffae44988c14645ea0cd75bfc1dfc7ff6792",
@@ -40745,6 +42626,11 @@
     "src/routes/api/public/mobile/platform.ts": "sha256:0e8eb6d63dab9375603113412fde2c32efeb41df6d73b18de406071f3e6a5aee",
     "src/routes/api/public/mobile/platform.users.$id.ts": "sha256:6728f271309ce9af8e928c49af5561b9f60d6b4729e7a9fed73f8fa9deba3731",
     "src/routes/api/public/mobile/platform.users.ts": "sha256:0f1b70040ca8642d8bfb0b2735886e96c7d610d07683577cce7bdc8ebc2c841f",
+    "src/routes/api/public/mobile/portal-bulk.state.ts": "sha256:19a8d8060cb6f70c554031d809794189a51039e34d41b1f4806df9e6a49ef564",
+    "src/routes/api/public/mobile/portal-bulk.ts": "sha256:33a80926d260f0fd7851011f620a7ca979ce446a3e0dcd5fd81dee8e3f4c0c58",
+    "src/routes/api/public/mobile/portal-republish.ts": "sha256:4a81b3bc6df97e5b4fd5f9e1ab562871c6f4e8ea23ed79f40b7b7c12c2db2f83",
+    "src/routes/api/public/mobile/portals.$id.ts": "sha256:6fb8f94b1c3e613518438516984d318e4fd381cc2a60824f2a80b31fc4aa56d8",
+    "src/routes/api/public/mobile/portals.ts": "sha256:a8f0dd442a07864f8d9a6c302ae0e2788c690c67b74d194052a15ef5dbc51210",
     "src/routes/api/public/mobile/properties.$id.actions.ts": "sha256:9eb789c350cfff29053cd214561e77e1ce7826fe0d6d6a938ddad346ba0a7412",
     "src/routes/api/public/mobile/properties.$id.agent.ts": "sha256:ad96b152226b536b6380cde4b3a988d067b7e3e45d4b719dfda682e273c42a45",
     "src/routes/api/public/mobile/properties.$id.archive.ts": "sha256:052c7fdaf3cf1953a186ab6512cbbd17d54fa5919bcaedc4b731b1acdb6cd374",
@@ -40761,7 +42647,9 @@
     "src/routes/api/public/mobile/properties.$id.photos.$photoId.ts": "sha256:2fa08ffa88d1f15b3b99b61fd1d5b44d44fb790e0cfe984076a08ac11b2dd1ca",
     "src/routes/api/public/mobile/properties.$id.photos.ts": "sha256:1d88dca6773ac03f0abcdc6d29d51c5bac12da278bb554e3749d61f8e2ee7c76",
     "src/routes/api/public/mobile/properties.$id.portal-stats.ts": "sha256:f5fef7868078a108fc281482d7259cba298c63e88dee3ef69afadb933b096962",
-    "src/routes/api/public/mobile/properties.$id.portals.ts": "sha256:ac864210693f281311926e7277c0c0081e8ad090f7c18543bbf874060c0508c4",
+    "src/routes/api/public/mobile/properties.$id.portals.schedule.ts": "sha256:f43e3f5598ff838bad10b8a36312361d04626945afe42acc970e6820377bc058",
+    "src/routes/api/public/mobile/properties.$id.portals.storia-renew.ts": "sha256:19a0d61d672326f3733bb0bd8f0639c6f3d1e0bdbcc4f575f180439ad7db1321",
+    "src/routes/api/public/mobile/properties.$id.portals.ts": "sha256:d2604b5874b37fe6d5a378de70d7480af98c77ed2f395e7c225003f9e5d0d6d6",
     "src/routes/api/public/mobile/properties.$id.promotion.facebook.ts": "sha256:ef41dc3047cf1a107ffb00b1a4d19bca20eee5ba6548d1736779bf1ca6c8cf73",
     "src/routes/api/public/mobile/properties.$id.promotion.file.ts": "sha256:7928e10c6e8db2922a3d9a1160dbd4a0d933f254161bd9227123f6265ecdc688",
     "src/routes/api/public/mobile/properties.$id.promotion.google.ts": "sha256:8acc3be007a5349f4cd167da09d4ce27ca232ca2d2402a151d5197321eac4ddc",

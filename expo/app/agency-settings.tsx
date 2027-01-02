@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Rise, useRise } from "@/components/app/Rise";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
@@ -5,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AdminCard, AdminSkeleton } from "@/components/app/AdminParts";
 import { Fact, Field } from "@/components/app/Choices";
+import { NavRow } from "@/components/app/NavRow";
 import { OwnerProblemView } from "@/components/app/OwnerProblemView";
 import { Photo } from "@/components/app/Photo";
 import { WebNote } from "@/components/app/ResultParts";
@@ -18,6 +20,7 @@ import { success } from "@/lib/haptics";
 import { readable } from "@/lib/layout";
 import type { OwnerProblem } from "@/lib/owner-listings";
 import { canPickPhotos, type PickedPhoto, pickOnePhoto } from "@/lib/photo-pick";
+import { PORTALS_ROW } from "@/lib/portal-hub";
 import { adminActionProblem, adminLoadProblem, useStore } from "@/lib/store";
 import { useChrome } from "@/lib/theme";
 
@@ -108,6 +111,12 @@ export default function AgencySettingsScreen() {
         <>
           <ScrollView keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="never" contentContainerStyle={[readable, { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, gap: 14 }]}>
             {settings.readOnlyNote ? <Text className="font-m text-[14px] leading-[20px] text-muted-foreground">{settings.readOnlyNote}</Text> : null}
+            {/* MB3: Setări → Portaluri, as on the site; only the administrator reaches this screen. */}
+            {settings.canEdit ? (
+              <View className="overflow-hidden rounded-[20px] bg-card">
+                <NavRow first label={PORTALS_ROW.label} detail={PORTALS_ROW.detail} onPress={() => router.push("/agency-portals")} />
+              </View>
+            ) : null}
             {settings.groups.map((group, order) => (
               <Rise key={group.title} by={rise} index={order}>
               <AdminCard title={group.title} description={group.description}>

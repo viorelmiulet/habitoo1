@@ -2,10 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireActiveOrgAuth } from "@/lib/org-access";
 import { resolvePublishingOrg } from "@/lib/portals.functions";
-import { isPortalCovered, portalDisplayName, PORTALS } from "@/lib/portals/registry";
-import { portalConnectionReady } from "@/lib/portals/clickimob/connection-ready";
-import { FACEBOOK_CATALOG_PORTAL_KEY, type FacebookListingReason } from "@/lib/facebook-catalog-status";
-import { BULK_CATALOG_NAME } from "@/lib/portals/bulk-catalog";
+import type { FacebookListingReason } from "@/lib/facebook-catalog-status";
 import { loadBulkSelectionState, PORTAL_BULK_MAX_ITEMS, PORTAL_BULK_MAX_PROPERTIES, startPortalBulkJobCore, startPortalBulkSelectionCore } from "@/lib/portals/bulk-start.server";
 
 async function loadAdmin() {
@@ -23,37 +20,8 @@ export const getPortalBulkOverview = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ organizationId: z.string().uuid().optional() }).parse(input))
   .handler(async ({ data, context }) => {
     const { organizationId, agentOnly } = await resolvePublishingOrg(context as never, data.organizationId);
-    const admin = await loadAdmin();
-    const { readPortalRows } = await import("@/lib/portals/paginated-read.server");
-    // Catalog Facebook: doar conectat și cu drept de modificare; o citire eșuată îl ascunde.
-    const catalog = await import("@/lib/portals/bulk-catalog.server")
-      .then((module) => module.loadCatalogBulkAccess(admin, { organizationId, agentOnly }))
-      .catch(() => ({ connected: false, canEdit: false }));
-    const [{ data: connections }, { data: keys }, { data: limits }, { data: publications }] = await Promise.all([
-      readPortalRows(() => admin.from("portal_connections").select("portal,status,activated").eq("organization_id", organizationId)),
-      readPortalRows(() => admin.from("portal_api_keys").select("portal").eq("organization_id", organizationId).eq("status", "active")),
-      readPortalRows(() => admin.from("portal_slot_limits").select("portal_key,total_slots").eq("organization_id", organizationId)),
-      readPortalRows(() => admin.from("portal_publications").select("portal_key").eq("organization_id", organizationId).eq("enabled", true)),
-    ]);
-    const keyed = new Set((keys ?? []).map((row) => row.portal));
-    const catalogEntry = catalog.connected && catalog.canEdit ? [{
-      portalId: FACEBOOK_CATALOG_PORTAL_KEY, name: BULK_CATALOG_NAME, configured: true,
-      feedOnly: true, promotionFlag: false,
-      used: (publications ?? []).filter((row) => row.portal_key === FACEBOOK_CATALOG_PORTAL_KEY).length,
-      limit: null as number | null,
-    }] : [];
-    const portalEntries = PORTALS.filter((portal) => !isPortalCovered(portal.id) && (connections ?? []).some((row) => row.portal === portal.id && row.activated === true)).map((portal) => {
-      const connection = (connections ?? []).find((row) => row.portal === portal.id);
-      const pushSupported = portal.capabilities.includes("publish_listing") && !portal.capabilities.includes("feed_pull");
-      const configured = portal.status === "available" && (pushSupported ? portalConnectionReady(portal.id, connection) : keyed.has(portal.id) || portalConnectionReady(portal.id, connection));
-      return {
-        portalId: portal.id, name: portalDisplayName(portal.id), configured,
-        feedOnly: !pushSupported, promotionFlag: portal.supports_promoted_flag === true,
-        used: (publications ?? []).filter((row) => row.portal_key === portal.id).length,
-        limit: (limits ?? []).find((row) => row.portal_key === portal.id)?.total_slots ?? null,
-      };
-    });
-    return [...catalogEntry, ...portalEntries];
+    const { loadPortalBulkOverview } = await import("@/lib/portals/bulk-read.server");
+    return loadPortalBulkOverview({ organizationId, agentOnly });
   });
 
 /** Bifa și eligibilitatea din Catalog Facebook pentru anunțurile din pagină; agentul primește doar anunțurile lui. */
@@ -125,15 +93,8 @@ export const getPortalBulkActivity = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ organizationId: z.string().uuid().optional(), since: z.string().max(40).optional() }).parse(input))
   .handler(async ({ data, context }) => {
     const { organizationId } = await resolvePublishingOrg(context as never, data.organizationId);
-    const { buildBulkActivity, BULK_PROGRESS_WINDOW_MS } = await import("@/lib/portals/bulk-progress");
-    const floor = Date.now() - BULK_PROGRESS_WINDOW_MS;
-    const closed = data.since ? Date.parse(data.since) : Number.NaN;
-    // +1 ms: momentul închiderii vine cu microsecunde, iar aici ajunge rotunjit în jos.
-    const since = new Date(Number.isFinite(closed) ? Math.max(closed + 1, floor) : floor).toISOString();
-    const admin = await loadAdmin();
-    const { data: raw, error } = await admin.rpc("portal_bulk_activity", { _org: organizationId, _user: context.userId, _since: since });
-    if (error) throw new Error("Progresul nu a putut fi citit.");
-    return buildBulkActivity(raw as never, (portalId) => (portalId === FACEBOOK_CATALOG_PORTAL_KEY ? BULK_CATALOG_NAME : portalDisplayName(portalId)));
+    const { loadPortalBulkActivity } = await import("@/lib/portals/bulk-read.server");
+    return loadPortalBulkActivity({ organizationId, userId: context.userId, since: data.since });
   });
 
 export const getPortalBulkJob = createServerFn({ method: "POST" })

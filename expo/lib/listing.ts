@@ -236,7 +236,7 @@ export function portalLock(portal: Portal): string | null {
   const served: unknown = (portal as { lock?: unknown }).lock;
   if (typeof served === "string") return served.trim() || null;
   if (served === null) return null;
-  if (portal.scheduled) return "Publicarea e programată pe site.";
+  if (portal.scheduled) return "Publicarea este programată.";
   if (portal.selected) return null;
   if (!portal.configured) return "Portalul nu este conectat. Conectează-l din Setări, pe site.";
   if (portal.missing.length > 0) return `Lipsesc: ${portal.missing.join(", ")}.`;

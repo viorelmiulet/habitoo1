@@ -216,6 +216,20 @@ export function cancelMobileContract(input: CancelMobileContractInput): Promise<
   return api.post<CancelMobileContractOutput>(`/api/public/mobile/contracts/${encodeURIComponent(String(id))}/cancel`, rest);
 }
 
+export interface CancelMobilePortalScheduleInput {
+  id: string;
+  portalId: string;
+}
+export interface CancelMobilePortalScheduleOutput {
+  done: boolean;
+  message: string;
+}
+/** Anulează programarea publicării pe un portal. */
+export function cancelMobilePortalSchedule(input: CancelMobilePortalScheduleInput): Promise<CancelMobilePortalScheduleOutput> {
+  const { id, ...rest } = input;
+  return api.delete<CancelMobilePortalScheduleOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/portals/schedule` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface ChangeMobilePlatformAgencyInput {
   id: string;
   action: "plan" | "extend" | "block" | "unblock";
@@ -2283,6 +2297,55 @@ export function getMobileAcpReportUrl(input: GetMobileAcpReportUrlInput): Promis
   return api.post<GetMobileAcpReportUrlOutput>(`/api/public/mobile/acp/report-url`, input);
 }
 
+export interface GetMobileAgencyPortalInput {
+  id: string;
+}
+export interface GetMobileAgencyPortalOutput {
+  id: string;
+  name: string;
+  logos: string[];
+  stateLabel: string;
+  stateTone: "good" | "waiting" | "bad" | "quiet" | "__unknown__";
+  kind: "direct" | "confirmation" | "notice" | "site" | "__unknown__";
+  hint: string | null;
+  blocks: {
+    title: string | null;
+    text: string;
+    tone: "plain" | "bad" | "warn" | "__unknown__";
+  }[];
+  steps: {
+    title: string;
+    detail: string;
+    done: boolean;
+  }[];
+  rules: {
+    label: string;
+    text: string;
+  }[];
+  consent: string | null;
+  missing: string[];
+  figures: string | null;
+  actions: {
+    id: "activate" | "request" | "cancel_request" | "deactivate" | "__unknown__";
+    label: string;
+    style: "primary" | "plain" | "danger" | "__unknown__";
+    question: string | null;
+    questionDetail: string | null;
+    confirmLabel: string | null;
+    needsConsent: boolean;
+    disabled: string | null;
+  }[];
+  links: {
+    label: string;
+    url: string;
+  }[];
+}
+/** Pagina unui portal din Setări → Portaluri: starea, pașii și textele lui, ce lipsește și butoanele permise pe telefon. */
+export function getMobileAgencyPortal(input: GetMobileAgencyPortalInput): Promise<GetMobileAgencyPortalOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobileAgencyPortalOutput>(`/api/public/mobile/portals/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"stateTone":{"enum":["good","waiting","bad","quiet"]},"kind":{"enum":["direct","confirmation","notice","site"]},"blocks":{"items":{"props":{"tone":{"enum":["plain","bad","warn"]}}}},"actions":{"items":{"props":{"id":{"enum":["activate","request","cancel_request","deactivate"]},"style":{"enum":["primary","plain","danger"]}}}}}}) as GetMobileAgencyPortalOutput);
+}
+
 export interface GetMobileAgencySettingsOutput {
   canEdit: boolean;
   readOnlyNote: string | null;
@@ -3842,6 +3905,82 @@ export function getMobilePlatformTicket(input: GetMobilePlatformTicketInput): Pr
   return api.get<GetMobilePlatformTicketOutput>(`/api/public/mobile/platform/tickets/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
+export interface GetMobilePortalBulkActivityInput {
+  since?: string;
+  /**
+   * @maxItems 50
+   */
+  jobIds?: string[];
+}
+export interface GetMobilePortalBulkActivityOutput {
+  latest: string | null;
+  active: boolean;
+  note: string | null;
+  actions: {
+    enabled: boolean;
+    title: string;
+    line: string;
+    active: boolean;
+    total: number;
+    finished: number;
+    failed: number;
+    portals: {
+      id: string;
+      line: string;
+      bad: boolean;
+      reasons: string[];
+    }[];
+  }[];
+  listings: {
+    id: string;
+    title: string;
+    lines: {
+      portal: string;
+      text: string;
+      tone: "good" | "waiting" | "bad" | "quiet" | "__unknown__";
+    }[];
+  }[];
+}
+/** Progresul publicărilor și retragerilor în grup pornite de utilizator și, pentru loturile date, rezultatul pe fiecare anunț. */
+export function getMobilePortalBulkActivity(input: GetMobilePortalBulkActivityInput = {}): Promise<GetMobilePortalBulkActivityOutput> {
+  return api.get<GetMobilePortalBulkActivityOutput>(`/api/public/mobile/portal-bulk` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"listings":{"items":{"props":{"lines":{"items":{"props":{"tone":{"enum":["good","waiting","bad","quiet"]}}}}}}}}}) as GetMobilePortalBulkActivityOutput);
+}
+
+export interface GetMobilePortalBulkStateInput {
+  /**
+   * @minItems 1
+   * @maxItems 1000
+   */
+  propertyIds: string[];
+  enabled: boolean;
+}
+export interface GetMobilePortalBulkStateOutput {
+  title: string;
+  description: string;
+  portals: {
+    id: string;
+    name: string;
+    logos: string[];
+    selectable: boolean;
+    change: number;
+    line: string;
+    ineligible: string | null;
+    slots: string | null;
+    exceeded: string | null;
+    promotion: boolean;
+  }[];
+  blocked: {
+    title: string;
+    messages: string[];
+  } | null;
+  warning: string | null;
+  promoteLabel: string;
+}
+/** Numerele ferestrei de grup pentru anunțurile alese: ce se schimbă pe fiecare portal, ce este deja făcut și ce se omite. Nu schimbă nimic. */
+export function getMobilePortalBulkState(input: GetMobilePortalBulkStateInput): Promise<GetMobilePortalBulkStateOutput> {
+  return api.post<GetMobilePortalBulkStateOutput>(`/api/public/mobile/portal-bulk/state`, input);
+}
+
 export interface GetMobileProfileOutput {
   userId: string;
   name: string;
@@ -4133,6 +4272,15 @@ export interface GetMobilePropertyPortalsOutput {
     scheduled: boolean;
     lock: string | null;
     slots: string | null;
+    schedule?: {
+      at: string;
+      label: string;
+      date: string;
+      time: string;
+    } | null;
+    canSchedule?: boolean;
+    canManageSchedule?: boolean;
+    resend?: string | null;
     initials: string | null;
     note: string | null;
   }[];
@@ -4164,9 +4312,36 @@ export interface GetMobilePropertyPortalsOutput {
     scheduled: boolean;
     lock: string | null;
     slots: string | null;
+    schedule?: {
+      at: string;
+      label: string;
+      date: string;
+      time: string;
+    } | null;
+    canSchedule?: boolean;
+    canManageSchedule?: boolean;
+    resend?: string | null;
   }[];
   blocked: string | null;
   missing: string | null;
+  scheduling?: {
+    button: string;
+    note: string;
+    save: string;
+    change: string;
+    publishNow: string;
+    cancel: string;
+    date: string;
+    time: string;
+    minDate: string;
+    maxDate: string;
+  };
+  storiaRenew?: {
+    label: string;
+    value: boolean;
+    note: string;
+    reset: string | null;
+  } | null;
 }
 /** Portalurile activate ale agenției, cu starea anunțului pe fiecare și ce lipsește pentru publicare. */
 export function getMobilePropertyPortals(input: GetMobilePropertyPortalsInput): Promise<GetMobilePropertyPortalsOutput> {
@@ -4462,6 +4637,51 @@ export interface GetMobileReportsOutput {
 /** Rapoarte → Rezumat: aceleași perioade, filtre și cifre ca pe site, din datele pe care le vede cel care cere. */
 export function getMobileReports(input: GetMobileReportsInput = {}): Promise<GetMobileReportsOutput> {
   return api.get<GetMobileReportsOutput>(`/api/public/mobile/reports` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface GetMobileRepublishInput {
+  scope?: "mine" | "all";
+  batchId?: string;
+}
+export interface GetMobileRepublishOutput {
+  title: string;
+  description: string;
+  feeds: string;
+  scope: "mine" | "all" | "__unknown__";
+  scopes: {
+    id: "mine" | "all" | "__unknown__";
+    label: string;
+  }[];
+  summary: string;
+  developments: string | null;
+  lines: {
+    id: string;
+    name: string;
+    value: string;
+  }[];
+  blocked: string | null;
+  canStart: boolean;
+  startLabel: string;
+  activeBatchId: string | null;
+  batch: {
+    id: string;
+    done: boolean;
+    title: string;
+    stalled: string | null;
+    summary: string;
+    developments: string | null;
+    sections: {
+      title: string;
+      bad: boolean;
+      lines: string[];
+    }[];
+    canStop: string | null;
+    again: string | null;
+  } | null;
+}
+/** Ce ar retrimite „Republică anunțurile” și, când rulează sau s-a terminat o republicare, progresul ei. */
+export function getMobileRepublish(input: GetMobileRepublishInput = {}): Promise<GetMobileRepublishOutput> {
+  return api.get<GetMobileRepublishOutput>(`/api/public/mobile/portal-republish` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"scope":{"enum":["mine","all"]},"scopes":{"items":{"props":{"id":{"enum":["mine","all"]}}}}}}) as GetMobileRepublishOutput);
 }
 
 export interface GetMobileRequestInput {
@@ -5048,6 +5268,23 @@ export interface ListMobileActivitiesOutput {
 /** Activitățile pe care agentul le vede în CRM; cu `from` și `to` întoarce tot intervalul (calendar). */
 export function listMobileActivities(input: ListMobileActivitiesInput = {}): Promise<ListMobileActivitiesOutput> {
   return api.get<ListMobileActivitiesOutput>(`/api/public/mobile/activities` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"activities":{"items":{"props":{"kind":{"enum":["call","meeting","viewing","task","email","followup","note"]},"status":{"enum":["planned","done","cancelled"]}}}}}}) as ListMobileActivitiesOutput);
+}
+
+export interface ListMobileAgencyPortalsOutput {
+  intro: string;
+  portals: {
+    id: string;
+    name: string;
+    logos: string[];
+    stateLabel: string;
+    stateTone: "good" | "waiting" | "bad" | "quiet" | "__unknown__";
+    kind: "direct" | "confirmation" | "notice" | "site" | "__unknown__";
+    hint: string | null;
+  }[];
+}
+/** Lista din Setări → Portaluri pentru administratorul agenției: sigle, stare și cum se activează fiecare de pe telefon. */
+export function listMobileAgencyPortals(): Promise<ListMobileAgencyPortalsOutput> {
+  return api.get<ListMobileAgencyPortalsOutput>(`/api/public/mobile/portals`).then((data) => _knownEnums(data, {"props":{"portals":{"items":{"props":{"stateTone":{"enum":["good","waiting","bad","quiet"]},"kind":{"enum":["direct","confirmation","notice","site"]}}}}}}) as ListMobileAgencyPortalsOutput);
 }
 
 export interface ListMobileAgentsOutput {
@@ -7150,6 +7387,22 @@ export function scanMobileContractIdentity(input: ScanMobileContractIdentityInpu
   return api.post<ScanMobileContractIdentityOutput>(`/api/public/mobile/contract-form/identity-scan`, input).then((data) => _knownEnums(data, {"props":{"docType":{"anyOf":{"string":{"enum":["ci","cei","pasaport","permis_sedere","altul"]}}},"addressSource":{"anyOf":{"string":{"enum":["act","certificat_domiciliu","manual"]}}}}}) as ScanMobileContractIdentityOutput);
 }
 
+export interface ScheduleMobilePortalPublishInput {
+  id: string;
+  portalId: string;
+  date: string;
+  time: string;
+}
+export interface ScheduleMobilePortalPublishOutput {
+  done: boolean;
+  message: string;
+}
+/** Programează publicarea anunțului pe un portal, la data și ora României; o programare existentă se mută la ora nouă. */
+export function scheduleMobilePortalPublish(input: ScheduleMobilePortalPublishInput): Promise<ScheduleMobilePortalPublishOutput> {
+  const { id, ...rest } = input;
+  return api.post<ScheduleMobilePortalPublishOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/portals/schedule`, rest);
+}
+
 export interface SearchMobileArgusListingsInput {
   page?: number;
   transaction?: "sale" | "rent";
@@ -7304,6 +7557,21 @@ export function sendMobilePropertyOffer(input: SendMobilePropertyOfferInput): Pr
   return api.post<SendMobilePropertyOfferOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/offer`, rest);
 }
 
+export interface SendMobilePropertyPortalInput {
+  id: string;
+  portalId: string;
+  action: "publish_now" | "resend";
+}
+export interface SendMobilePropertyPortalOutput {
+  done: boolean;
+  message: string;
+}
+/** „Publică acum” pe o programare sau „Retrimite” pe un anunț refuzat: trimite anunțul în coada de publicare pentru un singur portal. */
+export function sendMobilePropertyPortal(input: SendMobilePropertyPortalInput): Promise<SendMobilePropertyPortalOutput> {
+  const { id, ...rest } = input;
+  return api.put<SendMobilePropertyPortalOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/portals/schedule`, rest);
+}
+
 export interface SendMobileWhatsappTextInput {
   contactId?: string;
   leadId?: string;
@@ -7346,6 +7614,61 @@ export interface SetMobileAcpComparableOutput {
 export function setMobileAcpComparable(input: SetMobileAcpComparableInput): Promise<SetMobileAcpComparableOutput> {
   const { id, ...rest } = input;
   return api.post<SetMobileAcpComparableOutput>(`/api/public/mobile/acp/${encodeURIComponent(String(id))}/comparable`, rest);
+}
+
+export interface SetMobileAgencyPortalInput {
+  id: string;
+  action: "activate" | "request" | "cancel_request" | "deactivate";
+  consent?: boolean;
+  confirmed?: boolean;
+}
+export interface SetMobileAgencyPortalOutput {
+  message: string;
+  portal: {
+    id: string;
+    name: string;
+    logos: string[];
+    stateLabel: string;
+    stateTone: "good" | "waiting" | "bad" | "quiet" | "__unknown__";
+    kind: "direct" | "confirmation" | "notice" | "site" | "__unknown__";
+    hint: string | null;
+    blocks: {
+      title: string | null;
+      text: string;
+      tone: "plain" | "bad" | "warn" | "__unknown__";
+    }[];
+    steps: {
+      title: string;
+      detail: string;
+      done: boolean;
+    }[];
+    rules: {
+      label: string;
+      text: string;
+    }[];
+    consent: string | null;
+    missing: string[];
+    figures: string | null;
+    actions: {
+      id: "activate" | "request" | "cancel_request" | "deactivate" | "__unknown__";
+      label: string;
+      style: "primary" | "plain" | "danger" | "__unknown__";
+      question: string | null;
+      questionDetail: string | null;
+      confirmLabel: string | null;
+      needsConsent: boolean;
+      disabled: string | null;
+    }[];
+    links: {
+      label: string;
+      url: string;
+    }[];
+  };
+}
+/** Activează pe loc un portal cu activare directă, trimite sau anulează cererea unui portal cu confirmare ori cerere, sau dezactivează portalul după confirmare. */
+export function setMobileAgencyPortal(input: SetMobileAgencyPortalInput): Promise<SetMobileAgencyPortalOutput> {
+  const { id, ...rest } = input;
+  return api.post<SetMobileAgencyPortalOutput>(`/api/public/mobile/portals/${encodeURIComponent(String(id))}`, rest).then((data) => _knownEnums(data, {"props":{"portal":{"props":{"stateTone":{"enum":["good","waiting","bad","quiet"]},"kind":{"enum":["direct","confirmation","notice","site"]},"blocks":{"items":{"props":{"tone":{"enum":["plain","bad","warn"]}}}},"actions":{"items":{"props":{"id":{"enum":["activate","request","cancel_request","deactivate"]},"style":{"enum":["primary","plain","danger"]}}}}}}}}) as SetMobileAgencyPortalOutput);
 }
 
 export interface SetMobileAiConsentInput {
@@ -7690,6 +8013,25 @@ export function setMobilePropertyStatus(input: SetMobilePropertyStatusInput): Pr
   return api.post<SetMobilePropertyStatusOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/status`, rest).then((data) => _knownEnums(data, {"props":{"status":{"enum":["draft","active","reserved","negotiation","sold","rented","expired","archived"]}}}) as SetMobilePropertyStatusOutput);
 }
 
+export interface SetMobileStoriaAutoRenewInput {
+  id: string;
+  override: boolean | null;
+}
+export interface SetMobileStoriaAutoRenewOutput {
+  message: string;
+  storiaRenew: {
+    label: string;
+    value: boolean;
+    note: string;
+    reset: string | null;
+  };
+}
+/** Salvează prelungirea automată Storia a anunțului (null = setarea agenției), ca bifa de pe cardul Storia de pe site. */
+export function setMobileStoriaAutoRenew(input: SetMobileStoriaAutoRenewInput): Promise<SetMobileStoriaAutoRenewOutput> {
+  const { id, ...rest } = input;
+  return api.post<SetMobileStoriaAutoRenewOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/portals/storia-renew`, rest);
+}
+
 export interface SetMobileTeamMemberActiveInput {
   id: string;
   active: boolean;
@@ -7802,6 +8144,33 @@ export function startMobileFloorPlanUpload(): Promise<StartMobileFloorPlanUpload
   return api.post<StartMobileFloorPlanUploadOutput>(`/api/public/mobile/floor-plans/upload`);
 }
 
+export interface StartMobilePortalBulkInput {
+  /**
+   * @minItems 1
+   * @maxItems 1000
+   */
+  propertyIds: string[];
+  /**
+   * @minItems 1
+   * @maxItems 100
+   */
+  portals: {
+    portalId: string;
+    promoted?: boolean;
+  }[];
+  enabled: boolean;
+  confirmed?: boolean;
+}
+export interface StartMobilePortalBulkOutput {
+  started: boolean;
+  message: string;
+  jobIds: string[];
+}
+/** Pornește publicarea sau retragerea în grup prin coada site-ului, după confirmarea numerelor citite de server. */
+export function startMobilePortalBulk(input: StartMobilePortalBulkInput): Promise<StartMobilePortalBulkOutput> {
+  return api.post<StartMobilePortalBulkOutput>(`/api/public/mobile/portal-bulk`, input);
+}
+
 export interface StartMobilePromotionFileInput {
   id: string;
   kind: "png" | "jpeg";
@@ -7841,6 +8210,19 @@ export interface StartMobilePropertyPhotoOutput {
 export function startMobilePropertyPhoto(input: StartMobilePropertyPhotoInput): Promise<StartMobilePropertyPhotoOutput> {
   const { id, ...rest } = input;
   return api.post<StartMobilePropertyPhotoOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/photos`, rest);
+}
+
+export interface StartMobileRepublishInput {
+  scope?: "mine" | "all";
+  confirmed?: boolean;
+}
+export interface StartMobileRepublishOutput {
+  batchId: string;
+  message: string;
+}
+/** Pornește republicarea în fundal, după confirmarea numerelor de pe ecran. */
+export function startMobileRepublish(input: StartMobileRepublishInput = {}): Promise<StartMobileRepublishOutput> {
+  return api.post<StartMobileRepublishOutput>(`/api/public/mobile/portal-republish`, input);
 }
 
 export interface StartMobileStudioInput {
@@ -7895,6 +8277,17 @@ export interface StartMobileTicketImageOutput {
 /** Pregătește încărcarea unei imagini pentru un mesaj încă netrimis al unui tichet: întoarce adresa la care telefonul trimite fișierul JPEG. */
 export function startMobileTicketImage(input: StartMobileTicketImageInput): Promise<StartMobileTicketImageOutput> {
   return api.post<StartMobileTicketImageOutput>(`/api/public/mobile/tickets/upload`, input);
+}
+
+export interface StopMobileRepublishInput {
+  batchId: string;
+}
+export interface StopMobileRepublishOutput {
+  message: string;
+}
+/** Oprește restul unei republicări blocate. */
+export function stopMobileRepublish(input: StopMobileRepublishInput): Promise<StopMobileRepublishOutput> {
+  return api.delete<StopMobileRepublishOutput>(`/api/public/mobile/portal-republish` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
 export interface SuggestMobileListingInput {

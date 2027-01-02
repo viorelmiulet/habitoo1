@@ -37,7 +37,7 @@ const base = {
 describe("republicarea anunțurilor", () => {
   it("agentul nu poate cere toate anunțurile agenției, nici prin server", () => {
     expect(effectiveRepublishScope("all", true)).toBe("mine");
-    const src = readFileSync("src/lib/portals/republish.functions.ts", "utf8");
+    const src = readFileSync("src/lib/portals/republish-run.server.ts", "utf8");
     expect(src).toContain("effectiveRepublishScope(data.scope, org.agentOnly)");
     const { queued } = selectRepublishPairs({ ...base, scope: effectiveRepublishScope("all", true) });
     expect(queued.map((p) => p.propertyId)).not.toContain("other");
@@ -85,7 +85,7 @@ describe("republicarea anunțurilor", () => {
   });
 
   it("un al doilea job nu pornește cât rulează primul", () => {
-    const src = readFileSync("src/lib/portals/republish.functions.ts", "utf8");
+    const src = readFileSync("src/lib/portals/republish-run.server.ts", "utf8");
     expect(src).toContain("if (await activeBatch(admin, org.organizationId)) throw");
     expect(src).toContain('"23505"');
     const migration = readFileSync("drizzle/migrations/0152_portal_republish_batches.sql", "utf8");

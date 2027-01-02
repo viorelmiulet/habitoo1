@@ -171,6 +171,10 @@ export default function RootLayout() {
                         <Stack.Screen name="property-poster" options={{ headerShown: true, title: "Poster" }} />
                         <Stack.Screen name="property-post" options={{ headerShown: true, title: "Postează" }} />
                         <Stack.Screen name="property-owner-report" options={{ headerShown: true, title: "Raport pentru proprietar" }} />
+                        <Stack.Screen name="agency-portals/index" options={{ headerShown: true, title: "Portaluri" }} />
+                        <Stack.Screen name="agency-portals/[id]" options={{ headerShown: true, title: "Portaluri" }} />
+                        <Stack.Screen name="portal-bulk" options={{ headerShown: true, title: "Portaluri" }} />
+                        <Stack.Screen name="portal-republish" options={{ headerShown: true, title: "Republică anunțurile" }} />
                         <Stack.Screen name="habi" options={{ title: HABI_TEXT.full }} />
                         <Stack.Screen name="call-note" options={{ headerShown: true, title: "Notiță de apel" }} />
                         <Stack.Screen name="notifications" options={{ title: "Notificări" }} />
