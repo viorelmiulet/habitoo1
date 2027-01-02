@@ -311,6 +311,7 @@ import { Route as ApiPublicMobileOwnerReportsIdRouteImport } from './routes/api/
 import { Route as ApiPublicMobilePlatformAgenciesRouteImport } from './routes/api/public/mobile/platform.agencies'
 import { Route as ApiPublicMobilePlatformAgencyStatesRouteImport } from './routes/api/public/mobile/platform.agency-states'
 import { Route as ApiPublicMobilePlatformAuditRouteImport } from './routes/api/public/mobile/platform.audit'
+import { Route as ApiPublicMobilePlatformCommToolsRouteImport } from './routes/api/public/mobile/platform.comm-tools'
 import { Route as ApiPublicMobilePlatformDeletedRouteImport } from './routes/api/public/mobile/platform.deleted'
 import { Route as ApiPublicMobilePlatformDeletionsRouteImport } from './routes/api/public/mobile/platform.deletions'
 import { Route as ApiPublicMobilePlatformPortalToolsRouteImport } from './routes/api/public/mobile/platform.portal-tools'
@@ -2178,6 +2179,12 @@ const ApiPublicMobilePlatformAuditRoute =
     path: '/audit',
     getParentRoute: () => ApiPublicMobilePlatformRoute,
   } as any)
+const ApiPublicMobilePlatformCommToolsRoute =
+  ApiPublicMobilePlatformCommToolsRouteImport.update({
+    id: '/comm-tools',
+    path: '/comm-tools',
+    getParentRoute: () => ApiPublicMobilePlatformRoute,
+  } as any)
 const ApiPublicMobilePlatformDeletedRoute =
   ApiPublicMobilePlatformDeletedRouteImport.update({
     id: '/deleted',
@@ -3494,6 +3501,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/platform/agencies': typeof ApiPublicMobilePlatformAgenciesRouteWithChildren
   '/api/public/mobile/platform/agency-states': typeof ApiPublicMobilePlatformAgencyStatesRoute
   '/api/public/mobile/platform/audit': typeof ApiPublicMobilePlatformAuditRoute
+  '/api/public/mobile/platform/comm-tools': typeof ApiPublicMobilePlatformCommToolsRoute
   '/api/public/mobile/platform/deleted': typeof ApiPublicMobilePlatformDeletedRoute
   '/api/public/mobile/platform/deletions': typeof ApiPublicMobilePlatformDeletionsRouteWithChildren
   '/api/public/mobile/platform/portal-tools': typeof ApiPublicMobilePlatformPortalToolsRouteWithChildren
@@ -3964,6 +3972,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/platform/agencies': typeof ApiPublicMobilePlatformAgenciesRouteWithChildren
   '/api/public/mobile/platform/agency-states': typeof ApiPublicMobilePlatformAgencyStatesRoute
   '/api/public/mobile/platform/audit': typeof ApiPublicMobilePlatformAuditRoute
+  '/api/public/mobile/platform/comm-tools': typeof ApiPublicMobilePlatformCommToolsRoute
   '/api/public/mobile/platform/deleted': typeof ApiPublicMobilePlatformDeletedRoute
   '/api/public/mobile/platform/deletions': typeof ApiPublicMobilePlatformDeletionsRouteWithChildren
   '/api/public/mobile/platform/portal-tools': typeof ApiPublicMobilePlatformPortalToolsRouteWithChildren
@@ -4440,6 +4449,7 @@ export interface FileRoutesById {
   '/api/public/mobile/platform/agencies': typeof ApiPublicMobilePlatformAgenciesRouteWithChildren
   '/api/public/mobile/platform/agency-states': typeof ApiPublicMobilePlatformAgencyStatesRoute
   '/api/public/mobile/platform/audit': typeof ApiPublicMobilePlatformAuditRoute
+  '/api/public/mobile/platform/comm-tools': typeof ApiPublicMobilePlatformCommToolsRoute
   '/api/public/mobile/platform/deleted': typeof ApiPublicMobilePlatformDeletedRoute
   '/api/public/mobile/platform/deletions': typeof ApiPublicMobilePlatformDeletionsRouteWithChildren
   '/api/public/mobile/platform/portal-tools': typeof ApiPublicMobilePlatformPortalToolsRouteWithChildren
@@ -4916,6 +4926,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/platform/agencies'
     | '/api/public/mobile/platform/agency-states'
     | '/api/public/mobile/platform/audit'
+    | '/api/public/mobile/platform/comm-tools'
     | '/api/public/mobile/platform/deleted'
     | '/api/public/mobile/platform/deletions'
     | '/api/public/mobile/platform/portal-tools'
@@ -5386,6 +5397,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/platform/agencies'
     | '/api/public/mobile/platform/agency-states'
     | '/api/public/mobile/platform/audit'
+    | '/api/public/mobile/platform/comm-tools'
     | '/api/public/mobile/platform/deleted'
     | '/api/public/mobile/platform/deletions'
     | '/api/public/mobile/platform/portal-tools'
@@ -5861,6 +5873,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/platform/agencies'
     | '/api/public/mobile/platform/agency-states'
     | '/api/public/mobile/platform/audit'
+    | '/api/public/mobile/platform/comm-tools'
     | '/api/public/mobile/platform/deleted'
     | '/api/public/mobile/platform/deletions'
     | '/api/public/mobile/platform/portal-tools'
@@ -8392,6 +8405,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobilePlatformAuditRouteImport
       parentRoute: typeof ApiPublicMobilePlatformRoute
     }
+    '/api/public/mobile/platform/comm-tools': {
+      id: '/api/public/mobile/platform/comm-tools'
+      path: '/comm-tools'
+      fullPath: '/api/public/mobile/platform/comm-tools'
+      preLoaderRoute: typeof ApiPublicMobilePlatformCommToolsRouteImport
+      parentRoute: typeof ApiPublicMobilePlatformRoute
+    }
     '/api/public/mobile/platform/deleted': {
       id: '/api/public/mobile/platform/deleted'
       path: '/deleted'
@@ -10546,6 +10566,7 @@ interface ApiPublicMobilePlatformRouteChildren {
   ApiPublicMobilePlatformAgenciesRoute: typeof ApiPublicMobilePlatformAgenciesRouteWithChildren
   ApiPublicMobilePlatformAgencyStatesRoute: typeof ApiPublicMobilePlatformAgencyStatesRoute
   ApiPublicMobilePlatformAuditRoute: typeof ApiPublicMobilePlatformAuditRoute
+  ApiPublicMobilePlatformCommToolsRoute: typeof ApiPublicMobilePlatformCommToolsRoute
   ApiPublicMobilePlatformDeletedRoute: typeof ApiPublicMobilePlatformDeletedRoute
   ApiPublicMobilePlatformDeletionsRoute: typeof ApiPublicMobilePlatformDeletionsRouteWithChildren
   ApiPublicMobilePlatformPortalToolsRoute: typeof ApiPublicMobilePlatformPortalToolsRouteWithChildren
@@ -10565,6 +10586,8 @@ const ApiPublicMobilePlatformRouteChildren: ApiPublicMobilePlatformRouteChildren
     ApiPublicMobilePlatformAgencyStatesRoute:
       ApiPublicMobilePlatformAgencyStatesRoute,
     ApiPublicMobilePlatformAuditRoute: ApiPublicMobilePlatformAuditRoute,
+    ApiPublicMobilePlatformCommToolsRoute:
+      ApiPublicMobilePlatformCommToolsRoute,
     ApiPublicMobilePlatformDeletedRoute: ApiPublicMobilePlatformDeletedRoute,
     ApiPublicMobilePlatformDeletionsRoute:
       ApiPublicMobilePlatformDeletionsRouteWithChildren,

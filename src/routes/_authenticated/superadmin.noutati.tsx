@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/sonner";
 import { toastError } from "@/lib/errors";
+import { newsRow, newsToggle } from "@/lib/habitoo-news";
 
 export const Route = createFileRoute("/_authenticated/superadmin/noutati")({
   head: () => appHead("Habitoo CRM — noutăți Habitoo"),
@@ -46,12 +47,7 @@ function SuperadminNewsPage() {
 
   const save = useMutation({
     mutationFn: async (d: Draft) => {
-      const title = d.title.trim();
-      if (!title) throw new Error("Titlul e obligatoriu.");
-      if (d.body.length > 500) throw new Error("Textul are maximum 500 de caractere.");
-      const link = d.link_url.trim();
-      if (link && !/^https?:\/\//.test(link)) throw new Error("Linkul trebuie să înceapă cu http:// sau https://.");
-      const row = { title, body: d.body.trim(), link_url: link || null, published_at: d.published_at ? new Date(d.published_at).toISOString() : null, updated_at: new Date().toISOString() };
+      const row = newsRow(d);
       const { error } = d.id ? await supabase.from("habitoo_news").update(row).eq("id", d.id) : await supabase.from("habitoo_news").insert(row);
       if (error) throw error;
     },
@@ -61,10 +57,10 @@ function SuperadminNewsPage() {
 
   const toggle = useMutation({
     mutationFn: async (r: Row) => {
-      const publish = !r.published;
-      const { error } = await supabase.from("habitoo_news").update({ published: publish, published_at: publish ? r.published_at ?? new Date().toISOString() : r.published_at }).eq("id", r.id);
+      const next = newsToggle(r);
+      const { error } = await supabase.from("habitoo_news").update(next).eq("id", r.id);
       if (error) throw error;
-      return publish;
+      return next.published;
     },
     onSuccess: (p) => { toast.success(p ? "Noutatea e publicată." : "Noutatea a fost retrasă."); refresh(); },
     onError: (e) => toastError(e),

@@ -525,7 +525,8 @@ describe("SA2 contractul operațiilor pentru telefon: numai adăugiri", () => {
   });
   it("operațiile noi sunt exact cele ale SA2, toate cu autentificare, iar cele vechi au rămas neatinse", () => {
     const old = new Map(before.operations.map((op) => [op.name, JSON.stringify([op.method, op.path, op.input, op.output, op.public])]));
-    expect(now.operations.filter((op) => !old.has(op.name)).map((op) => op.name).sort()).toEqual([...NEW].sort());
+    // Salvarea SA2 (`3c84df5e`): operațiile adăugate după ea au testele lor.
+    expect(read("3c84df5e").operations.filter((op) => !old.has(op.name)).map((op) => op.name).sort()).toEqual([...NEW].sort());
     for (const op of now.operations.filter((o) => NEW.includes(o.name))) expect([op.name, op.public, op.path.startsWith("/api/public/mobile/platform/portal-tools")]).toEqual([op.name, false, true]);
     expect(now.operations.filter((op) => old.has(op.name) && old.get(op.name) !== JSON.stringify([op.method, op.path, op.input, op.output, op.public])).map((op) => op.name)).toEqual([]);
   });

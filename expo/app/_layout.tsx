@@ -225,6 +225,8 @@ export default function RootLayout() {
                         <Stack.Screen name="platform/qa/index" options={{ title: "Date de test" }} />
                         <Stack.Screen name="platform/portal-tools/[tool]" options={{ title: "Portaluri" }} />
                         <Stack.Screen name="platform/portal-form" options={{ title: "Formular" }} />
+                        <Stack.Screen name="platform/comm-tools/[tool]" options={{ title: "Comunicare" }} />
+                        <Stack.Screen name="platform/comm-form" options={{ title: "Formular" }} />
                         <Stack.Screen name="reports/index" options={{ title: "Rapoarte" }} />
                         <Stack.Screen name="developments/index" options={{ title: "Ansambluri" }} />
                         <Stack.Screen name="developments/[id]" options={{ title: "Ansamblu" }} />

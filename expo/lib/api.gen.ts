@@ -178,6 +178,256 @@ export function actMobilePlatformAgency(input: ActMobilePlatformAgencyInput): Pr
   return api.post<ActMobilePlatformAgencyOutput>(`/api/public/mobile/platform/agencies/${encodeURIComponent(String(id))}/card`, rest);
 }
 
+export interface ActMobilePlatformCommToolInput {
+  tool:
+    | "mail"
+    | "mail-thread"
+    | "outreach"
+    | "outreach-list"
+    | "outreach-recipient"
+    | "outreach-preview"
+    | "newsletter"
+    | "newsletter-item"
+    | "newsletter-section"
+    | "newsletter-recipients"
+    | "newsletter-preview"
+    | "news"
+    | "news-item"
+    | "blog"
+    | "blog-post"
+    | "blog-preview";
+  id?: string;
+  filters?: {
+    [k: string]: string | undefined;
+  };
+  action: string;
+  target?: string;
+  confirmed?: boolean;
+  typed?: string;
+  values?: {
+    [k: string]: string | undefined;
+  };
+}
+export interface ActMobilePlatformCommToolOutput {
+  done: boolean;
+  message: string;
+  gone: boolean;
+  view: {
+    tool:
+      | "mail"
+      | "mail-thread"
+      | "outreach"
+      | "outreach-list"
+      | "outreach-recipient"
+      | "outreach-preview"
+      | "newsletter"
+      | "newsletter-item"
+      | "newsletter-section"
+      | "newsletter-recipients"
+      | "newsletter-preview"
+      | "news"
+      | "news-item"
+      | "blog"
+      | "blog-post"
+      | "blog-preview"
+      | "__unknown__";
+    id: string | null;
+    agencyId: string | null;
+    title: string;
+    subtitle: string | null;
+    logo: {
+      uri: string | null;
+      initials: string;
+    } | null;
+    badge: {
+      label: string;
+      tone: string;
+    } | null;
+    note: string | null;
+    search: {
+      label: string;
+      placeholder: string;
+    } | null;
+    filters: {
+      key: string;
+      label: string;
+      kind: string;
+      value: string;
+      choices: {
+        value: string;
+        label: string;
+      }[];
+    }[];
+    add: {
+      label: string;
+      form: string;
+    } | null;
+    sections: {
+      title: string;
+      note: string | null;
+      items: {
+        kind: string;
+        id: string;
+        label: string;
+        detail: string | null;
+        value: string | null;
+        on: boolean;
+        danger: boolean;
+        mono: boolean;
+        ask: {
+          question: string;
+          warning: string | null;
+          confirm: string;
+          busy: string;
+          typed: string | null;
+        } | null;
+        refusal: string | null;
+        target: string | null;
+        open: {
+          tool:
+            | "mail"
+            | "mail-thread"
+            | "outreach"
+            | "outreach-list"
+            | "outreach-recipient"
+            | "outreach-preview"
+            | "newsletter"
+            | "newsletter-item"
+            | "newsletter-section"
+            | "newsletter-recipients"
+            | "newsletter-preview"
+            | "news"
+            | "news-item"
+            | "blog"
+            | "blog-post"
+            | "blog-preview"
+            | "__unknown__";
+          id: string | null;
+          agencyId: string | null;
+        } | null;
+        form: string | null;
+      }[];
+    }[];
+    rows: {
+      id: string;
+      title: string;
+      logo: {
+        uri: string | null;
+        initials: string;
+      } | null;
+      badge: {
+        label: string;
+        tone: string;
+      } | null;
+      lines: string[];
+      more: {
+        label: string;
+        value: string;
+      }[];
+      open: {
+        tool:
+          | "mail"
+          | "mail-thread"
+          | "outreach"
+          | "outreach-list"
+          | "outreach-recipient"
+          | "outreach-preview"
+          | "newsletter"
+          | "newsletter-item"
+          | "newsletter-section"
+          | "newsletter-recipients"
+          | "newsletter-preview"
+          | "news"
+          | "news-item"
+          | "blog"
+          | "blog-post"
+          | "blog-preview"
+          | "__unknown__";
+        id: string | null;
+        agencyId: string | null;
+      } | null;
+    }[];
+    next: number | null;
+    empty: {
+      title: string;
+      description: string;
+    } | null;
+    site: {
+      label: string;
+      note: string;
+      url: string;
+    }[];
+    form: {
+      id: string;
+      title: string;
+      note: string | null;
+      sections: {
+        title: string;
+        fields: {
+          key: string;
+          label: string;
+          value: string;
+          hint: string | null;
+          kind: string;
+          max: number;
+          choices: {
+            value: string;
+            label: string;
+          }[];
+          set: boolean | null;
+          when: {
+            key: string;
+            value: string;
+          } | null;
+        }[];
+      }[];
+      image: {
+        label: string;
+        hint: string;
+        current: string | null;
+      } | null;
+      save: string;
+      busy: string;
+      ask: {
+        question: string;
+        warning: string | null;
+        confirm: string;
+        busy: string;
+        typed: string | null;
+      } | null;
+      ready: boolean;
+    } | null;
+    html: string | null;
+  } | null;
+  open: string | null;
+  go: {
+    tool:
+      | "mail"
+      | "mail-thread"
+      | "outreach"
+      | "outreach-list"
+      | "outreach-recipient"
+      | "outreach-preview"
+      | "newsletter"
+      | "newsletter-item"
+      | "newsletter-section"
+      | "newsletter-recipients"
+      | "newsletter-preview"
+      | "news"
+      | "news-item"
+      | "blog"
+      | "blog-post"
+      | "blog-preview"
+      | "__unknown__";
+    id: string | null;
+    agencyId: string | null;
+  } | null;
+}
+/** O acțiune dintr-un ecran al uneltelor de comunicare, cu regulile paginii de pe site: starea unei conversații din arhivă, mesajul și trimiterea unei campanii, ciorna, programarea și trimiterea unui newsletter, noutăți și articole. Acțiunile cu întrebare cer `confirmed`; o trimitere cere și numărul de destinatari confirmat (`target`) și pornește o singură dată. Doar superadmin. */
+export function actMobilePlatformCommTool(input: ActMobilePlatformCommToolInput): Promise<ActMobilePlatformCommToolOutput> {
+  return api.post<ActMobilePlatformCommToolOutput>(`/api/public/mobile/platform/comm-tools`, input).then((data) => _knownEnums(data, {"props":{"view":{"anyOf":{"object":{"props":{"tool":{"enum":["mail","mail-thread","outreach","outreach-list","outreach-recipient","outreach-preview","newsletter","newsletter-item","newsletter-section","newsletter-recipients","newsletter-preview","news","news-item","blog","blog-post","blog-preview"]},"sections":{"items":{"props":{"items":{"items":{"props":{"open":{"anyOf":{"object":{"props":{"tool":{"enum":["mail","mail-thread","outreach","outreach-list","outreach-recipient","outreach-preview","newsletter","newsletter-item","newsletter-section","newsletter-recipients","newsletter-preview","news","news-item","blog","blog-post","blog-preview"]}}}}}}}}}}},"rows":{"items":{"props":{"open":{"anyOf":{"object":{"props":{"tool":{"enum":["mail","mail-thread","outreach","outreach-list","outreach-recipient","outreach-preview","newsletter","newsletter-item","newsletter-section","newsletter-recipients","newsletter-preview","news","news-item","blog","blog-post","blog-preview"]}}}}}}}}}}}},"go":{"anyOf":{"object":{"props":{"tool":{"enum":["mail","mail-thread","outreach","outreach-list","outreach-recipient","outreach-preview","newsletter","newsletter-item","newsletter-section","newsletter-recipients","newsletter-preview","news","news-item","blog","blog-post","blog-preview"]}}}}}}}) as ActMobilePlatformCommToolOutput);
+}
+
 export interface ActMobilePlatformPortalToolInput {
   tool:
     | "agencies"
@@ -4413,6 +4663,224 @@ export interface GetMobilePlatformAgencyCardOutput {
 export function getMobilePlatformAgencyCard(input: GetMobilePlatformAgencyCardInput): Promise<GetMobilePlatformAgencyCardOutput> {
   const { id, ...rest } = input;
   return api.get<GetMobilePlatformAgencyCardOutput>(`/api/public/mobile/platform/agencies/${encodeURIComponent(String(id))}/card` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface GetMobilePlatformCommToolInput {
+  tool:
+    | "mail"
+    | "mail-thread"
+    | "outreach"
+    | "outreach-list"
+    | "outreach-recipient"
+    | "outreach-preview"
+    | "newsletter"
+    | "newsletter-item"
+    | "newsletter-section"
+    | "newsletter-recipients"
+    | "newsletter-preview"
+    | "news"
+    | "news-item"
+    | "blog"
+    | "blog-post"
+    | "blog-preview";
+  id?: string;
+  search?: string;
+  offset?: number;
+  filters?: {
+    [k: string]: string | undefined;
+  };
+  form?: string;
+}
+export interface GetMobilePlatformCommToolOutput {
+  tool:
+    | "mail"
+    | "mail-thread"
+    | "outreach"
+    | "outreach-list"
+    | "outreach-recipient"
+    | "outreach-preview"
+    | "newsletter"
+    | "newsletter-item"
+    | "newsletter-section"
+    | "newsletter-recipients"
+    | "newsletter-preview"
+    | "news"
+    | "news-item"
+    | "blog"
+    | "blog-post"
+    | "blog-preview"
+    | "__unknown__";
+  id: string | null;
+  agencyId: string | null;
+  title: string;
+  subtitle: string | null;
+  logo: {
+    uri: string | null;
+    initials: string;
+  } | null;
+  badge: {
+    label: string;
+    tone: string;
+  } | null;
+  note: string | null;
+  search: {
+    label: string;
+    placeholder: string;
+  } | null;
+  filters: {
+    key: string;
+    label: string;
+    kind: string;
+    value: string;
+    choices: {
+      value: string;
+      label: string;
+    }[];
+  }[];
+  add: {
+    label: string;
+    form: string;
+  } | null;
+  sections: {
+    title: string;
+    note: string | null;
+    items: {
+      kind: string;
+      id: string;
+      label: string;
+      detail: string | null;
+      value: string | null;
+      on: boolean;
+      danger: boolean;
+      mono: boolean;
+      ask: {
+        question: string;
+        warning: string | null;
+        confirm: string;
+        busy: string;
+        typed: string | null;
+      } | null;
+      refusal: string | null;
+      target: string | null;
+      open: {
+        tool:
+          | "mail"
+          | "mail-thread"
+          | "outreach"
+          | "outreach-list"
+          | "outreach-recipient"
+          | "outreach-preview"
+          | "newsletter"
+          | "newsletter-item"
+          | "newsletter-section"
+          | "newsletter-recipients"
+          | "newsletter-preview"
+          | "news"
+          | "news-item"
+          | "blog"
+          | "blog-post"
+          | "blog-preview"
+          | "__unknown__";
+        id: string | null;
+        agencyId: string | null;
+      } | null;
+      form: string | null;
+    }[];
+  }[];
+  rows: {
+    id: string;
+    title: string;
+    logo: {
+      uri: string | null;
+      initials: string;
+    } | null;
+    badge: {
+      label: string;
+      tone: string;
+    } | null;
+    lines: string[];
+    more: {
+      label: string;
+      value: string;
+    }[];
+    open: {
+      tool:
+        | "mail"
+        | "mail-thread"
+        | "outreach"
+        | "outreach-list"
+        | "outreach-recipient"
+        | "outreach-preview"
+        | "newsletter"
+        | "newsletter-item"
+        | "newsletter-section"
+        | "newsletter-recipients"
+        | "newsletter-preview"
+        | "news"
+        | "news-item"
+        | "blog"
+        | "blog-post"
+        | "blog-preview"
+        | "__unknown__";
+      id: string | null;
+      agencyId: string | null;
+    } | null;
+  }[];
+  next: number | null;
+  empty: {
+    title: string;
+    description: string;
+  } | null;
+  site: {
+    label: string;
+    note: string;
+    url: string;
+  }[];
+  form: {
+    id: string;
+    title: string;
+    note: string | null;
+    sections: {
+      title: string;
+      fields: {
+        key: string;
+        label: string;
+        value: string;
+        hint: string | null;
+        kind: string;
+        max: number;
+        choices: {
+          value: string;
+          label: string;
+        }[];
+        set: boolean | null;
+        when: {
+          key: string;
+          value: string;
+        } | null;
+      }[];
+    }[];
+    image: {
+      label: string;
+      hint: string;
+      current: string | null;
+    } | null;
+    save: string;
+    busy: string;
+    ask: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+      typed: string | null;
+    } | null;
+    ready: boolean;
+  } | null;
+  html: string | null;
+}
+/** Un ecran al uneltelor de comunicare din SuperAdmin: „Email” (arhiva căsuței platformei, cu mesajele ca text), „Campanii email”, „Newsletter”, „Noutăți” sau „Blog”, cu rândurile, întrebările, formularul sau previzualizarea cerută. Doar superadmin. */
+export function getMobilePlatformCommTool(input: GetMobilePlatformCommToolInput): Promise<GetMobilePlatformCommToolOutput> {
+  return api.get<GetMobilePlatformCommToolOutput>(`/api/public/mobile/platform/comm-tools` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"tool":{"enum":["mail","mail-thread","outreach","outreach-list","outreach-recipient","outreach-preview","newsletter","newsletter-item","newsletter-section","newsletter-recipients","newsletter-preview","news","news-item","blog","blog-post","blog-preview"]},"sections":{"items":{"props":{"items":{"items":{"props":{"open":{"anyOf":{"object":{"props":{"tool":{"enum":["mail","mail-thread","outreach","outreach-list","outreach-recipient","outreach-preview","newsletter","newsletter-item","newsletter-section","newsletter-recipients","newsletter-preview","news","news-item","blog","blog-post","blog-preview"]}}}}}}}}}}},"rows":{"items":{"props":{"open":{"anyOf":{"object":{"props":{"tool":{"enum":["mail","mail-thread","outreach","outreach-list","outreach-recipient","outreach-preview","newsletter","newsletter-item","newsletter-section","newsletter-recipients","newsletter-preview","news","news-item","blog","blog-post","blog-preview"]}}}}}}}}}}) as GetMobilePlatformCommToolOutput);
 }
 
 export interface GetMobilePlatformDeletionInput {

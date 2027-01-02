@@ -240,6 +240,44 @@ export const HOME_ICONS = {
       { motion: null, shapes: [{ t: "path", paint: "a", d: "M4.500 8.500h15L18 22H6z" }, { t: "path", paint: "k", d: "M9 11.500h1.700V19H9zm4.300 0H15V19h-1.700z" }] },
     ],
   },
+  env: {
+    c1: "#ff8a8a",
+    c2: "#c23a4a",
+    layers: [
+      { motion: null, shapes: [{ t: "rect", paint: "b", x: 1.5, y: 5, width: 21, height: 15, rx: 2.5 }] },
+      { motion: "up", origin: [12, 9.5], shapes: [{ t: "path", paint: "a", d: "M1.500 7A2.500 2.500 0 0 1 4 4.500h16A2.500 2.500 0 0 1 22.500 7L12 14.500z" }] },
+    ],
+  },
+  cam: {
+    c1: "#73b8ff",
+    c2: "#2459b8",
+    layers: [{ motion: "r", origin: [12, 10.75], shapes: [{ t: "path", paint: "a", d: "M22.500 1.500 1.500 10l6.500 2.500z" }, { t: "path", paint: "b", d: "M22.500 1.500 8 12.500V20l4-4.500 5.500 3z" }] }],
+  },
+  meg: {
+    c1: "#ffa07a",
+    c2: "#c4512b",
+    layers: [
+      { motion: "ring", origin: [9.25, 10], shapes: [{ t: "path", paint: "a", d: "M18 3v14L8 14H4.500a4 4 0 0 1 0-8H8z" }] },
+      { motion: null, shapes: [{ t: "path", paint: "b", d: "M5.500 14.500h4L11 21H7.500zM19.500 7a3.500 3.500 0 0 1 0 6z" }] },
+    ],
+  },
+  blo: {
+    c1: "#7ee0b8",
+    c2: "#1f8f68",
+    layers: [
+      { motion: null, shapes: [{ t: "rect", paint: "b", x: 2, y: 3, width: 16, height: 18, rx: 2.5 }, { t: "path", paint: "k", d: "M5 7h10v1.600H5zm0 4h6v1.600H5z" }] },
+      { motion: "l", origin: [16, 14.25], shapes: [{ t: "path", paint: "a", d: "m19.500 7.500 3 3-9 9L9.500 21l1-4.500z" }] },
+    ],
+  },
+  nou: {
+    c1: "#ff86a5",
+    c2: "#b92b55",
+    layers: [
+      { motion: null, shapes: [{ t: "path", paint: "b", d: "M3.500 12h17v9.500h-17z" }] },
+      { motion: "up", origin: [12, 6.5], shapes: [{ t: "path", paint: "a", d: "M2 7h20v4.500H2zM12 7C9 7 6.500 6 6.500 4S9 1.500 12 7c3-5.500 5.500-5 5.500-3S15 7 12 7z" }] },
+      { motion: null, shapes: [{ t: "path", paint: "k", d: "M11 7h2v14.500h-2z" }] },
+    ],
+  },
   plg: {
     c1: "#5ec8e0",
     c2: "#1a7f99",
@@ -324,6 +362,11 @@ export const HOME_ICON_OF: Record<string, HomeIconId> = {
   "platform-portal-settings": "sli",
   "platform-portal-logs": "jur",
   "platform-immoflux": "col",
+  "platform-mail": "env",
+  "platform-outreach": "cam",
+  "platform-newsletter": "meg",
+  "platform-blog": "blo",
+  "platform-news": "nou",
 };
 
 /** The side of the tile, its corner, the size of the drawing inside it and the grid the drawing is made on. */

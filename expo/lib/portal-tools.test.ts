@@ -12,7 +12,7 @@ const AGENCY = "00000000-0000-4000-8000-000000001000";
 const item = (over: Partial<ToolItem>): ToolItem => ({ kind: "action", id: "do", label: "Fă", detail: null, value: null, on: false, danger: false, mono: false, ask: null, refusal: null, target: null, open: null, form: null, ...over });
 const ASK = { question: "Sigur?", warning: null, confirm: "Da", busy: "…", typed: null };
 const API = { tool: "api-portal" as const, id: "portal-proba", agencyId: null };
-const SCREENS = ["app/platform/portal-tools/[tool].tsx", "app/platform/portal-form.tsx", "components/app/PortalToolParts.tsx", "lib/portal-tools-store.ts", "lib/portal-tools.ts", "lib/screen-guard.ts"];
+const SCREENS = ["app/platform/portal-tools/[tool].tsx", "app/platform/portal-form.tsx", "components/app/ToolListScreen.tsx", "components/app/ToolFormScreen.tsx", "components/app/HtmlPreview.tsx", "lib/comm-tools-store.ts", "lib/comm-tools.ts", "components/app/PortalToolParts.tsx", "lib/portal-tools-store.ts", "lib/portal-tools.ts", "lib/screen-guard.ts"];
 const source = (path: string) => readFileSync(path, "utf8");
 
 describe("Acasă: grupul „Portaluri”, ca în meniul site-ului", () => {
@@ -132,7 +132,8 @@ describe("cheia nouă: o singură dată, numai pe ecran", () => {
       expect(text, path).not.toMatch(/supabase\.(from|rpc)\(|\bfetch\(|error\.message/);
     }
     // Cheia stă numai într-o stare a ecranului și nu pleacă în parametrii altui ecran.
-    for (const path of ["app/platform/portal-tools/[tool].tsx", "app/platform/portal-form.tsx"]) {
+    // Din SA3 cele două ecrane sunt desenate de componentele comune uneltelor de portaluri și de comunicare.
+    for (const path of ["components/app/ToolListScreen.tsx", "components/app/ToolFormScreen.tsx"]) {
       const text = source(path);
       expect(text).toContain("useState<ToolSecret | null>(null)");
       expect(text).toContain("setSecret(null)");
@@ -155,7 +156,7 @@ describe("cheia nouă: o singură dată, numai pe ecran", () => {
     expect(guard).toContain("allowScreenCaptureAsync");
   });
   test("ce este scris peste un secret stă ascuns până la „Arată”", () => {
-    const form = source("app/platform/portal-form.tsx");
+    const form = source("components/app/ToolFormScreen.tsx");
     expect(form).toContain("secureTextEntry={secretField && revealed[field.key] !== true}");
     expect(form).toContain('autoComplete="off"');
   });

@@ -41,6 +41,7 @@ export type PlatformScreen =
   | "/platform/deleted"
   | "/platform/qa"
   | `/platform/portal-tools/${string}`
+  | `/platform/comm-tools/${string}`
   | "/notification-settings";
 export type PlatformTarget = { screen: PlatformScreen } | { link: PlatformLink };
 
@@ -64,8 +65,7 @@ const screen = (key: string, label: string, target: PlatformScreen): PlatformGri
 
 /**
  * The tools on Acasă, in the groups of the site's SuperAdmin menu (`superadminNav` in AppSidebar.tsx) and in its order.
- * A group shows only the tools that have a screen in the app: „Comunicare” has none yet, so it is not listed, and a
- * later step adds its items here. Only „Mai mult în browser” leaves the app.
+ * A group shows only the tools that have a screen in the app. Only „Mai mult în browser” leaves the app.
  */
 const GROUPS: { title: string; items: PlatformGridItem[] }[] = [
   {
@@ -90,6 +90,17 @@ const GROUPS: { title: string; items: PlatformGridItem[] }[] = [
       screen("platform-portal-settings", "Setări portaluri", "/platform/portal-tools/settings"),
       screen("platform-portal-logs", "Jurnal portaluri", "/platform/portal-tools/logs"),
       screen("platform-immoflux", "Importuri IMMOFLUX", "/platform/portal-tools/immoflux"),
+    ],
+  },
+  {
+    // SA3: the site's „Comunicare” group, in its order. „Reclame” and „Muzică video” have no screen in the app.
+    title: "Comunicare",
+    items: [
+      screen("platform-mail", "Email", "/platform/comm-tools/mail"),
+      screen("platform-outreach", "Campanii email", "/platform/comm-tools/outreach"),
+      screen("platform-newsletter", "Newsletter", "/platform/comm-tools/newsletter"),
+      screen("platform-blog", "Blog", "/platform/comm-tools/blog"),
+      screen("platform-news", "Noutăți", "/platform/comm-tools/news"),
     ],
   },
   {

@@ -31,3 +31,17 @@ export function prepareOutreachCsv(csv: string) {
   }
   return { rows, invalid, duplicates };
 }
+
+export type OutreachCampaignStatus = "draft" | "ready" | "sending" | "paused" | "completed";
+export type OutreachCampaign = { id: string; list_id: string; name: string; subject: string; body_text: string; sender_name: string; footer_text: string; status: OutreachCampaignStatus; updated_at: string };
+export type OutreachPreviewRecipient = { agency_name: string | null; city: string | null; email: string; unsubscribe_token: string };
+export type OutreachProgress = { status: OutreachCampaignStatus; daily_limit: number; window_start: string; window_end: string; weekdays_only: boolean; delay_seconds: number; counts: Partial<Record<string, number>>; total: number; sent_today: number; last_sent_at: string | null; last_error: string | null; paused_reason: string | null };
+
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Ora trebuie să fie în formatul HH:MM.");
+export const outreachSettingsSchema = z.object({
+  daily_limit: z.number().int().min(1).max(1500),
+  window_start: hhmm, window_end: hhmm,
+  weekdays_only: z.boolean(),
+  delay_seconds: z.number().int().min(5).max(3600),
+}).refine((v) => v.window_start < v.window_end, "Ora de început trebuie să fie înainte de ora de sfârșit.");
+export type OutreachSettings = z.infer<typeof outreachSettingsSchema>;

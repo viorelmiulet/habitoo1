@@ -82,6 +82,16 @@ export function ToolItemRow({ item, first, busy, onAct, onOpen }: { item: ToolIt
   if (item.kind === "switch") return <SwitchRow first={first} label={item.label} detail={item.detail ?? ""} value={item.on} disabled={busy || Boolean(item.refusal)} onChange={() => onAct(item)} />;
   if (item.kind === "action") return <ActionRow first={first} label={item.label} detail={item.detail} danger={item.danger} refusal={item.refusal} disabled={busy} onPress={() => onAct(item)} />;
   if (item.kind === "open") return <ActionRow first={first} label={item.label} detail={item.detail} disabled={busy} onPress={() => onOpen(item)} />;
+  // The text of a message or of a section: the content itself, in full, selectable.
+  if (item.kind === "body")
+    return (
+      <View>
+        {line}
+        <Text selectable className="py-[10px] font-m text-[15px] leading-[22px] text-foreground">
+          {item.label}
+        </Text>
+      </View>
+    );
   if (item.kind === "text")
     return (
       <View>

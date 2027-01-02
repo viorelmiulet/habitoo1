@@ -4,18 +4,13 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { normalizeFaq, normalizeSummaryPoints } from "@/lib/marketing/blog-aeo";
-import { BLOG_SUMMARY_POINTS_MAX, blogCoverUrl, calculateReadingMinutes, type BlogPost } from "@/lib/blog";
-
-const rowFields = "id,slug,title,excerpt,content,cover_image_url,category,author_name,status,published_at,reading_minutes,seo_title,seo_description,faq,summary_points,created_at,updated_at";
+import { blogCoverUrl, type BlogPost } from "@/lib/blog";
+import { BLOG_ROW_FIELDS as rowFields, blogPostInput, mapBlogPost as mapPost } from "@/lib/blog-admin";
 
 function publicClient() {
   return createClient<Database>(process.env['SUPABASE_URL']!, process.env['SUPABASE_PUBLISHABLE_KEY']!, { auth: { storage: undefined, persistSession: false, autoRefreshToken: false } });
 }
 
-function mapPost(row: Record<string, unknown>): BlogPost {
-  return { ...(row as unknown as BlogPost), cover_image_url: blogCoverUrl((row.cover_image_url as string | null) ?? null), faq: normalizeFaq(row.faq), summary_points: normalizeSummaryPoints(row.summary_points) };
-}
 
 export const listPublishedBlogPosts = createServerFn({ method: "GET" }).handler(async () => {
   return publicRead("blog_posts list", async () => {
@@ -49,51 +44,28 @@ async function assertSuperadmin(context: AuthContext) { const { data, error } = 
 
 export const listAdminBlogPosts = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   await assertSuperadmin(context as AuthContext);
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin.from("blog_posts").select(rowFields).order("updated_at", { ascending: false });
-  if (error) throw new Error(error.message);
-  return (data ?? []).map((row) => mapPost(row as Record<string, unknown>));
+  const { listAdminBlogPostsCore } = await import("@/lib/blog-admin.server");
+  return listAdminBlogPostsCore();
 });
 
 export const getAdminBlogPost = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])
   .inputValidator((data) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     await assertSuperadmin(context as AuthContext);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row, error } = await supabaseAdmin.from("blog_posts").select(rowFields).eq("id", data.id).maybeSingle();
-    if (error || !row) return null;
-    const { renderSafeBlogContent } = await import("@/lib/blog-content.server");
-    const post = mapPost(row as Record<string, unknown>);
-    return { ...post, contentHtml: renderSafeBlogContent(post.content) };
+    const { getAdminBlogPostCore } = await import("@/lib/blog-admin.server");
+    return getAdminBlogPostCore(data.id);
   });
 
-const postInput = z.object({ id: z.string().uuid().optional(), slug: z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug invalid.").max(180), title: z.string().trim().min(3).max(180), excerpt: z.string().trim().min(10).max(500), content: z.string().trim().min(50), cover_image_url: z.string().trim().max(1000).nullable(), category: z.string().trim().min(2).max(80), author_name: z.string().trim().min(2).max(100), status: z.enum(["draft", "published"]), published_at: z.string().datetime().nullable(), seo_title: z.string().trim().max(180).nullable(), seo_description: z.string().trim().max(320).nullable(), faq: z.array(z.object({ q: z.string().trim().min(3).max(300), a: z.string().trim().min(3).max(2000) })).max(20).optional(), summary_points: z.array(z.string().trim().min(3).max(240)).max(BLOG_SUMMARY_POINTS_MAX).optional() });
-
-export const saveBlogPost = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((data) => postInput.parse(data)).handler(async ({ data, context }) => {
+export const saveBlogPost = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((data) => blogPostInput.parse(data)).handler(async ({ data, context }) => {
   await assertSuperadmin(context as AuthContext);
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const payload = { ...data, id: undefined, published_at: data.status === "published" ? (data.published_at ?? new Date().toISOString()) : data.published_at, reading_minutes: calculateReadingMinutes(data.content) };
-  const existing = await supabaseAdmin.from("blog_posts").select("id").eq("slug", data.slug).neq("id", data.id ?? "00000000-0000-0000-0000-000000000000").maybeSingle();
-  if (existing.data) throw new Error("Slug-ul este deja folosit de alt articol.");
-  const query = data.id ? supabaseAdmin.from("blog_posts").update(payload).eq("id", data.id) : supabaseAdmin.from("blog_posts").insert(payload);
-  const { data: row, error } = await query.select(rowFields).single();
-  if (error) throw new Error(error.message);
-  if (row.status === "published" && row.published_at && new Date(row.published_at).getTime() <= Date.now()) {
-    const { runAfterResponse } = await import("@/lib/after-response");
-    runAfterResponse(async () => {
-      const { notifyIndexNow } = await import("@/lib/marketing/indexnow.server");
-      await notifyIndexNow([{ url: `https://www.habitoo.ro/blog/${row.slug}`, revision: row.updated_at }]);
-    });
-  }
-  return mapPost(row as Record<string, unknown>);
+  const { saveBlogPostCore } = await import("@/lib/blog-admin.server");
+  return saveBlogPostCore(data);
 });
 
 export const deleteBlogPost = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((data) => z.object({ id: z.string().uuid() }).parse(data)).handler(async ({ data, context }) => {
   await assertSuperadmin(context as AuthContext);
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { error } = await supabaseAdmin.from("blog_posts").delete().eq("id", data.id);
-  if (error) throw new Error(error.message);
-  return { ok: true as const };
+  const { deleteBlogPostCore } = await import("@/lib/blog-admin.server");
+  return deleteBlogPostCore(data.id);
 });
 
 export const uploadBlogShareImage = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((data) => z.object({ id: z.string().uuid(), base64: z.string().max(4_000_000) }).parse(data)).handler(async ({ data, context }) => {

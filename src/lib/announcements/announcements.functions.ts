@@ -5,17 +5,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { ANNOUNCEMENT_CATEGORIES } from "./content";
 import { SECTION_LIMITS } from "./sections";
 import { assertSuperadmin, sendAnnouncementTestCore } from "./test-send";
-import { placeholderErrors } from "./templates";
 import { HABI_DRAFT_CAPABILITY, HABI_DRAFT_LIMIT, HABI_DRAFT_MODES, HABI_DRAFT_SCHEMA, HABI_DRAFT_TIMEOUT_MS, HABI_IDEAS_MAX, habiDraftCore } from "./habi-draft";
 import { parseAnnouncementSections } from "./sections";
-
-/** NW2 — un newsletter cu texte de completat rămase din model nu se programează și nu se trimite. */
-async function assertFilledIn(supabase: { from: (t: "agency_announcements") => { select: (c: string) => { eq: (k: string, v: string) => { maybeSingle: () => PromiseLike<{ data: unknown }> } } } }, id: string) {
-  const { data } = await supabase.from("agency_announcements").select("subject, sections").eq("id", id).maybeSingle();
-  const row = data as { subject?: string; sections?: unknown } | null;
-  const problem = row ? placeholderErrors(row.subject ?? "", parseAnnouncementSections(row.sections))[0] : undefined;
-  if (problem) throw new Error(problem);
-}
 
 const contentSchema = z.object({
   category: z.enum(ANNOUNCEMENT_CATEGORIES),
@@ -43,12 +34,8 @@ export const startAnnouncement = createServerFn({ method: "POST" }).middleware([
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     await assertSuperadmin(context);
-    await assertFilledIn(context.supabase as never, data.id);
-    const { data: counts, error } = await context.supabase.rpc("agency_announcement_send", { _id: data.id });
-    if (error) throw new Error(error.message || "Trimiterea nu a putut porni.");
-    const { runAnnouncements } = await import("./worker.server");
-    const run = await runAnnouncements({ budgetMs: 20_000 }).catch(() => null);
-    return { counts: counts as { total: number; pending: number; sent: number; failed: number; skipped: number }, firstRun: run };
+    const { startAnnouncementCore } = await import("./send-actions.server");
+    return startAnnouncementCore(context.supabase, data.id);
   });
 
 /** NW2 — programarea trece pe aici, ca regula textelor de completat să fie verificată și pe server. */
@@ -56,18 +43,16 @@ export const scheduleAnnouncement = createServerFn({ method: "POST" }).middlewar
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), at: z.string().datetime({ offset: true }) }).parse(input))
   .handler(async ({ data, context }) => {
     await assertSuperadmin(context);
-    await assertFilledIn(context.supabase as never, data.id);
-    const { error } = await context.supabase.rpc("agency_announcement_schedule", { _id: data.id, _at: data.at });
-    if (error) throw new Error(error.message || "Programarea nu a putut fi salvată.");
-    return { ok: true };
+    const { scheduleAnnouncementCore } = await import("./send-actions.server");
+    return scheduleAnnouncementCore(context.supabase, data.id, data.at);
   });
 
 /** După „Reia cei eșuați”: lotul pleacă imediat, restul în fundal. */
 export const kickAnnouncements = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertSuperadmin(context);
-    const { runAnnouncements } = await import("./worker.server");
-    return runAnnouncements({ budgetMs: 20_000 });
+    const { kickAnnouncementsCore } = await import("./send-actions.server");
+    return kickAnnouncementsCore();
   });
 
 /**
