@@ -16,7 +16,7 @@ describe("IP2 — cui i se cere acordul pentru AI", () => {
   });
 
   it("versiunile noi și orice iPhone sunt întrebate", () => {
-    for (const version of ["2.0.2", "2.0.2+1789278003", "2.0.3", "2.0.3+1789278004", "2.1.0", "3.0"]) expect(aiConsentRequired("android", version)).toBe(true);
+    for (const version of ["2.0.2", "2.0.2+1789278003", "2.0.3", "2.0.4", "2.0.4+1789278004", "2.1.0", "3.0"]) expect(aiConsentRequired("android", version)).toBe(true);
     expect(aiConsentRequired("ios", "2.0.2")).toBe(true);
     expect(aiConsentRequired("ios", null)).toBe(true);
     expect(aiConsentRequired("web", "2.0.2")).toBe(true);

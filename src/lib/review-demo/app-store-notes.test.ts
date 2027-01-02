@@ -50,6 +50,14 @@ describe("IP5 — notele pentru verificatorul Apple", () => {
     expect(notes).not.toMatch(/recording|video/i);
   });
 
+  // GP4: din HM2 Habi se deschide din bula din colț, nu din grila de pe Acasă; notele sunt pentru versiunea 2.0.4.
+  it("spun că Habi se deschide din bula din colțul din dreapta jos, nu din grila de pe Acasă", () => {
+    expect(notes).toContain("bubble in the bottom-right corner");
+    expect(notes).not.toMatch(/"Habi" \(Home grid\)/);
+    const doc = readFileSync("docs/app-store-trimitere.md", "utf8");
+    expect(doc).toContain("Numai pentru versiunea 2.0.4");
+  });
+
   it("nu conține parole, adrese de cont sau locuri de completat", () => {
     expect(notes).not.toMatch(/DE COMPLETAT|password\s*:|@habitoo\.ro/i);
   });

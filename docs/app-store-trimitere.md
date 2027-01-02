@@ -1,6 +1,6 @@
 # Trimiterea aplicației Habitoo în App Store (IP1, IP2, IP3, IP4, IP5)
 
-Notă (GP3, 2 ianuarie 2027): `expo/app.json` are acum versiunea **2.0.3**, pregătită pentru Google Play. Numărul este același pentru iPhone, deci unde textul de mai jos spune 2.0.2, următoarea urcare pleacă cu 2.0.3. Restul documentului este neschimbat.
+Notă (GP4, 2 ianuarie 2027): în App Store Connect, versiunea aflată la verificare se numește 2.0.3, cu build-ul 3, construit din proiect ca 2.0.2. `expo/app.json` are acum versiunea **2.0.4**, aceeași pentru Google Play: unde textul de mai jos spune 2.0.2 ca versiune a următoarei urcări, următoarea urcare pleacă cu 2.0.4. Notele pentru verificator de la punctul 5 sunt scrise pentru 2.0.4.
 
 Stare la 31 decembrie 2026 (IP3): aplicația **există** în App Store Connect cu identificatorul `ro.habitoo.crm`, iar prima versiune este în TestFlight; acești pași i-a făcut proprietarul din Lovable. Versiunea aceea a fost urcată cu numărul 1.0, pus de editor la încărcare; în proiect, `expo/app.json` are din nou **2.0.2**, la fel ca aplicația din Google Play, deci următoarea urcare pleacă cu 2.0.2. Din proiect nu s-a construit și nu s-a urcat nimic. Documentul spune ce se completează la fiecare pas. Din IP2 (31 decembrie 2026) aplicația cere acordul înainte de a trimite date la un AI extern și șterge contul din aplicație, fără tichet; versiunea din `expo/app.json` este 2.0.2. Locurile marcate `[DE COMPLETAT]` se completează de proprietar; aici nu se scriu parole.
 
@@ -108,7 +108,9 @@ Din IP2, „Șterge contul” chiar închide contul, și pentru Agent Demo, ca p
 
 ### Notes (în engleză, de lipit ca atare)
 
-Câmpul „Notes” din App Store Connect acceptă cel mult 4.000 de caractere. Textul de mai jos are 3522 de caractere, cu spații cu tot; un test (`src/lib/review-demo/app-store-notes.test.ts`) îl oprește la 3.600, ca să rămână loc pentru un rând adăugat de mână. Se lipește tot ce este între cele două linii de marcaj, fără ele.
+Câmpul „Notes” din App Store Connect acceptă cel mult 4.000 de caractere. Textul de mai jos are 3571 de caractere, cu spații cu tot; un test (`src/lib/review-demo/app-store-notes.test.ts`) îl oprește la 3.600, ca să rămână loc pentru un rând adăugat de mână. Se lipește tot ce este între cele două linii de marcaj, fără ele.
+
+**Numai pentru versiunea 2.0.4 (GP4).** Din HM2, Habi nu mai este în grila de pe Acasă: se deschide din bula din colțul din dreapta jos, iar notele de mai jos spun asta. Build-ul aflat acum la verificare (versiunea 2.0.3 din App Store Connect, build 3) are încă Habi în grilă, deci pentru el rămân notele deja scrise în App Store Connect, cu rândul „6. "Habi" (Home grid): the AI assistant. …”. Notele de aici se lipesc abia când se trimite la verificare un build 2.0.4.
 
 ```text
 Habitoo is a CRM for real estate agencies in Romania, a companion to the Habitoo web platform. The interface is in Romanian. Agencies create their accounts on the website and add their own agents; there is no sign-up, no purchase and no payment link in the app.
@@ -123,7 +125,7 @@ WHAT TO TRY
 3. "Proprietăți": open a listing, see its photos and details.
 4. "Calendar": the viewings of the day.
 5. "Contracte" (Home grid): open a contract and its PDF.
-6. "Habi" (Home grid): the AI assistant. It only proposes actions; nothing is saved until "Aprobă".
+6. Habi, the AI assistant: the robot bubble in the bottom-right corner (not in the grid). It only proposes actions; nothing is saved until "Aprobă".
 
 MESSAGES, REPORTING AND BLOCKING
 "Colaborare" (Home grid) is a closed network of agencies that use Habitoo; each agency is approved by our team after a check in the public tax registry. An agent proposes a client for another agency's listing, and the two agencies exchange text messages inside that proposal. Only they see it. There are no public profiles, posts or comments.

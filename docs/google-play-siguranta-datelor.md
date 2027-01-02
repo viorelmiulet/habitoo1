@@ -1,6 +1,6 @@
 # Google Play — „Siguranța datelor” pentru aplicația de Android (GP3)
 
-Scris la 2 ianuarie 2027, pentru versiunea 2.0.3 (`com.rork.habitoocrm`). Acum pagina din Google Play spune „Nu au fost colectate date”, ceea ce nu este adevărat: aplicația trimite pe serverele Habitoo tot ce introduce agentul.
+Scris la 2 ianuarie 2027, pentru versiunea 2.0.4 (`com.rork.habitoocrm`). Acum pagina din Google Play spune „Nu au fost colectate date”, ceea ce nu este adevărat: aplicația trimite pe serverele Habitoo tot ce introduce agentul.
 
 Răspunsurile pornesc de la tabelul App Privacy din `docs/app-store-trimitere.md` (punctul 7) și au fost verificate din nou în cod: pachetele din `expo/package.json`, ecranele din `expo/app`, `expo/lib` și operațiile din `src/routes/api/public/mobile`. Nimic nu a fost completat în Google Play din proiect.
 
@@ -17,7 +17,7 @@ Numele secțiunilor și ale tipurilor sunt cele din formularul Google în englez
 - Sesiunea stă pe telefon, în spațiul protejat al sistemului (`expo-secure-store`).
 - „Continuă cu Google” se face într-o pagină Habitoo deschisă în browser, nu în aplicație.
 - Butoanele de apel, WhatsApp, e-mail și traseu deschid alte aplicații de pe telefon, la apăsarea agentului; aplicația nu le trimite ea date în fundal.
-- Funcțiile cu AI trimit date, prin serverul Habitoo, la Google (Gemini), Mistral AI și fal, numai la cererea utilizatorului și, de la 2.0.3, numai după acordul lui din aplicație.
+- Funcțiile cu AI trimit date, prin serverul Habitoo, la Google (Gemini), Mistral AI și fal, numai la cererea utilizatorului și, de la 2.0.2, numai după acordul lui din aplicație.
 
 ## 1. Întrebările de început
 
