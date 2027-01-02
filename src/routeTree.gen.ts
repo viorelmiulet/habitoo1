@@ -313,6 +313,7 @@ import { Route as ApiPublicMobilePlatformAgencyStatesRouteImport } from './route
 import { Route as ApiPublicMobilePlatformAuditRouteImport } from './routes/api/public/mobile/platform.audit'
 import { Route as ApiPublicMobilePlatformDeletedRouteImport } from './routes/api/public/mobile/platform.deleted'
 import { Route as ApiPublicMobilePlatformDeletionsRouteImport } from './routes/api/public/mobile/platform.deletions'
+import { Route as ApiPublicMobilePlatformPortalToolsRouteImport } from './routes/api/public/mobile/platform.portal-tools'
 import { Route as ApiPublicMobilePlatformPortalsRouteImport } from './routes/api/public/mobile/platform.portals'
 import { Route as ApiPublicMobilePlatformQaRouteImport } from './routes/api/public/mobile/platform.qa'
 import { Route as ApiPublicMobilePlatformRegistrationsRouteImport } from './routes/api/public/mobile/platform.registrations'
@@ -399,6 +400,7 @@ import { Route as ApiPublicMobileOwnerListingsIdCommentsRouteImport } from './ro
 import { Route as ApiPublicMobileOwnerListingsIdImportRouteImport } from './routes/api/public/mobile/owner-listings.$id.import'
 import { Route as ApiPublicMobilePlatformAgenciesIdRouteImport } from './routes/api/public/mobile/platform.agencies.$id'
 import { Route as ApiPublicMobilePlatformDeletionsIdRouteImport } from './routes/api/public/mobile/platform.deletions.$id'
+import { Route as ApiPublicMobilePlatformPortalToolsLogoRouteImport } from './routes/api/public/mobile/platform.portal-tools.logo'
 import { Route as ApiPublicMobilePlatformPortalsIdRouteImport } from './routes/api/public/mobile/platform.portals.$id'
 import { Route as ApiPublicMobilePlatformRegistrationsIdRouteImport } from './routes/api/public/mobile/platform.registrations.$id'
 import { Route as ApiPublicMobilePlatformSubscriptionsIdRouteImport } from './routes/api/public/mobile/platform.subscriptions.$id'
@@ -2188,6 +2190,12 @@ const ApiPublicMobilePlatformDeletionsRoute =
     path: '/deletions',
     getParentRoute: () => ApiPublicMobilePlatformRoute,
   } as any)
+const ApiPublicMobilePlatformPortalToolsRoute =
+  ApiPublicMobilePlatformPortalToolsRouteImport.update({
+    id: '/portal-tools',
+    path: '/portal-tools',
+    getParentRoute: () => ApiPublicMobilePlatformRoute,
+  } as any)
 const ApiPublicMobilePlatformPortalsRoute =
   ApiPublicMobilePlatformPortalsRouteImport.update({
     id: '/portals',
@@ -2692,6 +2700,12 @@ const ApiPublicMobilePlatformDeletionsIdRoute =
     id: '/$id',
     path: '/$id',
     getParentRoute: () => ApiPublicMobilePlatformDeletionsRoute,
+  } as any)
+const ApiPublicMobilePlatformPortalToolsLogoRoute =
+  ApiPublicMobilePlatformPortalToolsLogoRouteImport.update({
+    id: '/logo',
+    path: '/logo',
+    getParentRoute: () => ApiPublicMobilePlatformPortalToolsRoute,
   } as any)
 const ApiPublicMobilePlatformPortalsIdRoute =
   ApiPublicMobilePlatformPortalsIdRouteImport.update({
@@ -3482,6 +3496,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/platform/audit': typeof ApiPublicMobilePlatformAuditRoute
   '/api/public/mobile/platform/deleted': typeof ApiPublicMobilePlatformDeletedRoute
   '/api/public/mobile/platform/deletions': typeof ApiPublicMobilePlatformDeletionsRouteWithChildren
+  '/api/public/mobile/platform/portal-tools': typeof ApiPublicMobilePlatformPortalToolsRouteWithChildren
   '/api/public/mobile/platform/portals': typeof ApiPublicMobilePlatformPortalsRouteWithChildren
   '/api/public/mobile/platform/qa': typeof ApiPublicMobilePlatformQaRoute
   '/api/public/mobile/platform/registrations': typeof ApiPublicMobilePlatformRegistrationsRouteWithChildren
@@ -3569,6 +3584,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/owner-listings/$id/import': typeof ApiPublicMobileOwnerListingsIdImportRoute
   '/api/public/mobile/platform/agencies/$id': typeof ApiPublicMobilePlatformAgenciesIdRouteWithChildren
   '/api/public/mobile/platform/deletions/$id': typeof ApiPublicMobilePlatformDeletionsIdRoute
+  '/api/public/mobile/platform/portal-tools/logo': typeof ApiPublicMobilePlatformPortalToolsLogoRoute
   '/api/public/mobile/platform/portals/$id': typeof ApiPublicMobilePlatformPortalsIdRoute
   '/api/public/mobile/platform/registrations/$id': typeof ApiPublicMobilePlatformRegistrationsIdRoute
   '/api/public/mobile/platform/subscriptions/$id': typeof ApiPublicMobilePlatformSubscriptionsIdRoute
@@ -3950,6 +3966,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/platform/audit': typeof ApiPublicMobilePlatformAuditRoute
   '/api/public/mobile/platform/deleted': typeof ApiPublicMobilePlatformDeletedRoute
   '/api/public/mobile/platform/deletions': typeof ApiPublicMobilePlatformDeletionsRouteWithChildren
+  '/api/public/mobile/platform/portal-tools': typeof ApiPublicMobilePlatformPortalToolsRouteWithChildren
   '/api/public/mobile/platform/portals': typeof ApiPublicMobilePlatformPortalsRouteWithChildren
   '/api/public/mobile/platform/qa': typeof ApiPublicMobilePlatformQaRoute
   '/api/public/mobile/platform/registrations': typeof ApiPublicMobilePlatformRegistrationsRouteWithChildren
@@ -4037,6 +4054,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/owner-listings/$id/import': typeof ApiPublicMobileOwnerListingsIdImportRoute
   '/api/public/mobile/platform/agencies/$id': typeof ApiPublicMobilePlatformAgenciesIdRouteWithChildren
   '/api/public/mobile/platform/deletions/$id': typeof ApiPublicMobilePlatformDeletionsIdRoute
+  '/api/public/mobile/platform/portal-tools/logo': typeof ApiPublicMobilePlatformPortalToolsLogoRoute
   '/api/public/mobile/platform/portals/$id': typeof ApiPublicMobilePlatformPortalsIdRoute
   '/api/public/mobile/platform/registrations/$id': typeof ApiPublicMobilePlatformRegistrationsIdRoute
   '/api/public/mobile/platform/subscriptions/$id': typeof ApiPublicMobilePlatformSubscriptionsIdRoute
@@ -4424,6 +4442,7 @@ export interface FileRoutesById {
   '/api/public/mobile/platform/audit': typeof ApiPublicMobilePlatformAuditRoute
   '/api/public/mobile/platform/deleted': typeof ApiPublicMobilePlatformDeletedRoute
   '/api/public/mobile/platform/deletions': typeof ApiPublicMobilePlatformDeletionsRouteWithChildren
+  '/api/public/mobile/platform/portal-tools': typeof ApiPublicMobilePlatformPortalToolsRouteWithChildren
   '/api/public/mobile/platform/portals': typeof ApiPublicMobilePlatformPortalsRouteWithChildren
   '/api/public/mobile/platform/qa': typeof ApiPublicMobilePlatformQaRoute
   '/api/public/mobile/platform/registrations': typeof ApiPublicMobilePlatformRegistrationsRouteWithChildren
@@ -4511,6 +4530,7 @@ export interface FileRoutesById {
   '/api/public/mobile/owner-listings/$id/import': typeof ApiPublicMobileOwnerListingsIdImportRoute
   '/api/public/mobile/platform/agencies/$id': typeof ApiPublicMobilePlatformAgenciesIdRouteWithChildren
   '/api/public/mobile/platform/deletions/$id': typeof ApiPublicMobilePlatformDeletionsIdRoute
+  '/api/public/mobile/platform/portal-tools/logo': typeof ApiPublicMobilePlatformPortalToolsLogoRoute
   '/api/public/mobile/platform/portals/$id': typeof ApiPublicMobilePlatformPortalsIdRoute
   '/api/public/mobile/platform/registrations/$id': typeof ApiPublicMobilePlatformRegistrationsIdRoute
   '/api/public/mobile/platform/subscriptions/$id': typeof ApiPublicMobilePlatformSubscriptionsIdRoute
@@ -4898,6 +4918,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/platform/audit'
     | '/api/public/mobile/platform/deleted'
     | '/api/public/mobile/platform/deletions'
+    | '/api/public/mobile/platform/portal-tools'
     | '/api/public/mobile/platform/portals'
     | '/api/public/mobile/platform/qa'
     | '/api/public/mobile/platform/registrations'
@@ -4985,6 +5006,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/owner-listings/$id/import'
     | '/api/public/mobile/platform/agencies/$id'
     | '/api/public/mobile/platform/deletions/$id'
+    | '/api/public/mobile/platform/portal-tools/logo'
     | '/api/public/mobile/platform/portals/$id'
     | '/api/public/mobile/platform/registrations/$id'
     | '/api/public/mobile/platform/subscriptions/$id'
@@ -5366,6 +5388,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/platform/audit'
     | '/api/public/mobile/platform/deleted'
     | '/api/public/mobile/platform/deletions'
+    | '/api/public/mobile/platform/portal-tools'
     | '/api/public/mobile/platform/portals'
     | '/api/public/mobile/platform/qa'
     | '/api/public/mobile/platform/registrations'
@@ -5453,6 +5476,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/owner-listings/$id/import'
     | '/api/public/mobile/platform/agencies/$id'
     | '/api/public/mobile/platform/deletions/$id'
+    | '/api/public/mobile/platform/portal-tools/logo'
     | '/api/public/mobile/platform/portals/$id'
     | '/api/public/mobile/platform/registrations/$id'
     | '/api/public/mobile/platform/subscriptions/$id'
@@ -5839,6 +5863,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/platform/audit'
     | '/api/public/mobile/platform/deleted'
     | '/api/public/mobile/platform/deletions'
+    | '/api/public/mobile/platform/portal-tools'
     | '/api/public/mobile/platform/portals'
     | '/api/public/mobile/platform/qa'
     | '/api/public/mobile/platform/registrations'
@@ -5926,6 +5951,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/owner-listings/$id/import'
     | '/api/public/mobile/platform/agencies/$id'
     | '/api/public/mobile/platform/deletions/$id'
+    | '/api/public/mobile/platform/portal-tools/logo'
     | '/api/public/mobile/platform/portals/$id'
     | '/api/public/mobile/platform/registrations/$id'
     | '/api/public/mobile/platform/subscriptions/$id'
@@ -8380,6 +8406,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobilePlatformDeletionsRouteImport
       parentRoute: typeof ApiPublicMobilePlatformRoute
     }
+    '/api/public/mobile/platform/portal-tools': {
+      id: '/api/public/mobile/platform/portal-tools'
+      path: '/portal-tools'
+      fullPath: '/api/public/mobile/platform/portal-tools'
+      preLoaderRoute: typeof ApiPublicMobilePlatformPortalToolsRouteImport
+      parentRoute: typeof ApiPublicMobilePlatformRoute
+    }
     '/api/public/mobile/platform/portals': {
       id: '/api/public/mobile/platform/portals'
       path: '/portals'
@@ -8981,6 +9014,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/mobile/platform/deletions/$id'
       preLoaderRoute: typeof ApiPublicMobilePlatformDeletionsIdRouteImport
       parentRoute: typeof ApiPublicMobilePlatformDeletionsRoute
+    }
+    '/api/public/mobile/platform/portal-tools/logo': {
+      id: '/api/public/mobile/platform/portal-tools/logo'
+      path: '/logo'
+      fullPath: '/api/public/mobile/platform/portal-tools/logo'
+      preLoaderRoute: typeof ApiPublicMobilePlatformPortalToolsLogoRouteImport
+      parentRoute: typeof ApiPublicMobilePlatformPortalToolsRoute
     }
     '/api/public/mobile/platform/portals/$id': {
       id: '/api/public/mobile/platform/portals/$id'
@@ -10382,6 +10422,21 @@ const ApiPublicMobilePlatformDeletionsRouteWithChildren =
     ApiPublicMobilePlatformDeletionsRouteChildren,
   )
 
+interface ApiPublicMobilePlatformPortalToolsRouteChildren {
+  ApiPublicMobilePlatformPortalToolsLogoRoute: typeof ApiPublicMobilePlatformPortalToolsLogoRoute
+}
+
+const ApiPublicMobilePlatformPortalToolsRouteChildren: ApiPublicMobilePlatformPortalToolsRouteChildren =
+  {
+    ApiPublicMobilePlatformPortalToolsLogoRoute:
+      ApiPublicMobilePlatformPortalToolsLogoRoute,
+  }
+
+const ApiPublicMobilePlatformPortalToolsRouteWithChildren =
+  ApiPublicMobilePlatformPortalToolsRoute._addFileChildren(
+    ApiPublicMobilePlatformPortalToolsRouteChildren,
+  )
+
 interface ApiPublicMobilePlatformPortalsRouteChildren {
   ApiPublicMobilePlatformPortalsIdRoute: typeof ApiPublicMobilePlatformPortalsIdRoute
 }
@@ -10493,6 +10548,7 @@ interface ApiPublicMobilePlatformRouteChildren {
   ApiPublicMobilePlatformAuditRoute: typeof ApiPublicMobilePlatformAuditRoute
   ApiPublicMobilePlatformDeletedRoute: typeof ApiPublicMobilePlatformDeletedRoute
   ApiPublicMobilePlatformDeletionsRoute: typeof ApiPublicMobilePlatformDeletionsRouteWithChildren
+  ApiPublicMobilePlatformPortalToolsRoute: typeof ApiPublicMobilePlatformPortalToolsRouteWithChildren
   ApiPublicMobilePlatformPortalsRoute: typeof ApiPublicMobilePlatformPortalsRouteWithChildren
   ApiPublicMobilePlatformQaRoute: typeof ApiPublicMobilePlatformQaRoute
   ApiPublicMobilePlatformRegistrationsRoute: typeof ApiPublicMobilePlatformRegistrationsRouteWithChildren
@@ -10512,6 +10568,8 @@ const ApiPublicMobilePlatformRouteChildren: ApiPublicMobilePlatformRouteChildren
     ApiPublicMobilePlatformDeletedRoute: ApiPublicMobilePlatformDeletedRoute,
     ApiPublicMobilePlatformDeletionsRoute:
       ApiPublicMobilePlatformDeletionsRouteWithChildren,
+    ApiPublicMobilePlatformPortalToolsRoute:
+      ApiPublicMobilePlatformPortalToolsRouteWithChildren,
     ApiPublicMobilePlatformPortalsRoute:
       ApiPublicMobilePlatformPortalsRouteWithChildren,
     ApiPublicMobilePlatformQaRoute: ApiPublicMobilePlatformQaRoute,

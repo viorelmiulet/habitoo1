@@ -521,14 +521,8 @@ export async function buildContext(organizationId: string, definition: PortalDef
   };
 }
 
-export const getPortalHub = createServerFn({ method: "POST" })
-  .middleware([requireActiveOrgAuth])
-  .inputValidator((input: unknown) => z.object({ organizationId: z.string().uuid() }).parse(input))
-  .handler(async ({ data, context }): Promise<PortalHubItem[]> => {
-    const organizationId = await requireSuperadminOrg(
-      context as unknown as AuthContext,
-      data.organizationId,
-    );
+/** Hub-ul de portaluri al unei agenții, după autorizare (Superadmin): pagina de pe site și aplicația de telefon (SA2). */
+export async function portalHubForOrg(organizationId: string): Promise<PortalHubItem[]> {
     const admin = await loadAdmin();
     const genericFeedUrl = await feedUrlForOrg();
     const imoveFeedUrl = await feedUrlForOrg("imove");
@@ -743,6 +737,17 @@ export const getPortalHub = createServerFn({ method: "POST" })
           : null,
       };
     });
+}
+
+export const getPortalHub = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((input: unknown) => z.object({ organizationId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }): Promise<PortalHubItem[]> => {
+    const organizationId = await requireSuperadminOrg(
+      context as unknown as AuthContext,
+      data.organizationId,
+    );
+    return portalHubForOrg(organizationId);
   });
 
 const saveSchema = z.object({
@@ -1047,18 +1052,11 @@ export async function savePortalConnectionCore(input: {
     return { ok: true as const };
 }
 
-export const disconnectPortal = createServerFn({ method: "POST" })
-  .middleware([requireActiveOrgAuth])
-  .inputValidator((input: unknown) =>
-    z
-      .object({ organizationId: z.string().uuid(), portalId: z.string().min(1).max(40) })
-      .parse(input),
-  )
-  .handler(async ({ data, context }) => {
-    const organizationId = await requireSuperadminOrg(
-      context as unknown as AuthContext,
-      data.organizationId,
-    );
+/** Deconectarea unui portal pentru o agenție, după autorizare (Superadmin). */
+export async function disconnectPortalCore(input: { organizationId: string; actorId: string; portalId: string }) {
+    const { organizationId } = input;
+    const data = { portalId: input.portalId };
+    const context = { userId: input.actorId };
     const admin = await loadAdmin();
 
     await admin
@@ -1092,6 +1090,21 @@ export const disconnectPortal = createServerFn({ method: "POST" })
       actorId: context.userId,
     });
     return { ok: true as const };
+}
+
+export const disconnectPortal = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({ organizationId: z.string().uuid(), portalId: z.string().min(1).max(40) })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const organizationId = await requireSuperadminOrg(
+      context as unknown as AuthContext,
+      data.organizationId,
+    );
+    return disconnectPortalCore({ organizationId, actorId: context.userId, portalId: data.portalId });
   });
 
 export const testPortalConnection = createServerFn({ method: "POST" })
@@ -3796,15 +3809,8 @@ export async function applyPortalSelectionForOrg(input: {
   }
 }
 
-/** Agențiile disponibile în panoul Superadmin → Portaluri. */
-export const listPortalOrganizations = createServerFn({ method: "POST" })
-  .middleware([requireActiveOrgAuth])
-  .inputValidator((input: unknown) => z.object({
-    operationalOnly: z.boolean().default(false),
-    includeOrganizationId: z.string().uuid().optional(),
-  }).optional().parse(input))
-  .handler(async ({ data, context }): Promise<{ id: string; name: string; statusLabel?: string }[]> => {
-    await requireSuperadmin(context as unknown as AuthContext);
+/** Lista agențiilor pentru panourile de portaluri, după autorizare (Superadmin). */
+export async function listPortalOrganizationsCore(data?: { operationalOnly?: boolean | undefined; includeOrganizationId?: string | undefined }): Promise<{ id: string; name: string; statusLabel?: string }[]> {
     const admin = await loadAdmin();
     const { readCompleteRows } = await import("@/lib/site-feed/complete-read.server");
     const rows = await readCompleteRows((from, to) => admin.from("organizations")
@@ -3818,6 +3824,18 @@ export const listPortalOrganizations = createServerFn({ method: "POST" })
             ? orgStatusBadge(o).label : subscriptionState(o, now).kind === "expired" ? "Expirată" : orgStatusBadge(o).label,
         } : {}),
       }));
+}
+
+/** Agențiile disponibile în panoul Superadmin → Portaluri. */
+export const listPortalOrganizations = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((input: unknown) => z.object({
+    operationalOnly: z.boolean().default(false),
+    includeOrganizationId: z.string().uuid().optional(),
+  }).optional().parse(input))
+  .handler(async ({ data, context }): Promise<{ id: string; name: string; statusLabel?: string }[]> => {
+    await requireSuperadmin(context as unknown as AuthContext);
+    return listPortalOrganizationsCore(data);
   });
 
 /** Ofertele unei agenții, pentru selecția de portaluri din Superadmin. */
@@ -4291,11 +4309,8 @@ export const refreshVrexaListingStatus = createServerFn({ method: "POST" })
     return vrexaStatusDeps().then((d) => refreshVrexaOnOpen(d, organizationId, data.propertyId)).catch(() => ({ refreshed: false }));
   });
 
-/** SuperAdmin: verifică IP-ul de ieșire al releului portalurilor (doar citire). */
-export const checkPortalRelayIp = createServerFn({ method: "POST" })
-  .middleware([requireActiveOrgAuth])
-  .handler(async ({ context }) => {
-    await requireSuperadmin(context as unknown as AuthContext);
+/** Verificarea IP-ului de ieșire al releului, după autorizare (Superadmin). */
+export async function checkPortalRelayIpCore() {
     const { checkRelayIp } = await import("./portals/relay.server");
     const result = await checkRelayIp();
     if (result.ok || result.reason !== "not_configured") {
@@ -4303,6 +4318,14 @@ export const checkPortalRelayIp = createServerFn({ method: "POST" })
       await recordRelayResponse(result.ok || result.reason !== "unreachable");
     }
     return result;
+}
+
+/** SuperAdmin: verifică IP-ul de ieșire al releului portalurilor (doar citire). */
+export const checkPortalRelayIp = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .handler(async ({ context }) => {
+    await requireSuperadmin(context as unknown as AuthContext);
+    return checkPortalRelayIpCore();
   });
 
 export const getPortalRelayHealth = createServerFn({ method: "POST" })

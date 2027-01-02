@@ -57,3 +57,12 @@ export async function dynamicRegistryDefinitions(options: { agency?: boolean } =
   const rows = await loadDynamicFeedPortals();
   return (options.agency ? agencyVisiblePortals(rows) : rows).map(dynamicPortalDefinition);
 }
+/** Schimbă „Activ”, „Afișează public” sau descrierea publică a unui portal adăugat din SuperAdmin; cel care cheamă a verificat rolul. */
+export async function updateDynamicFeedPortalCore(supabase: import("@supabase/supabase-js").SupabaseClient<import("@/integrations/supabase/types").Database>, data: { slug: string; active?: boolean | undefined; show_public?: boolean | undefined; public_description?: string | null | undefined }) {
+    const context = { supabase };
+    const { slug, ...rest } = data;
+    const patch = { ...rest, ...(rest.public_description !== undefined ? { public_description: rest.public_description || null } : {}) };
+    const { data: row, error: failure } = await context.supabase.from("dynamic_feed_portals").update(patch).eq("slug", slug).select("slug").maybeSingle();
+    if (failure || !row) throw new Error("Portalul nu a putut fi actualizat.");
+    return { ok: true };
+}

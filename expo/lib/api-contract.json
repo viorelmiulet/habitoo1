@@ -692,6 +692,1059 @@
       }
     },
     {
+      "name": "actMobilePlatformPortalTool",
+      "method": "POST",
+      "path": "/api/public/mobile/platform/portal-tools",
+      "file": "src/routes/api/public/mobile/platform.portal-tools.ts",
+      "summary": "O acțiune dintr-un ecran al uneltelor de portaluri, cu regulile și jurnalul paginii de pe site: activare, configurare, deconectare, chei, webhook, date demo, setări, adăugare, editare și ștergere de portal. Acțiunile cu întrebare cer `confirmed`; ștergerea cere și identificatorul scris. O cheie nouă vine o singură dată, în `secret`. Doar superadmin.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string",
+            "enum": [
+              "agencies",
+              "agency",
+              "agency-portal",
+              "feed",
+              "feed-portal",
+              "api",
+              "api-portal",
+              "api-logs",
+              "settings",
+              "logs",
+              "immoflux"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "agencyId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "filters": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "action": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "target": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "confirmed": {
+            "type": "boolean"
+          },
+          "typed": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "values": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 6000
+            }
+          },
+          "logoPath": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "tool",
+          "action"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "gone": {
+            "type": "boolean"
+          },
+          "view": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "tool": {
+                    "type": "string",
+                    "enum": [
+                      "agencies",
+                      "agency",
+                      "agency-portal",
+                      "feed",
+                      "feed-portal",
+                      "api",
+                      "api-portal",
+                      "api-logs",
+                      "settings",
+                      "logs",
+                      "immoflux"
+                    ]
+                  },
+                  "id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 80
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "agencyId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "subtitle": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "logo": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "uri": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "initials": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "uri",
+                          "initials"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "badge": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string"
+                          },
+                          "tone": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "tone"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "search": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string"
+                          },
+                          "placeholder": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "placeholder"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "filters": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "string"
+                        },
+                        "choices": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "value": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "value",
+                              "label"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "key",
+                        "label",
+                        "kind",
+                        "value",
+                        "choices"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "add": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string"
+                          },
+                          "form": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "form"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sections": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string"
+                        },
+                        "note": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "detail": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "value": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "on": {
+                                "type": "boolean"
+                              },
+                              "danger": {
+                                "type": "boolean"
+                              },
+                              "mono": {
+                                "type": "boolean"
+                              },
+                              "ask": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "question": {
+                                        "type": "string"
+                                      },
+                                      "warning": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "confirm": {
+                                        "type": "string"
+                                      },
+                                      "busy": {
+                                        "type": "string"
+                                      },
+                                      "typed": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "question",
+                                      "warning",
+                                      "confirm",
+                                      "busy",
+                                      "typed"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "refusal": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "target": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "open": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "tool": {
+                                        "type": "string",
+                                        "enum": [
+                                          "agencies",
+                                          "agency",
+                                          "agency-portal",
+                                          "feed",
+                                          "feed-portal",
+                                          "api",
+                                          "api-portal",
+                                          "api-logs",
+                                          "settings",
+                                          "logs",
+                                          "immoflux"
+                                        ]
+                                      },
+                                      "id": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "maxLength": 80
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "agencyId": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "tool",
+                                      "id",
+                                      "agencyId"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "form": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id",
+                              "label",
+                              "detail",
+                              "value",
+                              "on",
+                              "danger",
+                              "mono",
+                              "ask",
+                              "refusal",
+                              "target",
+                              "open",
+                              "form"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "note",
+                        "items"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "rows": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "logo": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "uri": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "initials": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "uri",
+                                "initials"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "badge": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "label": {
+                                  "type": "string"
+                                },
+                                "tone": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "label",
+                                "tone"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "lines": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "more": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "value"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "open": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "tool": {
+                                  "type": "string",
+                                  "enum": [
+                                    "agencies",
+                                    "agency",
+                                    "agency-portal",
+                                    "feed",
+                                    "feed-portal",
+                                    "api",
+                                    "api-portal",
+                                    "api-logs",
+                                    "settings",
+                                    "logs",
+                                    "immoflux"
+                                  ]
+                                },
+                                "id": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "maxLength": 80
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "agencyId": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "uuid",
+                                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "tool",
+                                "id",
+                                "agencyId"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "title",
+                        "logo",
+                        "badge",
+                        "lines",
+                        "more",
+                        "open"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "next": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "empty": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "description"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "site": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string"
+                        },
+                        "note": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "note",
+                        "url"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "form": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "note": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "sections": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "title": {
+                                  "type": "string"
+                                },
+                                "fields": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "label": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "string"
+                                      },
+                                      "hint": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "kind": {
+                                        "type": "string"
+                                      },
+                                      "max": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "choices": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "value": {
+                                              "type": "string"
+                                            },
+                                            "label": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "value",
+                                            "label"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "set": {
+                                        "anyOf": [
+                                          {
+                                            "type": "boolean"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "when": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "key": {
+                                                "type": "string"
+                                              },
+                                              "value": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "key",
+                                              "value"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "label",
+                                      "value",
+                                      "hint",
+                                      "kind",
+                                      "max",
+                                      "choices",
+                                      "set",
+                                      "when"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "title",
+                                "fields"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "image": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "label": {
+                                    "type": "string"
+                                  },
+                                  "hint": {
+                                    "type": "string"
+                                  },
+                                  "current": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "label",
+                                  "hint",
+                                  "current"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "save": {
+                            "type": "string"
+                          },
+                          "busy": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "note",
+                          "sections",
+                          "image",
+                          "save",
+                          "busy"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "tool",
+                  "id",
+                  "agencyId",
+                  "title",
+                  "subtitle",
+                  "logo",
+                  "badge",
+                  "note",
+                  "search",
+                  "filters",
+                  "add",
+                  "sections",
+                  "rows",
+                  "next",
+                  "empty",
+                  "site",
+                  "form"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "secret": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "warning": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "value": {
+                    "type": "string"
+                  },
+                  "extra": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "copy": {
+                    "type": "string"
+                  },
+                  "copied": {
+                    "type": "string"
+                  },
+                  "close": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title",
+                  "warning",
+                  "note",
+                  "value",
+                  "extra",
+                  "copy",
+                  "copied",
+                  "close"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "done",
+          "message",
+          "gone",
+          "view",
+          "secret"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "actMobilePlatformQa",
       "method": "POST",
       "path": "/api/public/mobile/platform/qa",
@@ -20983,6 +22036,941 @@
           "subscriptions",
           "tickets",
           "links"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobilePlatformPortalTool",
+      "method": "GET",
+      "path": "/api/public/mobile/platform/portal-tools",
+      "file": "src/routes/api/public/mobile/platform.portal-tools.ts",
+      "summary": "Un ecran al uneltelor de portaluri din SuperAdmin: „Portaluri” pe agenție, „Portaluri cu feed”, „Portaluri API”, jurnalul cererilor, „Setări portaluri”, „Jurnal portaluri” sau „Importuri IMMOFLUX”, cu rândurile, întrebările și formularul cerut. Secretele salvate nu se întorc, numai dacă sunt setate. Doar superadmin.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string",
+            "enum": [
+              "agencies",
+              "agency",
+              "agency-portal",
+              "feed",
+              "feed-portal",
+              "api",
+              "api-portal",
+              "api-logs",
+              "settings",
+              "logs",
+              "immoflux"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "agencyId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "search": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "filters": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "form": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "tool"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string",
+            "enum": [
+              "agencies",
+              "agency",
+              "agency-portal",
+              "feed",
+              "feed-portal",
+              "api",
+              "api-portal",
+              "api-logs",
+              "settings",
+              "logs",
+              "immoflux"
+            ]
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "agencyId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "uri": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "initials": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "uri",
+                  "initials"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "badge": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "tone": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "tone"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "search": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "placeholder": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "placeholder"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "filters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "string"
+                },
+                "choices": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "label"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "label",
+                "kind",
+                "value",
+                "choices"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "add": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "form": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "form"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "note": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "detail": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "on": {
+                        "type": "boolean"
+                      },
+                      "danger": {
+                        "type": "boolean"
+                      },
+                      "mono": {
+                        "type": "boolean"
+                      },
+                      "ask": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "question": {
+                                "type": "string"
+                              },
+                              "warning": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "confirm": {
+                                "type": "string"
+                              },
+                              "busy": {
+                                "type": "string"
+                              },
+                              "typed": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "question",
+                              "warning",
+                              "confirm",
+                              "busy",
+                              "typed"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "refusal": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "target": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "open": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "tool": {
+                                "type": "string",
+                                "enum": [
+                                  "agencies",
+                                  "agency",
+                                  "agency-portal",
+                                  "feed",
+                                  "feed-portal",
+                                  "api",
+                                  "api-portal",
+                                  "api-logs",
+                                  "settings",
+                                  "logs",
+                                  "immoflux"
+                                ]
+                              },
+                              "id": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "maxLength": 80
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "agencyId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "tool",
+                              "id",
+                              "agencyId"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "form": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "id",
+                      "label",
+                      "detail",
+                      "value",
+                      "on",
+                      "danger",
+                      "mono",
+                      "ask",
+                      "refusal",
+                      "target",
+                      "open",
+                      "form"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "title",
+                "note",
+                "items"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "logo": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "uri": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "initials": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "uri",
+                        "initials"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "badge": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string"
+                        },
+                        "tone": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "tone"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "lines": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "more": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "open": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "tool": {
+                          "type": "string",
+                          "enum": [
+                            "agencies",
+                            "agency",
+                            "agency-portal",
+                            "feed",
+                            "feed-portal",
+                            "api",
+                            "api-portal",
+                            "api-logs",
+                            "settings",
+                            "logs",
+                            "immoflux"
+                          ]
+                        },
+                        "id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "agencyId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "tool",
+                        "id",
+                        "agencyId"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "logo",
+                "badge",
+                "lines",
+                "more",
+                "open"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "empty": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title",
+                  "description"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "site": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "note",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "form": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sections": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              },
+                              "hint": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "max": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "choices": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "value": {
+                                      "type": "string"
+                                    },
+                                    "label": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "value",
+                                    "label"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "set": {
+                                "anyOf": [
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "when": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string"
+                                      },
+                                      "value": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "value"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "label",
+                              "value",
+                              "hint",
+                              "kind",
+                              "max",
+                              "choices",
+                              "set",
+                              "when"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "fields"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "image": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string"
+                          },
+                          "hint": {
+                            "type": "string"
+                          },
+                          "current": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "hint",
+                          "current"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "save": {
+                    "type": "string"
+                  },
+                  "busy": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "note",
+                  "sections",
+                  "image",
+                  "save",
+                  "busy"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "tool",
+          "id",
+          "agencyId",
+          "title",
+          "subtitle",
+          "logo",
+          "badge",
+          "note",
+          "search",
+          "filters",
+          "add",
+          "sections",
+          "rows",
+          "next",
+          "empty",
+          "site",
+          "form"
         ],
         "additionalProperties": false
       }
@@ -43424,6 +45412,44 @@
       }
     },
     {
+      "name": "startMobilePlatformPortalLogo",
+      "method": "POST",
+      "path": "/api/public/mobile/platform/portal-tools/logo",
+      "file": "src/routes/api/public/mobile/platform.portal-tools.logo.ts",
+      "summary": "Pregătește încărcarea siglei unui portal: întoarce adresa la care telefonul trimite imaginea aleasă din galerie. Doar superadmin.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,39}$"
+          }
+        },
+        "required": [
+          "slug"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "uploadUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "uploadUrl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "startMobilePortalBulk",
       "method": "POST",
       "path": "/api/public/mobile/portal-bulk",
@@ -46239,6 +48265,7 @@
     "src/lib/api-schemas/mobile-habi-tour.ts": "sha256:269409d0efb6663e6316842212eefd566811de0f90699ae78c79fa6c54f01dff",
     "src/lib/api-schemas/mobile-platform-admin.ts": "sha256:4deff4cfce2c55e1fbb6955fdf4eaa93ce9340a70f35fede36a4346337683000",
     "src/lib/api-schemas/mobile-platform-control.ts": "sha256:c9a050caac25980d77becf8dda4c3a4d85b2db85397db5e29a8f6200038a9c69",
+    "src/lib/api-schemas/mobile-platform-portals.ts": "sha256:4fea9841b58d259c5d6ee5934a308bcbea67036ac3f2eba61e8c0a481d4a4ff3",
     "src/lib/api-schemas/mobile-platform.ts": "sha256:0e78f995e4375c99ea878066e2e4dc5e2e796f5edea95fb6b51bc6e13c4c7caf",
     "src/lib/api-schemas/mobile-portal-hub.ts": "sha256:08ee6b6eb2f29bca8010b5355ae19cf01d09da5e608a6f351c5bd1c2a2c58a33",
     "src/lib/api-schemas/mobile-promotion.ts": "sha256:c6464dcbb30a0b00252166e6f6ebff891e7fb6287aa25b413644fe5847a4026b",
@@ -46269,7 +48296,7 @@
     "src/lib/developments/portal-selections.server.ts": "sha256:9723982acaede0a4da527e143f7da15d4e21d8a359a63d09633b730aa1a3e1d6",
     "src/lib/developments/portal-selections.ts": "sha256:2f5a2bf8b95e0ad98f1e1b1289ebfa26f992bf9e5407da46753319131903b4c4",
     "src/lib/developments/resync-view.ts": "sha256:fc94f6360ffe7b001a2c44b188b98022f699d85b9b9b7b0a92f981e563515981",
-    "src/lib/dynamic-feed-portals.server.ts": "sha256:d23eacfbae4300950e6791fc00e43e2a34d5b0aa647b7d77159bffe65445bc2f",
+    "src/lib/dynamic-feed-portals.server.ts": "sha256:79c2da9e672319c02263e5bcdb5db7d9a0e9b4e5eb1fdaae1facc9df8824a690",
     "src/lib/email-templates/habitoo-email.tsx": "sha256:d2ad97270b99cc51dd04bacddc9fe95bc84098aeae92f17e079847e6e03d5023",
     "src/lib/email-templates/layout.tsx": "sha256:4469c6a0f0ab25b63bda16809352386e1f31ee2945ab0917a5841c2a8eac05e6",
     "src/lib/extension/core.ts": "sha256:27f5c0334726544014ea2add1fc44ed20bb9d0e75f80ae9b25b58187e763b90b",
@@ -46285,7 +48312,7 @@
     "src/lib/format.ts": "sha256:7a17a98b6fc9d4dd4e83e6494046e2863b6a09538d1f81ffc1744e12f11e858e",
     "src/lib/geo.ts": "sha256:2653f3260d5e884475ec8fbac58bef50b3d43483f705be17ca39031a26862f35",
     "src/lib/gmail/gmail-workspace.server.ts": "sha256:42ff2b8caf97be853dad7d6f6babf9e6ca5b68b41dd18861fe3b155174e330cd",
-    "src/lib/google-business/google-business.server.ts": "sha256:5018b9124bfbf5e0f3b4fd7f59166dc8620b18cd076e1b331709cfa158f40347",
+    "src/lib/google-business/google-business.server.ts": "sha256:a5d4e79befedfc86c4031fdd93fcf909afebcc0f8f425c1c472c5a1534b79f3d",
     "src/lib/habi/habi-look.server.ts": "sha256:d9ffea0cd0f9a97f5c6f48c8782ef597c048693687aa3a23df1fd51d9e497fe6",
     "src/lib/habi/habi-look.ts": "sha256:4dd9828ca422c91dcade5f56e66b2722a5fd0f415c53c8e9ae2c7ab80202d5fe",
     "src/lib/habi/habi-standalone.tsx": "sha256:4d12a1f858f67bf9c2a46fb9bb0484445fb0b43dbc6e492a215619e016e213b4",
@@ -46344,6 +48371,7 @@
     "src/lib/mobile-owner-listings.server.ts": "sha256:def00446206f093281993bd02be07e5e4fab363593bf43d672a685b4608d4000",
     "src/lib/mobile-platform-admin.server.ts": "sha256:f52bf29f6ffcce1ce9975d3c91e1737c2de260d529c3a9adc01b6d8b7a7c48d4",
     "src/lib/mobile-platform-control.server.ts": "sha256:58998c88043e9ff3993e3c8be16a584c7ec709d57f891fc62045b9e8d9d319f8",
+    "src/lib/mobile-platform-portals.server.ts": "sha256:2cfb4e67f1211c452e973d3a05d36c171d17bde823527d9321cc7506c8d59bb6",
     "src/lib/mobile-platform.server.ts": "sha256:7377e0b5a707509188188911f24ab67dc60fa3474fb805bdbffc7bf6f6d151a1",
     "src/lib/mobile-platform.ts": "sha256:64efddbfb85ed31558b9087cbf9f3e1e6c6e568d5cfaf3f5fa1bdda4cdefa533",
     "src/lib/mobile-portal-hub.server.ts": "sha256:365ffe4689ab46a36c45daeac2539893bf39237a4737740506d0dcb39317f425",
@@ -46385,7 +48413,7 @@
     "src/lib/plans.ts": "sha256:b12104231f2aded963b48da87d60146e36e8302c60fecabb59312f0da7be1977",
     "src/lib/portal-catalog.server.ts": "sha256:6ec2014699bd1d12e107e541eefde26f83d5618a76c8de08ca3de4716fc30e1e",
     "src/lib/portal-media/homezz-media.server.ts": "sha256:9bc2e82fe516939069ed7e1642596a2d5732b827945629c0d9f1516e7c76148c",
-    "src/lib/portals.functions.ts": "sha256:301bb75575ac3cd906dc9ef3a8e85e9e75f42f4b859128624a1a7370ffc964e6",
+    "src/lib/portals.functions.ts": "sha256:e4bd74659bfe1cb99fe66ac4815c94eee751080c007d18bb3f677867898f0c33",
     "src/lib/portals/activation-notice.ts": "sha256:40f1ff22cf23dbc0d43da84d0618df76f01ce6bf73003ad1b4aced935e11dc46",
     "src/lib/portals/adapters/olx-direct.server.ts": "sha256:aa9863347198291394c8a9e1faa53af7e2383df651e09f60bdc9b5d711f5fa8d",
     "src/lib/portals/agent-contact.server.ts": "sha256:af5e649478e9c6e69d500c3f9cc17b6d700b46541039138e879cb687948f5377",
@@ -46748,6 +48776,8 @@
     "src/routes/api/public/mobile/platform.deleted.ts": "sha256:9d57bc92bd09f7395324eae1c8ef891b125a88bc06353fcc3cc9e8f409d0295e",
     "src/routes/api/public/mobile/platform.deletions.$id.ts": "sha256:8ac7081fb6f96c40db8dc0f4a0874ebc2668ffdcb31b21768e183cde640c9564",
     "src/routes/api/public/mobile/platform.deletions.ts": "sha256:4020f70ccf6fd24a52e1ce47437c608074f4fdbb8e664770638c6dd052fe1887",
+    "src/routes/api/public/mobile/platform.portal-tools.logo.ts": "sha256:85005783341eef607592512f437220a85798f551d4e03682caac7a13212cfe88",
+    "src/routes/api/public/mobile/platform.portal-tools.ts": "sha256:640ff89983c9827f0a15821439b9fa959f22aa96aa26196801daa38957c33078",
     "src/routes/api/public/mobile/platform.portals.$id.ts": "sha256:703d7c72c6ab2a2149ffc999aac736698be5b8bb8adceb355b57477a90584778",
     "src/routes/api/public/mobile/platform.portals.ts": "sha256:1770b3f55a10eda62af176cd5b66c1dba344b703b64a21c4dd3f83912d200410",
     "src/routes/api/public/mobile/platform.qa.ts": "sha256:5397f2cd6a801ed6e1acf2662e9eb50c0a042e3fb1581b029d50d9716f116db8",

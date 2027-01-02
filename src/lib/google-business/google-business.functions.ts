@@ -111,11 +111,6 @@ export const saveGooglePostsSetting = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ mode: z.enum(GOOGLE_POSTS_MODES), organizationIds: z.array(z.string().uuid()).max(5000) }).parse(input))
   .handler(async ({ data, context }): Promise<GooglePostsSetting> => {
     await requireSuperadmin(context);
-    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-    const value: GooglePostsSetting = { mode: data.mode, organizationIds: [...new Set(data.organizationIds)] };
-    const userId = (context as unknown as Ctx).userId;
-    const { error } = await db.from("platform_settings").upsert({ key: GOOGLE_POSTS_SETTING_KEY, value: value as never, updated_at: new Date().toISOString(), updated_by: userId });
-    if (error) throw new Error("Setarea „Postări pe Google” nu a putut fi salvată.");
-    await db.from("audit_logs").insert({ organization_id: null, actor_id: userId, action: "platform.settings_updated", entity: "platform_settings", new_values: { key: GOOGLE_POSTS_SETTING_KEY, mode: value.mode, organizations: value.organizationIds.length } });
-    return value;
+    const { saveGooglePostsSettingCore } = await import("./google-business.server");
+    return saveGooglePostsSettingCore((context as unknown as Ctx).userId, data);
   });

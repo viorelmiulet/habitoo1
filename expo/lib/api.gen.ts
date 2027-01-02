@@ -178,6 +178,219 @@ export function actMobilePlatformAgency(input: ActMobilePlatformAgencyInput): Pr
   return api.post<ActMobilePlatformAgencyOutput>(`/api/public/mobile/platform/agencies/${encodeURIComponent(String(id))}/card`, rest);
 }
 
+export interface ActMobilePlatformPortalToolInput {
+  tool:
+    | "agencies"
+    | "agency"
+    | "agency-portal"
+    | "feed"
+    | "feed-portal"
+    | "api"
+    | "api-portal"
+    | "api-logs"
+    | "settings"
+    | "logs"
+    | "immoflux";
+  id?: string;
+  agencyId?: string;
+  filters?: {
+    [k: string]: string | undefined;
+  };
+  action: string;
+  target?: string;
+  confirmed?: boolean;
+  typed?: string;
+  values?: {
+    [k: string]: string | undefined;
+  };
+  logoPath?: string;
+}
+export interface ActMobilePlatformPortalToolOutput {
+  done: boolean;
+  message: string;
+  gone: boolean;
+  view: {
+    tool:
+      | "agencies"
+      | "agency"
+      | "agency-portal"
+      | "feed"
+      | "feed-portal"
+      | "api"
+      | "api-portal"
+      | "api-logs"
+      | "settings"
+      | "logs"
+      | "immoflux"
+      | "__unknown__";
+    id: string | null;
+    agencyId: string | null;
+    title: string;
+    subtitle: string | null;
+    logo: {
+      uri: string | null;
+      initials: string;
+    } | null;
+    badge: {
+      label: string;
+      tone: string;
+    } | null;
+    note: string | null;
+    search: {
+      label: string;
+      placeholder: string;
+    } | null;
+    filters: {
+      key: string;
+      label: string;
+      kind: string;
+      value: string;
+      choices: {
+        value: string;
+        label: string;
+      }[];
+    }[];
+    add: {
+      label: string;
+      form: string;
+    } | null;
+    sections: {
+      title: string;
+      note: string | null;
+      items: {
+        kind: string;
+        id: string;
+        label: string;
+        detail: string | null;
+        value: string | null;
+        on: boolean;
+        danger: boolean;
+        mono: boolean;
+        ask: {
+          question: string;
+          warning: string | null;
+          confirm: string;
+          busy: string;
+          typed: string | null;
+        } | null;
+        refusal: string | null;
+        target: string | null;
+        open: {
+          tool:
+            | "agencies"
+            | "agency"
+            | "agency-portal"
+            | "feed"
+            | "feed-portal"
+            | "api"
+            | "api-portal"
+            | "api-logs"
+            | "settings"
+            | "logs"
+            | "immoflux"
+            | "__unknown__";
+          id: string | null;
+          agencyId: string | null;
+        } | null;
+        form: string | null;
+      }[];
+    }[];
+    rows: {
+      id: string;
+      title: string;
+      logo: {
+        uri: string | null;
+        initials: string;
+      } | null;
+      badge: {
+        label: string;
+        tone: string;
+      } | null;
+      lines: string[];
+      more: {
+        label: string;
+        value: string;
+      }[];
+      open: {
+        tool:
+          | "agencies"
+          | "agency"
+          | "agency-portal"
+          | "feed"
+          | "feed-portal"
+          | "api"
+          | "api-portal"
+          | "api-logs"
+          | "settings"
+          | "logs"
+          | "immoflux"
+          | "__unknown__";
+        id: string | null;
+        agencyId: string | null;
+      } | null;
+    }[];
+    next: number | null;
+    empty: {
+      title: string;
+      description: string;
+    } | null;
+    site: {
+      label: string;
+      note: string;
+      url: string;
+    }[];
+    form: {
+      id: string;
+      title: string;
+      note: string | null;
+      sections: {
+        title: string;
+        fields: {
+          key: string;
+          label: string;
+          value: string;
+          hint: string | null;
+          kind: string;
+          max: number;
+          choices: {
+            value: string;
+            label: string;
+          }[];
+          set: boolean | null;
+          when: {
+            key: string;
+            value: string;
+          } | null;
+        }[];
+      }[];
+      image: {
+        label: string;
+        hint: string;
+        current: string | null;
+      } | null;
+      save: string;
+      busy: string;
+    } | null;
+  } | null;
+  secret: {
+    title: string;
+    warning: string;
+    note: string | null;
+    value: string;
+    extra: {
+      label: string;
+      value: string;
+    }[];
+    copy: string;
+    copied: string;
+    close: string;
+  } | null;
+}
+/** O acțiune dintr-un ecran al uneltelor de portaluri, cu regulile și jurnalul paginii de pe site: activare, configurare, deconectare, chei, webhook, date demo, setări, adăugare, editare și ștergere de portal. Acțiunile cu întrebare cer `confirmed`; ștergerea cere și identificatorul scris. O cheie nouă vine o singură dată, în `secret`. Doar superadmin. */
+export function actMobilePlatformPortalTool(input: ActMobilePlatformPortalToolInput): Promise<ActMobilePlatformPortalToolOutput> {
+  return api.post<ActMobilePlatformPortalToolOutput>(`/api/public/mobile/platform/portal-tools`, input).then((data) => _knownEnums(data, {"props":{"view":{"anyOf":{"object":{"props":{"tool":{"enum":["agencies","agency","agency-portal","feed","feed-portal","api","api-portal","api-logs","settings","logs","immoflux"]},"sections":{"items":{"props":{"items":{"items":{"props":{"open":{"anyOf":{"object":{"props":{"tool":{"enum":["agencies","agency","agency-portal","feed","feed-portal","api","api-portal","api-logs","settings","logs","immoflux"]}}}}}}}}}}},"rows":{"items":{"props":{"open":{"anyOf":{"object":{"props":{"tool":{"enum":["agencies","agency","agency-portal","feed","feed-portal","api","api-portal","api-logs","settings","logs","immoflux"]}}}}}}}}}}}}}}) as ActMobilePlatformPortalToolOutput);
+}
+
 export interface ActMobilePlatformQaInput {
   action: "reset" | "purge";
   confirmed?: boolean;
@@ -4295,6 +4508,196 @@ export interface GetMobilePlatformHomeOutput {
 /** Acasă pentru administratorul de platformă: cererile de înscriere și de abonament în așteptare, tichetele nerezolvate și adresele paginilor SuperAdmin. Doar superadmin. */
 export function getMobilePlatformHome(): Promise<GetMobilePlatformHomeOutput> {
   return api.get<GetMobilePlatformHomeOutput>(`/api/public/mobile/platform`);
+}
+
+export interface GetMobilePlatformPortalToolInput {
+  tool:
+    | "agencies"
+    | "agency"
+    | "agency-portal"
+    | "feed"
+    | "feed-portal"
+    | "api"
+    | "api-portal"
+    | "api-logs"
+    | "settings"
+    | "logs"
+    | "immoflux";
+  id?: string;
+  agencyId?: string;
+  search?: string;
+  offset?: number;
+  filters?: {
+    [k: string]: string | undefined;
+  };
+  form?: string;
+}
+export interface GetMobilePlatformPortalToolOutput {
+  tool:
+    | "agencies"
+    | "agency"
+    | "agency-portal"
+    | "feed"
+    | "feed-portal"
+    | "api"
+    | "api-portal"
+    | "api-logs"
+    | "settings"
+    | "logs"
+    | "immoflux"
+    | "__unknown__";
+  id: string | null;
+  agencyId: string | null;
+  title: string;
+  subtitle: string | null;
+  logo: {
+    uri: string | null;
+    initials: string;
+  } | null;
+  badge: {
+    label: string;
+    tone: string;
+  } | null;
+  note: string | null;
+  search: {
+    label: string;
+    placeholder: string;
+  } | null;
+  filters: {
+    key: string;
+    label: string;
+    kind: string;
+    value: string;
+    choices: {
+      value: string;
+      label: string;
+    }[];
+  }[];
+  add: {
+    label: string;
+    form: string;
+  } | null;
+  sections: {
+    title: string;
+    note: string | null;
+    items: {
+      kind: string;
+      id: string;
+      label: string;
+      detail: string | null;
+      value: string | null;
+      on: boolean;
+      danger: boolean;
+      mono: boolean;
+      ask: {
+        question: string;
+        warning: string | null;
+        confirm: string;
+        busy: string;
+        typed: string | null;
+      } | null;
+      refusal: string | null;
+      target: string | null;
+      open: {
+        tool:
+          | "agencies"
+          | "agency"
+          | "agency-portal"
+          | "feed"
+          | "feed-portal"
+          | "api"
+          | "api-portal"
+          | "api-logs"
+          | "settings"
+          | "logs"
+          | "immoflux"
+          | "__unknown__";
+        id: string | null;
+        agencyId: string | null;
+      } | null;
+      form: string | null;
+    }[];
+  }[];
+  rows: {
+    id: string;
+    title: string;
+    logo: {
+      uri: string | null;
+      initials: string;
+    } | null;
+    badge: {
+      label: string;
+      tone: string;
+    } | null;
+    lines: string[];
+    more: {
+      label: string;
+      value: string;
+    }[];
+    open: {
+      tool:
+        | "agencies"
+        | "agency"
+        | "agency-portal"
+        | "feed"
+        | "feed-portal"
+        | "api"
+        | "api-portal"
+        | "api-logs"
+        | "settings"
+        | "logs"
+        | "immoflux"
+        | "__unknown__";
+      id: string | null;
+      agencyId: string | null;
+    } | null;
+  }[];
+  next: number | null;
+  empty: {
+    title: string;
+    description: string;
+  } | null;
+  site: {
+    label: string;
+    note: string;
+    url: string;
+  }[];
+  form: {
+    id: string;
+    title: string;
+    note: string | null;
+    sections: {
+      title: string;
+      fields: {
+        key: string;
+        label: string;
+        value: string;
+        hint: string | null;
+        kind: string;
+        max: number;
+        choices: {
+          value: string;
+          label: string;
+        }[];
+        set: boolean | null;
+        when: {
+          key: string;
+          value: string;
+        } | null;
+      }[];
+    }[];
+    image: {
+      label: string;
+      hint: string;
+      current: string | null;
+    } | null;
+    save: string;
+    busy: string;
+  } | null;
+}
+/** Un ecran al uneltelor de portaluri din SuperAdmin: „Portaluri” pe agenție, „Portaluri cu feed”, „Portaluri API”, jurnalul cererilor, „Setări portaluri”, „Jurnal portaluri” sau „Importuri IMMOFLUX”, cu rândurile, întrebările și formularul cerut. Secretele salvate nu se întorc, numai dacă sunt setate. Doar superadmin. */
+export function getMobilePlatformPortalTool(input: GetMobilePlatformPortalToolInput): Promise<GetMobilePlatformPortalToolOutput> {
+  return api.get<GetMobilePlatformPortalToolOutput>(`/api/public/mobile/platform/portal-tools` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"tool":{"enum":["agencies","agency","agency-portal","feed","feed-portal","api","api-portal","api-logs","settings","logs","immoflux"]},"sections":{"items":{"props":{"items":{"items":{"props":{"open":{"anyOf":{"object":{"props":{"tool":{"enum":["agencies","agency","agency-portal","feed","feed-portal","api","api-portal","api-logs","settings","logs","immoflux"]}}}}}}}}}}},"rows":{"items":{"props":{"open":{"anyOf":{"object":{"props":{"tool":{"enum":["agencies","agency","agency-portal","feed","feed-portal","api","api-portal","api-logs","settings","logs","immoflux"]}}}}}}}}}}) as GetMobilePlatformPortalToolOutput);
 }
 
 export interface GetMobilePlatformQaOutput {
@@ -8955,6 +9358,18 @@ export interface StartMobilePlatformDeletionOutput {
 /** Pornește ștergerea definitivă a unui utilizator sau a unei agenții, cu realocarea ori ștergerea datelor, prin aceeași coadă ca pe site. Cere `confirmed`. Doar superadmin. */
 export function startMobilePlatformDeletion(input: StartMobilePlatformDeletionInput): Promise<StartMobilePlatformDeletionOutput> {
   return api.post<StartMobilePlatformDeletionOutput>(`/api/public/mobile/platform/deletions`, input);
+}
+
+export interface StartMobilePlatformPortalLogoInput {
+  slug: string;
+}
+export interface StartMobilePlatformPortalLogoOutput {
+  path: string;
+  uploadUrl: string;
+}
+/** Pregătește încărcarea siglei unui portal: întoarce adresa la care telefonul trimite imaginea aleasă din galerie. Doar superadmin. */
+export function startMobilePlatformPortalLogo(input: StartMobilePlatformPortalLogoInput): Promise<StartMobilePlatformPortalLogoOutput> {
+  return api.post<StartMobilePlatformPortalLogoOutput>(`/api/public/mobile/platform/portal-tools/logo`, input);
 }
 
 export interface StartMobilePortalBulkInput {

@@ -11,7 +11,7 @@ describe("Acasă de administrator, ca în model", () => {
     expect([PLATFORM_HELLO, PLATFORM_NAME]).toEqual(["Administrare", "Platforma Habitoo"]);
     expect(PLATFORM_GROUPS.map((group) => [group.title, group.items.map((item) => item.label)])).toEqual([
       ["Agenții", ["Cereri de înscriere", "Cereri abonament", "Agenții", "Stare agenții", "Utilizatori", "Tichete"]],
-      ["Portaluri", ["Activări portaluri"]],
+      ["Portaluri", ["Activări portaluri", "Portaluri", "Portaluri cu feed", "Portaluri API", "Setări portaluri", "Jurnal portaluri", "Importuri IMMOFLUX"]],
       ["Sistem", ["Statistici", "Date de test", "Jurnal audit", "Elemente șterse"]],
       ["Cont", ["Setări notificări", "Mai mult în browser"]],
     ]);
@@ -19,7 +19,7 @@ describe("Acasă de administrator, ca în model", () => {
 
   test("fiecare funcție are desenul ei: cele din model și, din SA1, cele din meniul site-ului", () => {
     const keys = PLATFORM_GROUPS.flatMap((group) => group.items.map((item) => item.key));
-    expect(keys.map((key) => HOME_ICON_OF[key])).toEqual(["inb", "abo", "age", "rap", "usr", "tic", "por", "rap", "eps", "sca", "cos", "bel", "web"]);
+    expect(keys.map((key) => HOME_ICON_OF[key])).toEqual(["inb", "abo", "age", "rap", "usr", "tic", "por", "plg", "fee", "api", "sli", "jur", "col", "rap", "eps", "sca", "cos", "bel", "web"]);
     for (const key of keys) expect(homeIcon(key)?.layers.length).toBeGreaterThan(0);
     expect([HOME_ICONS.inb.c1, HOME_ICONS.inb.c2]).toEqual(["#ff9f5a", "#dd5a12"]);
     expect([HOME_ICONS.abo.c1, HOME_ICONS.abo.c2]).toEqual(["#f2c464", "#a86f14"]);
@@ -47,6 +47,12 @@ describe("Acasă de administrator, ca în model", () => {
       ["Utilizatori", "/platform/users"],
       ["Tichete", "/platform/tickets"],
       ["Activări portaluri", "/platform/portals"],
+      ["Portaluri", "/platform/portal-tools/agencies"],
+      ["Portaluri cu feed", "/platform/portal-tools/feed"],
+      ["Portaluri API", "/platform/portal-tools/api"],
+      ["Setări portaluri", "/platform/portal-tools/settings"],
+      ["Jurnal portaluri", "/platform/portal-tools/logs"],
+      ["Importuri IMMOFLUX", "/platform/portal-tools/immoflux"],
       ["Statistici", "/platform/stats"],
       ["Date de test", "/platform/qa"],
       ["Jurnal audit", "/platform/audit"],

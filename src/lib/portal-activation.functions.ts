@@ -580,23 +580,8 @@ export const saveImospotSettings = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     await requireSuperadmin(context as unknown as AuthContext);
-    const admin = await loadAdmin();
-    const key = KEY_REQUEST_PORTALS[data.portal].settingsKey;
-    const { error } = await admin.from("platform_settings").upsert({
-      key,
-      value: data.settings,
-      updated_at: new Date().toISOString(),
-      updated_by: context.userId,
-    });
-    if (error) throw new Error(error.message);
-    await admin.from("audit_logs").insert({
-      organization_id: null,
-      actor_id: context.userId,
-      action: "platform.settings_updated",
-      entity: "platform_settings",
-      new_values: { key, ...data.settings },
-    } as never);
-    return { ok: true as const };
+    const { savePlatformEmailSettingsCore } = await import("@/lib/portals/platform-settings.server");
+    return savePlatformEmailSettingsCore(context.userId, KEY_REQUEST_PORTALS[data.portal].settingsKey, data.settings);
   });
 
 const noticePortalInput = z.object({ portal: z.enum(["propertybook-ro"]).default("propertybook-ro") });
@@ -619,21 +604,6 @@ export const saveActivationNoticeSettings = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     await requireSuperadmin(context as unknown as AuthContext);
-    const admin = await loadAdmin();
-    const key = ACTIVATION_NOTICE_PORTALS[data.portal].settingsKey;
-    const { error } = await admin.from("platform_settings").upsert({
-      key,
-      value: data.settings,
-      updated_at: new Date().toISOString(),
-      updated_by: context.userId,
-    });
-    if (error) throw new Error(error.message);
-    await admin.from("audit_logs").insert({
-      organization_id: null,
-      actor_id: context.userId,
-      action: "platform.settings_updated",
-      entity: "platform_settings",
-      new_values: { key, ...data.settings },
-    } as never);
-    return { ok: true as const };
+    const { savePlatformEmailSettingsCore } = await import("@/lib/portals/platform-settings.server");
+    return savePlatformEmailSettingsCore(context.userId, ACTIVATION_NOTICE_PORTALS[data.portal].settingsKey, data.settings);
   });

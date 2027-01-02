@@ -40,6 +40,7 @@ export type PlatformScreen =
   | "/platform/audit"
   | "/platform/deleted"
   | "/platform/qa"
+  | `/platform/portal-tools/${string}`
   | "/notification-settings";
 export type PlatformTarget = { screen: PlatformScreen } | { link: PlatformLink };
 
@@ -78,7 +79,19 @@ const GROUPS: { title: string; items: PlatformGridItem[] }[] = [
       screen("platform-tickets", TICKETS_TITLE, "/platform/tickets"),
     ],
   },
-  { title: "Portaluri", items: [screen("platform-portals", PORTALS_TITLE, "/platform/portals")] },
+  {
+    // SA2: the site's „Portaluri” group, in its order; „Activări portaluri” is the requests card of the site's „Portaluri” page.
+    title: "Portaluri",
+    items: [
+      screen("platform-portals", PORTALS_TITLE, "/platform/portals"),
+      screen("platform-portal-hub", "Portaluri", "/platform/portal-tools/agencies"),
+      screen("platform-portal-feed", "Portaluri cu feed", "/platform/portal-tools/feed"),
+      screen("platform-portal-api", "Portaluri API", "/platform/portal-tools/api"),
+      screen("platform-portal-settings", "Setări portaluri", "/platform/portal-tools/settings"),
+      screen("platform-portal-logs", "Jurnal portaluri", "/platform/portal-tools/logs"),
+      screen("platform-immoflux", "Importuri IMMOFLUX", "/platform/portal-tools/immoflux"),
+    ],
+  },
   {
     title: "Sistem",
     items: [

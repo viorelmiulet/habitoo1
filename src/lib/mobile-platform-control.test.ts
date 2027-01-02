@@ -585,7 +585,8 @@ describe("SA1 contractul operațiilor pentru telefon: numai adăugiri", () => {
   });
   it("operațiile noi sunt exact cele ale SA1, toate cu autentificare, iar cele vechi au rămas neatinse", () => {
     const old = new Map(before.operations.map((op) => [op.name, JSON.stringify([op.method, op.path, op.input, op.output, op.public])]));
-    expect(now.operations.filter((op) => !old.has(op.name)).map((op) => op.name).sort()).toEqual([...NEW].sort());
+    // Pașii de după SA1 își numără operațiile în testele lor; aici se compară versiunea salvată la SA1 (`8d93252e`).
+    expect(read("8d93252e").operations.filter((op) => !old.has(op.name)).map((op) => op.name).sort()).toEqual([...NEW].sort());
     for (const op of now.operations.filter((o) => NEW.includes(o.name))) expect([op.name, op.public, op.path.startsWith("/api/public/mobile/platform/")]).toEqual([op.name, false, true]);
     expect(now.operations.filter((op) => old.has(op.name) && old.get(op.name) !== JSON.stringify([op.method, op.path, op.input, op.output, op.public])).map((op) => op.name)).toEqual([]);
   });

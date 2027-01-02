@@ -240,6 +240,49 @@ export const HOME_ICONS = {
       { motion: null, shapes: [{ t: "path", paint: "a", d: "M4.500 8.500h15L18 22H6z" }, { t: "path", paint: "k", d: "M9 11.500h1.700V19H9zm4.300 0H15V19h-1.700z" }] },
     ],
   },
+  plg: {
+    c1: "#5ec8e0",
+    c2: "#1a7f99",
+    layers: [
+      { motion: "up", origin: [12, 7], shapes: [{ t: "rect", paint: "b", x: 8, y: 2, width: 2.2, height: 6, rx: 1.1 }, { t: "rect", paint: "b", x: 13.8, y: 2, width: 2.2, height: 6, rx: 1.1 }] },
+      { motion: null, shapes: [{ t: "path", paint: "a", d: "M5.500 7h13v4.200a6.500 6.500 0 0 1-5.300 6.400V22h-2.400v-4.400a6.500 6.500 0 0 1-5.300-6.400z" }] },
+    ],
+  },
+  fee: {
+    c1: "#ffb36b",
+    c2: "#d9691a",
+    layers: [
+      { motion: null, shapes: [{ t: "circle", paint: "a", cx: 6, cy: 18, r: 2.6 }] },
+      { motion: "draw", origin: [12, 12], dash: 39, shapes: [{ t: "path", paint: "sa", d: "M4 11a9 9 0 0 1 9 9M4 4.500A15.500 15.500 0 0 1 19.500 20" }] },
+    ],
+  },
+  api: {
+    c1: "#9aa5f5",
+    c2: "#4a56c4",
+    layers: [
+      { motion: "l", origin: [6, 12], shapes: [{ t: "path", paint: "sa", d: "m8.500 6.500-5.500 5.500 5.500 5.500" }] },
+      { motion: "r", origin: [18, 12], shapes: [{ t: "path", paint: "sa", d: "m15.500 6.500 5.500 5.500-5.500 5.500" }] },
+      { motion: null, shapes: [{ t: "path", paint: "b", d: "m13.200 4.500 1.900.500-4.300 14.500-1.900-.500z" }] },
+    ],
+  },
+  sli: {
+    c1: "#b7c0cc",
+    c2: "#5d6b7c",
+    layers: [
+      { motion: null, shapes: [{ t: "rect", paint: "b", x: 3, y: 5, width: 18, height: 2, rx: 1 }, { t: "rect", paint: "b", x: 3, y: 11, width: 18, height: 2, rx: 1 }, { t: "rect", paint: "b", x: 3, y: 17, width: 18, height: 2, rx: 1 }] },
+      { motion: "r", origin: [8, 6], shapes: [{ t: "circle", paint: "a", cx: 8, cy: 6, r: 3 }] },
+      { motion: "l", origin: [16, 12], shapes: [{ t: "circle", paint: "a", cx: 16, cy: 12, r: 3 }] },
+      { motion: "r", origin: [10, 18], shapes: [{ t: "circle", paint: "a", cx: 10, cy: 18, r: 3 }] },
+    ],
+  },
+  jur: {
+    c1: "#d9b98a",
+    c2: "#8a6a3a",
+    layers: [
+      { motion: null, shapes: [{ t: "rect", paint: "a", x: 4, y: 2.5, width: 16, height: 19, rx: 2.5 }] },
+      { motion: "up", origin: [12, 12], shapes: [{ t: "rect", paint: "k", x: 7, y: 7, width: 10, height: 1.8, rx: 0.9 }, { t: "rect", paint: "k", x: 7, y: 11.1, width: 10, height: 1.8, rx: 0.9 }, { t: "rect", paint: "k", x: 7, y: 15.2, width: 6, height: 1.8, rx: 0.9 }] },
+    ],
+  },
 } satisfies Record<string, HomeIconArt>;
 
 export type HomeIconId = keyof typeof HOME_ICONS;
@@ -275,6 +318,12 @@ export const HOME_ICON_OF: Record<string, HomeIconId> = {
   "platform-qa": "eps",
   "platform-audit": "sca",
   "platform-deleted": "cos",
+  "platform-portal-hub": "plg",
+  "platform-portal-feed": "fee",
+  "platform-portal-api": "api",
+  "platform-portal-settings": "sli",
+  "platform-portal-logs": "jur",
+  "platform-immoflux": "col",
 };
 
 /** The side of the tile, its corner, the size of the drawing inside it and the grid the drawing is made on. */

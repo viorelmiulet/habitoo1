@@ -332,3 +332,13 @@ export async function disconnectGoogleBusiness(deps: GoogleBusinessDeps, userId:
   await audit(deps.db, organizationId, userId, "google_business.disconnected", { revoked: result.revoked });
   return { ok: true };
 }
+
+/** Salvează comutatorul „Postări pe Google”, cu jurnalul lui; cel care cheamă a verificat rolul de superadmin. */
+export async function saveGooglePostsSettingCore(userId: string, data: { mode: GooglePostsSetting["mode"]; organizationIds: string[] }): Promise<GooglePostsSetting> {
+  const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+  const value: GooglePostsSetting = { mode: data.mode, organizationIds: [...new Set(data.organizationIds)] };
+  const { error } = await db.from("platform_settings").upsert({ key: GOOGLE_POSTS_SETTING_KEY, value: value as never, updated_at: new Date().toISOString(), updated_by: userId });
+  if (error) throw new Error("Setarea „Postări pe Google” nu a putut fi salvată.");
+  await db.from("audit_logs").insert({ organization_id: null, actor_id: userId, action: "platform.settings_updated", entity: "platform_settings", new_values: { key: GOOGLE_POSTS_SETTING_KEY, mode: value.mode, organizations: value.organizationIds.length } });
+  return value;
+}

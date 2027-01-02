@@ -32,11 +32,8 @@ export const updateDynamicFeedPortal = createServerFn({ method: "POST" }).middle
   .handler(async ({ data, context }) => {
     const { data: allowed, error } = await context.supabase.rpc("is_superadmin");
     if (error || allowed !== true) throw new Error("Acces refuzat.");
-    const { slug, ...rest } = data;
-    const patch = { ...rest, ...(rest.public_description !== undefined ? { public_description: rest.public_description || null } : {}) };
-    const { data: row, error: failure } = await context.supabase.from("dynamic_feed_portals").update(patch).eq("slug", slug).select("slug").maybeSingle();
-    if (failure || !row) throw new Error("Portalul nu a putut fi actualizat.");
-    return { ok: true };
+    const { updateDynamicFeedPortalCore } = await import("./dynamic-feed-portals.server");
+    return updateDynamicFeedPortalCore(context.supabase, data);
   });
 export const getPublicDynamicFeedPortals = createServerFn({ method: "GET" }).handler(async () => {
   const { loadPublicDynamicFeedPortals } = await import("./public-feed-portals.server");
