@@ -9,10 +9,15 @@ export const SIGN_CONFIRMATION_LEGACY = {
 
 const HEAD = "Confirm că am citit și înțeles contractul în integralitate, inclusiv clauzele privind ";
 const TAIL = "obligațiile mele și protecția datelor personale (GDPR). Semnătura electronică are valabilitate juridică conform Regulamentului eIDAS și Legii 214/2024.";
+const LAW = " Semnătura electronică are valabilitate juridică conform Regulamentului eIDAS și Legii 214/2024.";
 
+/** Textele sunt chei cu versiune: se adaugă, nu se rescriu, fiindcă jurnalul le păstrează după cheie și text. */
 export const SIGN_CONFIRMATIONS = {
   ct1: `${HEAD}comisionul, ${TAIL}`,
   "ct1-fara-comision": `${HEAD}${TAIL}`,
+  // CT2: documentul arătat semnatarului nu are nici clauză, nici notă GDPR.
+  "ct2-fara-gdpr": `${HEAD}comisionul și obligațiile mele.${LAW}`,
+  "ct2-fara-comision-fara-gdpr": `${HEAD}obligațiile mele.${LAW}`,
 } as const;
 export type SignConfirmationVersion = keyof typeof SIGN_CONFIRMATIONS;
 export type SignConfirmation = { version: string; text: string };
@@ -27,10 +32,16 @@ export const documentMentionsCommission = (body: string | null | undefined) => /
 /** Semnatarul agenției nu confirmă nimic. */
 export const signerMustConfirm = (role: string | null | undefined) => role !== "agent";
 
-/** Ce confirmare vede semnatarul pe pagină; `null` = fără bifă. */
-export function signConfirmationFor(input: { role: string | null | undefined; body: string | null | undefined }): SignConfirmation | null {
+/**
+ * Ce confirmare vede semnatarul pe pagină; `null` = fără bifă. `gdpr` = documentul arătat lui are o clauză sau o
+ * notă despre protecția datelor (CT2).
+ */
+export function signConfirmationFor(input: { role: string | null | undefined; body: string | null | undefined; gdpr: boolean }): SignConfirmation | null {
   if (!signerMustConfirm(input.role)) return null;
-  const version: SignConfirmationVersion = documentMentionsCommission(input.body) ? "ct1" : "ct1-fara-comision";
+  const commission = documentMentionsCommission(input.body);
+  const version: SignConfirmationVersion = input.gdpr
+    ? (commission ? "ct1" : "ct1-fara-comision")
+    : (commission ? "ct2-fara-gdpr" : "ct2-fara-comision-fara-gdpr");
   return { version, text: SIGN_CONFIRMATIONS[version] };
 }
 

@@ -1,7 +1,7 @@
 // CR2: valorile tipărite în contracte — ora României, sediul, adresa imobilului, comisionul, sumele, ș/ț.
 import { describe, expect, it } from "vitest";
 
-import { agencyDataGaps, agencyDataRefusal, agencyFieldsPrinted, companyInactive, companyStruckOff } from "./agency-readiness";
+import { agencyDataGaps, agencyDataRefusal, agencyFieldsPrinted, gdprNoticeAgencyGaps, companyInactive, companyStruckOff } from "./agency-readiness";
 import { GDPR_NOTICE_STANDARD_BODY } from "./gdpr-notice";
 import { agencySeat, commaDiacritics, commaDiacriticsDeep, commissionIsSum, fullPropertyAddress, printedCommission, roAmount, roDate, roDateTime } from "./printed";
 import { STANDARD_CONTRACT_TEMPLATES } from "./standard-templates";
@@ -105,8 +105,11 @@ describe("datele agenției pe care le tipărește fiecare tip", () => {
     expect(agencyFieldsPrinted({ kind: "viewing", templateBody: standard("viewing"), gdprBody: GDPR_NOTICE_STANDARD_BODY })).toEqual(["legalName", "cui", "registry", "seat"]);
     expect(agencyFieldsPrinted({ kind: "viewing", templateBody: standard("viewing"), gdprBody: null })).toEqual(["legalName", "cui", "seat"]);
     expect(agencyFieldsPrinted({ kind: "exclusive_representation", gdprBody: GDPR_NOTICE_STANDARD_BODY })).toEqual(["legalName", "cui", "registry", "seat", "representative", "representativeTitle"]);
+    // CT2: nota se anexează și la comodat și la închiriere, dar nu oprește crearea: fără datele ei, nota nu se anexează.
     expect(agencyFieldsPrinted({ kind: "loan_for_use", templateBody: standard("loan_for_use"), gdprBody: GDPR_NOTICE_STANDARD_BODY })).toEqual([]);
     expect(agencyFieldsPrinted({ kind: "rent_agreement", templateBody: "{{agentie.cui}}", gdprBody: GDPR_NOTICE_STANDARD_BODY })).toEqual([]);
+    expect(gdprNoticeAgencyGaps({ ...full, cui: null, trade_registry_number: "" }, GDPR_NOTICE_STANDARD_BODY)).toEqual(["CUI-ul", "numărul de la Registrul Comerțului"]);
+    expect(gdprNoticeAgencyGaps({ ...full, legal_representative: null }, GDPR_NOTICE_STANDARD_BODY)).toEqual([]);
   });
   it("nimic nu lipsește când datele sunt complete", () => {
     for (const kind of ["commission", "viewing", "exclusive_representation", "loan_for_use", "rent_agreement"]) expect(gaps(kind, full), kind).toEqual([]);

@@ -2,7 +2,10 @@ import { renderTemplate, type TemplateVars } from "./templates";
 
 /** C7: GDPR information notice, a template kind that is never a contract kind. */
 export const GDPR_NOTICE_KIND = "gdpr_notice" as const;
-export const GDPR_NOTICE_KINDS = ["commission", "viewing", "exclusive_representation"] as const;
+export const GDPR_NOTICE_KINDS = ["commission", "viewing", "exclusive_representation", "rent_agreement", "loan_for_use"] as const;
+/** CT2: tipurile la care agenția nu este parte în contract; nota standard are aici două fraze proprii. */
+export const GDPR_NOTICE_NON_PARTY_KINDS = ["rent_agreement", "loan_for_use"] as const;
+const isNonPartyKind = (kind: string) => (GDPR_NOTICE_NON_PARTY_KINDS as readonly string[]).includes(kind);
 export const GDPR_NOTICE_INFO = "Se anexează nota de informare GDPR";
 export const GDPR_RECEIPT_LINE = "Am primit un exemplar al acestei note.";
 
@@ -31,6 +34,24 @@ CNP-ul este prelucrat în condițiile art. 4 din Legea nr. 190/2018.
 
 Am primit un exemplar al acestei note.`;
 
+/** CT2: cele două fraze ale notei standard care se schimbă la închiriere și comodat; restul notei rămâne identic. */
+export const GDPR_NOTICE_NON_PARTY_SWAPS: readonly (readonly [standard: string, nonParty: string])[] = [
+  [
+    "a) încheierea și executarea contractului — art. 6 alin. (1) lit. b) din Regulamentul (UE) 2016/679 („GDPR”);",
+    "a) intermedierea și întocmirea contractului, la cererea dumneavoastră — art. 6 alin. (1) lit. b) din Regulamentul (UE) 2016/679 („GDPR”);",
+  ],
+  [
+    "Datele de identificare sunt necesare pentru încheierea contractului; fără ele contractul nu poate fi încheiat.",
+    "Datele de identificare sunt necesare pentru întocmirea contractului; fără ele contractul nu poate fi întocmit.",
+  ],
+];
+
+/** Nota standard Habitoo pentru un tip de contract. O frază care nu se regăsește întocmai rămâne cum este. */
+export function gdprStandardBodyFor(kind: string, standard: string = GDPR_NOTICE_STANDARD_BODY): string {
+  if (!isNonPartyKind(kind)) return standard;
+  return GDPR_NOTICE_NON_PARTY_SWAPS.reduce((body, [from, to]) => body.replace(from, to), standard);
+}
+
 type IdParty = { role: string; cnp?: string | null; idSeries?: string | null; idNumber?: string | null };
 const filled = (v?: string | null) => typeof v === "string" && v.trim() !== "";
 
@@ -56,6 +77,18 @@ export function renderGdprNotice(body: string, vars: TemplateVars): string {
     safe[key] = value;
   }
   return renderTemplate(body, safe);
+}
+
+/**
+ * CT2: textul de șablon al notei pentru un contract. Șablonul propriu al agenției se folosește așa cum este;
+ * nota standard Habitoo (rândul fără agenție sau textul din cod) își potrivește frazele la tipul contractului.
+ */
+export function gdprNoticeTemplate<T extends { id: string; kind: string; organization_id: string | null; is_active?: boolean | null; body: string }>(
+  kind: string, templates: T[], orgId: string,
+): { body: string; templateId: string | null } {
+  const template = pickGdprTemplate(templates, orgId);
+  if (template && template.organization_id === orgId) return { body: template.body, templateId: template.id };
+  return { body: gdprStandardBodyFor(kind, template?.body ?? GDPR_NOTICE_STANDARD_BODY), templateId: template?.id ?? null };
 }
 
 export type GdprNoticeSnapshot = { body: string; templateId: string | null };
@@ -95,9 +128,9 @@ export function buildGdprNoticeSnapshot<T extends { id: string; kind: string; or
   kind: string; parties: IdParty[]; templates: T[]; orgId: string; vars: TemplateVars;
 }): GdprNoticeSaved | null {
   if (!(GDPR_NOTICE_KINDS as readonly string[]).includes(input.kind)) return null;
-  const template = pickGdprTemplate(input.templates, input.orgId);
-  const body = renderGdprNotice(template?.body ?? GDPR_NOTICE_STANDARD_BODY, input.vars);
-  return { body, templateId: template?.id ?? null, attached: shouldAttachGdprNotice(input.kind, input.parties) };
+  const template = gdprNoticeTemplate(input.kind, input.templates, input.orgId);
+  const body = renderGdprNotice(template.body, input.vars);
+  return { body, templateId: template.templateId, attached: shouldAttachGdprNotice(input.kind, input.parties) };
 }
 
 export function gdprNoticeAttached(data: unknown): string | null {
@@ -105,4 +138,19 @@ export function gdprNoticeAttached(data: unknown): string | null {
   if (!saved) return null;
   const raw = (data as Record<string, unknown>)["gdprNotice"] as Record<string, unknown>;
   return raw["attached"] === false ? null : saved.body;
+}
+
+/** CT2: documentul are o clauză despre protecția datelor în textul lui. */
+export const documentMentionsGdpr = (body: string | null | undefined) =>
+  /GDPR|protec[țţt]ia datelor|caracter personal|2016\/679/i.test(body ?? "");
+
+/**
+ * CT2: o ciornă de închiriere sau de comodat făcută înainte ca nota să se anexeze la aceste tipuri o primește la
+ * reîmprospătare. Un contract trimis la semnat nu mai este ciornă și nu o primește; unul bilingv nu o primește
+ * aici, fiindcă nota lui trebuie tradusă odată cu contractul.
+ */
+export function draftNeedsGdprNotice(contract: { kind: string; status: string; data: unknown }): boolean {
+  if (contract.status !== "draft" || !isNonPartyKind(contract.kind) || readGdprNotice(contract.data)) return false;
+  const data = contract.data && typeof contract.data === "object" && !Array.isArray(contract.data) ? contract.data as Record<string, unknown> : {};
+  return !data["secondLanguage"] && !data["translation"];
 }

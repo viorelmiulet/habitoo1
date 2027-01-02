@@ -26,7 +26,14 @@ async function buildContractDocument(contractId: string, options: { final: boole
   // RZ2A: PDF-ul unei ciorne de rezervare se face cu leii, cursul BNR și contul bancar de acum.
   const contract = isReservation(loaded.kind) && loaded.status === "draft" && !options.final
     ? (await (await import("@/lib/contracts/reservation.server")).refreshReservationDraft(db, loaded)).contract
-    : loaded;
+    : loaded.status === "draft" && !options.final
+      // CT2: ciorna de închiriere sau de comodat fără notă GDPR o primește acum; contractele trimise rămân cum sunt.
+      ? await (async () => {
+          const { ensureDraftGdprNotice, realDraftNoticeDeps } = await import("@/lib/contracts/gdpr-notice.server");
+          try { return await ensureDraftGdprNotice(db, loaded, await realDraftNoticeDeps()); }
+          catch (error) { console.error("[contracts] draft gdpr notice failed", error instanceof Error ? error.name : "error"); return loaded; }
+        })()
+      : loaded;
   const reservation = isReservation(contract.kind) ? readReservation(contract.data) : null;
   const reservationTitle = (role: string) => (isReservation(contract.kind) && (role === "agent" || role === "client") ? RESERVATION_SIGNATURE_TITLES[role] : null);
   const { data: parties } = await db

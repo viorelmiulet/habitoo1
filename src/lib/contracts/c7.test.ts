@@ -28,9 +28,12 @@ describe("C7 notă GDPR", () => {
     expect(body).toContain("Agenția Test SRL, CUI RO123");
     expect(body).toContain("office@test.ro");
   });
-  it.each(["rent_agreement", "loan_for_use"])("nu se anexează la %s nici cu CNP", (kind) => {
-    expect(snap(kind)).toBeNull();
-    expect(attached(kind)).toBeNull();
+  // CT2: nota se anexează și la închiriere și la comodat, cu aceeași regulă.
+  it.each([["rent_agreement", "landlord"], ["loan_for_use", "lender"]])("se anexează la %s cu CNP; fără date din act, nu", (kind, role) => {
+    const parties: P[] = [{ role, cnp: "1900101400011" }];
+    expect(attached(kind, parties)).toContain("Agenția Test SRL, CUI RO123");
+    expect(snap(kind, [{ role }])?.attached).toBe(false);
+    expect(attached(kind, [{ role }])).toBeNull();
   });
   it("fără date din act nu se anexează", () => {
     const parties: P[] = [{ role: "agent", cnp: "1900101400011" }, { role: "client" }];

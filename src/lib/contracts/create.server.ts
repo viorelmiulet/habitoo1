@@ -5,7 +5,7 @@
  */
 import type { Database } from "@/integrations/supabase/types";
 import { contractAdmin, contractAudit as audit, contractOrgContext, loadContract, type ContractCtx } from "@/lib/contracts/access";
-import { agencyDataGaps, agencyDataRefusal, COMPANY_INACTIVE_WARNING, COMPANY_STRUCK_OFF_CREATE, companyInactive, companyStruckOff } from "@/lib/contracts/agency-readiness";
+import { agencyDataGaps, agencyDataRefusal, gdprNoticeAgencyGaps, COMPANY_INACTIVE_WARNING, COMPANY_STRUCK_OFF_CREATE, companyInactive, companyStruckOff } from "@/lib/contracts/agency-readiness";
 import { isBilingualContract, readStoredTranslation } from "@/lib/contracts/bilingual";
 import { newContractText, translationForSavedBody, type ContractBodySource } from "@/lib/contracts/bilingual-create";
 import { DUPLICATE_CNP, TOO_MANY_PERSONS, repeatedCnp, secondPerson, templateForSecondPersons, tooManyPersons } from "@/lib/contracts/co-parties";
@@ -151,12 +151,16 @@ export async function createContractCore(ctx: ContractCtx, input: ContractCreate
     .select("id,kind,organization_id,is_active,body")
     .eq("kind", "gdpr_notice").or(`organization_id.is.null,organization_id.eq.${orgId}`);
   // CR2: datele agenției pe care acest tip le tipărește trebuie să existe; altfel contractul nu se creează.
-  const { pickGdprTemplate, GDPR_NOTICE_STANDARD_BODY } = await import("@/lib/contracts/gdpr-notice");
-  const gdprTemplateBody = pickGdprTemplate(gdprTemplates ?? [], orgId)?.body ?? GDPR_NOTICE_STANDARD_BODY;
+  const { gdprNoticeTemplate } = await import("@/lib/contracts/gdpr-notice");
+  // CT2: la închiriere și comodat nota standard are două fraze proprii; aceeași formă se tipărește și se traduce.
+  const gdprTemplateBody = gdprNoticeTemplate(data.kind, gdprTemplates ?? [], orgId).body;
   const agencyRefusal = agencyDataRefusal(agencyDataGaps({ kind: data.kind, org, templateBody: template.body, gdprBody: gdprTemplateBody }), isAdmin);
   if (agencyRefusal) throw new Error(agencyRefusal);
   const gdprVars = { ...vars, "contract.data": vars["contract.data"] ?? roDate() };
-  const gdprNotice = buildGdprNoticeSnapshot({
+  // CT2: închirierea și comodatul nu sunt oprite de datele agenției; cât lipsesc cele tipărite de notă, nota nu se anexează.
+  const { GDPR_NOTICE_NON_PARTY_KINDS } = await import("@/lib/contracts/gdpr-notice");
+  const noticeWithheld = (GDPR_NOTICE_NON_PARTY_KINDS as readonly string[]).includes(data.kind) && gdprNoticeAgencyGaps(org, gdprTemplateBody).length > 0;
+  const gdprNotice = noticeWithheld ? null : buildGdprNoticeSnapshot({
     kind: data.kind, parties, templates: gdprTemplates ?? [], orgId, vars: gdprVars,
   });
 

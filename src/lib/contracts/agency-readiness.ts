@@ -2,7 +2,7 @@
  * CR2: datele agenției pe care un tip de contract le tipărește și starea firmei la ANAF. Modul pur: aceeași regulă
  * oprește crearea pe server și scrie mesajul din fereastra „Document nou” și din aplicația de telefon.
  */
-import { GDPR_NOTICE_KINDS } from "./gdpr-notice";
+import { GDPR_NOTICE_KINDS, GDPR_NOTICE_NON_PARTY_KINDS } from "./gdpr-notice";
 import { agencySeat, type SeatSource } from "./printed";
 import { templateVariables } from "./templates";
 
@@ -32,7 +32,8 @@ export function agencyFieldsPrinted(input: { kind: string; templateBody?: string
   if (input.kind === "exclusive_representation") for (const field of EXCLUSIVE_FIELDS) used.add(field);
   // Închirierea își scrie textul din datele părților; șablonul ei nu se tipărește.
   const bodies = [input.kind === "exclusive_representation" || input.kind === "rent_agreement" ? null : input.templateBody,
-    (GDPR_NOTICE_KINDS as readonly string[]).includes(input.kind) ? input.gdprBody : null];
+    // CT2: la închiriere și comodat nota nu oprește crearea; când datele ei lipsesc, nota nu se anexează (`gdprNoticeAgencyGaps`).
+    (GDPR_NOTICE_KINDS as readonly string[]).includes(input.kind) && !(GDPR_NOTICE_NON_PARTY_KINDS as readonly string[]).includes(input.kind) ? input.gdprBody : null];
   for (const body of bodies) for (const name of templateVariables(body ?? "")) { const field = VARIABLE_FIELDS[name]; if (field) used.add(field); }
   return FIELD_ORDER.filter((field) => used.has(field));
 }
@@ -45,6 +46,11 @@ export function agencyDataGaps(input: { kind: string; org: AgencyData | null | u
     representative: filled(org.legal_representative), representativeTitle: filled(org.legal_representative_title),
   };
   return agencyFieldsPrinted(input).filter((field) => !present[field]).map((field) => FIELD_LABELS[field]);
+}
+
+/** CT2: datele agenției pe care le tipărește nota GDPR și care lipsesc; cu ele lipsă, nota nu se anexează la închiriere și comodat. */
+export function gdprNoticeAgencyGaps(org: AgencyData | null | undefined, gdprBody: string): string[] {
+  return agencyDataGaps({ kind: "viewing", org, templateBody: null, gdprBody });
 }
 
 export const AGENCY_DATA_ADMIN_HINT = "Completează în Setări → Agenție.";

@@ -26,6 +26,26 @@ async function resumeForLink(link: { contract: { id: string; status: string; sig
   return true;
 }
 
+/**
+ * CT2: documentul arătat semnatarului vorbește despre protecția datelor — printr-o clauză din textul lui sau prin
+ * nota de informare anexată, hotărâtă cu aceeași regulă ca în PDF.
+ */
+async function documentCoversGdpr(
+  db: { from(table: string): any }, // eslint-disable-line @typescript-eslint/no-explicit-any
+  contract: { id: string; kind: string; body: string; data: unknown },
+): Promise<boolean> {
+  const { documentMentionsGdpr, gdprNoticeForDocument } = await import("@/lib/contracts/gdpr-notice");
+  if (documentMentionsGdpr(contract.body)) return true;
+  const { decryptPii } = await import("@/lib/contracts/crypto.server");
+  const { data: rows } = await db.from("contract_parties").select("role,cnp_enc,id_series_enc,id_number_enc,signed_at").eq("contract_id", contract.id);
+  const parties = ((rows ?? []) as { role: string; cnp_enc: string | null; id_series_enc: string | null; id_number_enc: string | null; signed_at: string | null }[]);
+  return gdprNoticeForDocument({
+    kind: contract.kind, data: contract.data,
+    parties: parties.map((p) => ({ role: p.role, cnp: decryptPii(p.cnp_enc), idSeries: decryptPii(p.id_series_enc), idNumber: decryptPii(p.id_number_enc) })),
+    signingStarted: parties.some((p) => p.signed_at),
+  }) !== null;
+}
+
 export type SignatureRequestView =
   | { state: "invalid" | "used" | "expired" | "cancelled" | "deleted" }
   | {
@@ -78,7 +98,9 @@ export const getSignatureRequest = createServerFn({ method: "POST" })
       pendingSignatures: version.pending > 0,
       finalByEmail: finalEmailAddress(party) !== null,
       signedAt: party.signed_at,
-      confirmation: access.canSign ? signConfirmationFor({ role: party.role, body: contract.body }) : null,
+      confirmation: access.canSign
+        ? signConfirmationFor({ role: party.role, body: contract.body, gdpr: party.role === "agent" ? true : await documentCoversGdpr(deps.db, contract) })
+        : null,
     };
   });
 

@@ -17,6 +17,7 @@ vi.mock("@tanstack/react-start", () => ({
   },
 }));
 vi.mock("@tanstack/react-start/server", () => ({ getRequestHeader: () => "test-agent", getRequestIP: () => "192.0.2.10" }));
+vi.mock("@/lib/contracts/crypto.server", () => ({ decryptPii: (value: string | null | undefined) => value ?? null }));
 vi.mock("@/lib/contracts.functions", () => ({ CONTRACTS_BUCKET: "contract-documents", renderAndStorePdf: mocks.render }));
 vi.mock("@/lib/contracts/finalize.server", () => ({
   finalizeSignedContract: async (contractId: string) => {
@@ -78,11 +79,12 @@ const SIGNATURE = `data:image/png;base64,${"A".repeat(600)}`;
 const REFUSED = "Bifează confirmarea ca să poți semna.";
 
 /** Un contract inventat, cu un link de semnare pentru fiecare parte. */
-function contract(kind: string, body: string, parties: [role: string, name: string][]) {
+const NOTICE = { gdprNotice: { body: "NOTĂ DE INFORMARE (text inventat)", templateId: null, attached: true } };
+function contract(kind: string, body: string, parties: [role: string, name: string][], data: Row = NOTICE) {
   const id = `contract-${kind}`;
-  mocks.tables["contracts"]!.push({ id, organization_id: ORG, kind, title: `Document de probă (${kind})`, body, status: "pending_signature", created_by: "agent-inventat", document_path: null, signed_document_path: null, deleted_at: null });
+  mocks.tables["contracts"]!.push({ id, organization_id: ORG, kind, title: `Document de probă (${kind})`, body, status: "pending_signature", data, created_by: "agent-inventat", document_path: null, signed_document_path: null, deleted_at: null });
   parties.forEach(([role, full_name], index) => {
-    mocks.tables["contract_parties"]!.push({ id: `${id}-p${index}`, contract_id: id, role, full_name, email: null, signed_at: null });
+    mocks.tables["contract_parties"]!.push({ id: `${id}-p${index}`, contract_id: id, role, full_name, email: null, signed_at: null, cnp_enc: role === "agent" ? null : "1900101400011", id_series_enc: null, id_number_enc: null });
     mocks.tables["contract_signature_tokens"]!.push({ id: `${id}-t${index}`, contract_id: id, party_id: `${id}-p${index}`, token_hash: `hash:link-de-semnare-${kind}-${index}`, used_at: null, expires_at: "2027-01-09T08:00:00Z" });
   });
   const token = (index: number) => `link-de-semnare-${kind}-${index}`;
@@ -170,6 +172,34 @@ describe("document fără clauză de comision", () => {
     await expect(doc.sign(1)).rejects.toThrow(REFUSED);
     await doc.sign(1, { agreed: true, confirmationVersion: "ct1-fara-comision" });
     expect(journal(doc.id)[0]!.confirmation).toMatchObject({ version: "ct1-fara-comision", text: SHORT });
+  });
+});
+
+describe("CT2: documentul fără clauză și fără notă GDPR", () => {
+  const NO_GDPR = "Confirm că am citit și înțeles contractul în integralitate, inclusiv clauzele privind obligațiile mele. Semnătura electronică are valabilitate juridică conform Regulamentului eIDAS și Legii 214/2024.";
+
+  it("închiriere trimisă înainte de CT2, fără notă: textul nu pomenește protecția datelor, iar jurnalul îl păstrează întocmai", async () => {
+    const doc = contract("rent_agreement", "Chiria se plateste lunar.", [["landlord", "Ana Exemplu"], ["tenant", "Ion Inventat"]], {});
+    expect((await doc.open(1)).confirmation).toEqual({ version: "ct2-fara-comision-fara-gdpr", text: NO_GDPR });
+    await expect(doc.sign(1)).rejects.toThrow(REFUSED);
+    await doc.sign(1, { agreed: true, confirmationVersion: "ct2-fara-comision-fara-gdpr" });
+    expect(journal(doc.id)[0]!.confirmation).toMatchObject({ version: "ct2-fara-comision-fara-gdpr", text: NO_GDPR });
+    // Contractul trimis nu a primit nota.
+    expect(mocks.tables["contracts"]![0]!["data"]).toEqual({});
+  });
+
+  it("aceeași închiriere cu nota anexată: textul întreg, fără „comisionul, ”", async () => {
+    const doc = contract("rent_agreement", "Chiria se plateste lunar.", [["landlord", "Ana Exemplu"], ["tenant", "Ion Inventat"]]);
+    expect((await doc.open(0)).confirmation).toEqual({ version: "ct1-fara-comision", text: SHORT });
+  });
+
+  it("nota salvată, dar neanexată (fără date din act), nu se numără; clauza din text se numără la orice tip", async () => {
+    const bare = contract("loan_for_use", "Folosinta gratuita.", [["lender", "Ana Exemplu"], ["borrower", "Ion Inventat"]]);
+    for (const row of mocks.tables["contract_parties"]!) row["cnp_enc"] = null;
+    expect((await bare.open(1)).confirmation?.version).toBe("ct2-fara-comision-fara-gdpr");
+    const clause = contract("reservation", "Art. 5 Comision. Art. 13 Informare privind protecția datelor (GDPR).", [["agent", "Andrei Agent"], ["client", "Ana Exemplu"]], {});
+    expect((await clause.open(1)).confirmation).toEqual({ version: "ct1", text: FULL });
+    expect((await clause.open(0)).confirmation).toBeNull();
   });
 });
 
