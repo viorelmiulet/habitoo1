@@ -645,6 +645,7 @@ export interface CheckMobileReservationInput {
     creditEur: string;
     reservationEur: string;
     reservationMethod: string;
+    omitBankAccount?: string;
     notary: string;
     deedDate: string;
     buyerCommission: string;
@@ -1519,6 +1520,7 @@ export interface CreateMobileReservationInput {
     creditEur: string;
     reservationEur: string;
     reservationMethod: string;
+    omitBankAccount?: string;
     notary: string;
     deedDate: string;
     buyerCommission: string;
@@ -1879,6 +1881,7 @@ export interface FillMobileReservationPropertyInput {
     creditEur: string;
     reservationEur: string;
     reservationMethod: string;
+    omitBankAccount?: string;
     notary: string;
     deedDate: string;
     buyerCommission: string;
@@ -1916,6 +1919,7 @@ export interface FillMobileReservationPropertyOutput {
     creditEur: string;
     reservationEur: string;
     reservationMethod: string;
+    omitBankAccount?: string;
     notary: string;
     deedDate: string;
     buyerCommission: string;
@@ -3953,6 +3957,10 @@ export function getMobileRequest(input: GetMobileRequestInput): Promise<GetMobil
 export interface GetMobileReservationFormInput {
   propertyId?: string;
   leadId?: string;
+  /**
+   * @maxItems 20
+   */
+  knows?: string[];
 }
 export interface GetMobileReservationFormOutput {
   kind: string;
@@ -4013,6 +4021,7 @@ export interface GetMobileReservationFormOutput {
     creditEur: string;
     reservationEur: string;
     reservationMethod: string;
+    omitBankAccount?: string;
     notary: string;
     deedDate: string;
     buyerCommission: string;

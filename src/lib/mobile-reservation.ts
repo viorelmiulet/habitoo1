@@ -7,7 +7,7 @@ import { emptyPartyIdState, idGenerationBlockers, type IdFormKey, type PartyIdSt
 import { SCAN_DOC_TYPE_LABELS } from "@/lib/contracts/id/scan";
 import { NUMBER_SERIES_NOTE, SECOND_PERSON_DROP, payloadParty, type NewContractParty } from "@/lib/contracts/new-contract";
 import {
-  BNR_RATE_UNAVAILABLE, RESERVATION_DOC_TYPES, RESERVATION_FORM_IBAN_AGENT_HINT, RESERVATION_FORM_IBAN_TEXT, RESERVATION_FORM_IBAN_TITLE, RESERVATION_IBAN_ADMIN_ACTION,
+  BNR_RATE_UNAVAILABLE, RESERVATION_DOC_TYPES, RESERVATION_IBAN_AGENT_HINT, RESERVATION_IBAN_NOTICE, RESERVATION_IBAN_ADMIN_ACTION,
   RESERVATION_KIND, RESERVATION_KIND_LABEL, RESERVATION_MAX_DAYS, RESERVATION_ROLE_LABELS, RESERVATION_SECOND_BUYER, reservationBuyerDocType,
   type BnrRate, type ReservationBank,
 } from "@/lib/contracts/reservation";
@@ -20,6 +20,8 @@ import { maskCnp } from "@/lib/contracts/templates";
 
 /** Calea paginii de pe site unde administratorul completează contul bancar al agenției. */
 export const MOBILE_RESERVATION_BANK_PATH = "/app/settings?tab=agency#cont-bancar";
+/** RZ7: ce trimite o versiune a aplicației care știe să deseneze o bifă; celelalte nu primesc câmpul (valoare lipsă = nebifat). */
+export const MOBILE_RESERVATION_KNOWS_CHECK = "check";
 /** Ce trimite o versiune a aplicației care cunoaște tipul, ca să îl primească în filtrele listei. */
 export const MOBILE_RESERVATION_KNOWS = RESERVATION_KIND;
 export const MOBILE_RESERVATION_FILTER = { value: RESERVATION_KIND as string, label: RESERVATION_KIND_LABEL };
@@ -52,7 +54,10 @@ export function mobileReservationFormInfo(input: {
   locality: string | null;
   today: string;
   start: { id: string; label: string; form: ReservationForm; fill: Record<string, string> } | null;
+  /** Ce spune versiunea aplicației că știe; fără „check”, bifele nu se trimit. */
+  knows?: readonly string[] | undefined;
 }) {
+  const checks = input.knows?.includes(MOBILE_RESERVATION_KNOWS_CHECK) === true;
   const templates = [...input.templates].sort((a, b) => Number(a.isPlatform) - Number(b.isPlatform));
   const note = [
     input.readiness.blocked ?? (templates[0] ? input.readiness.templates[templates[0].id] : null),
@@ -73,7 +78,7 @@ export function mobileReservationFormInfo(input: {
         return section ? [{
           key: section.key as string,
           title: section.title,
-          fields: section.fields.map((field) => ({
+          fields: section.fields.filter((field) => checks || field.type !== "check").map((field) => ({
             field: field.field as string, type: field.type as string, label: field.label,
             options: (field.options ?? []).map((option) => ({ value: option.value, label: option.label })),
             placeholder: field.placeholder ?? null, maxLength: field.maxLength ?? null,
@@ -166,7 +171,8 @@ export function mobileReservationAnswer(input: {
   }));
   const warnings = reservationFormWarnings(form, context.rate);
   const transfer = form.reservationMethod === "transfer";
-  const ibanMissing = transfer && context.bankRead && !context.bank?.iban;
+  // RZ7: numai atenționare; cu bifa „Nu trece contul bancar în contract” dispare.
+  const ibanMissing = transfer && form.omitBankAccount !== "yes" && context.bankRead && !context.bank?.iban;
   const notices: { field: string; tone: string; title: string | null; text: string; action: { label: string; url: string } | null }[] = [];
   const notice = (field: string, tone: "warn" | "bad" | "info", text: string | null, more: { title?: string; action?: { label: string; url: string } } = {}) => {
     if (text) notices.push({ field, tone, title: more.title ?? null, text, action: more.action ?? null });
@@ -175,8 +181,7 @@ export function mobileReservationAnswer(input: {
   notice("reservationEur", "warn", warnings.amount);
   notice("reservationMethod", "warn", warnings.method);
   if (ibanMissing) {
-    notice("reservationMethod", "bad", context.isAdmin ? RESERVATION_FORM_IBAN_TEXT : `${RESERVATION_FORM_IBAN_TEXT} ${RESERVATION_FORM_IBAN_AGENT_HINT}`, {
-      title: RESERVATION_FORM_IBAN_TITLE,
+    notice("reservationMethod", "warn", context.isAdmin ? RESERVATION_IBAN_NOTICE : `${RESERVATION_IBAN_NOTICE} ${RESERVATION_IBAN_AGENT_HINT}`, {
       ...(context.isAdmin ? { action: { label: RESERVATION_IBAN_ADMIN_ACTION, url: input.bankUrl } } : {}),
     });
   }

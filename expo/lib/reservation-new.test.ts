@@ -140,3 +140,34 @@ test("verificarea finală nu scrie niciun număr de act", () => {
   expect(rows.find((row) => row.label === "Data actului autentic")?.value).toBe("10.02.2027");
   expect(JSON.stringify(rows)).not.toMatch(/9000101123457|900001/);
 });
+
+test("RZ7: bifa „Nu trece contul bancar în contract” apare numai la Transfer bancar, pleacă „yes” sau gol, iar atenționarea este avertisment, nu eroare", () => {
+  const { CHECK_ON, isChecked, noticeTone, RESERVATION_FORM_KNOWS } = require("./reservation-new") as typeof import("./reservation-new");
+  expect(RESERVATION_FORM_KNOWS).toEqual(["check"]);
+  const tick = field("omitBankAccount");
+  expect(tick).toMatchObject({ type: "check", label: "Nu trece contul bancar în contract", shownWhen: { field: "reservationMethod", values: ["transfer"] } });
+  let state = start();
+  expect(fieldShown(state, tick)).toBe(false);
+  state = set(state, "reservationMethod", "cash");
+  expect(fieldShown(state, tick)).toBe(false);
+  state = set(state, "reservationMethod", "transfer");
+  expect(fieldShown(state, tick)).toBe(true);
+  // Implicit nebifată; o versiune care nu trimite câmpul înseamnă tot „nebifat”.
+  expect(isChecked(state, "omitBankAccount")).toBe(false);
+  expect(reservationDraft(state, form).form.omitBankAccount ?? "").toBe("");
+  state = set(state, "omitBankAccount", CHECK_ON);
+  expect(isChecked(state, "omitBankAccount")).toBe(true);
+  expect(reservationDraft(state, form).form.omitBankAccount).toBe("yes");
+  state = set(state, "omitBankAccount", "");
+  expect(isChecked(state, "omitBankAccount")).toBe(false);
+  // Atenționarea despre IBAN: galbenă, fără titlu roșu; cu bifa pusă dispare.
+  const filled = (extra: Record<string, string>) => {
+    let next = start();
+    for (const [name, value] of Object.entries({ stage: "finished", address: "Str. Exemplului nr. 7", apartment: "12", priceEur: "100000", vat: "none", payment: "own", reservationEur: "1500", reservationMethod: "transfer", deedDate: "2027-02-10", ...extra })) next = set(next, name, value);
+    return sampleReservationCheck({ ...reservationDraft(next, form), buyer: { ...reservationDraft(next, form).buyer, fullName: "Mihai Exemplu" } });
+  };
+  const notice = fieldNotices(filled({}), "reservationMethod");
+  expect(notice.map((item) => [noticeTone(item), item.title])).toEqual([["warn", null]]);
+  expect(notice[0]!.text).toContain("IBAN-ul agenției nu este setat, deci nu apare în contract. Îl poți completa în Setări → Agenție sau poți continua fără el.");
+  expect(fieldNotices(filled({ omitBankAccount: "yes" }), "reservationMethod")).toEqual([]);
+});

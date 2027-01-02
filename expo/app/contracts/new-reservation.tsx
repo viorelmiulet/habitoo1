@@ -41,6 +41,7 @@ import type { OwnerProblem } from "@/lib/owner-listings";
 import {
   BUYER,
   BUYER2,
+  CHECK_ON,
   chooseDocType,
   dateMask,
   dateShown,
@@ -50,6 +51,7 @@ import {
   fieldProblem,
   fieldShown,
   forgetDocType,
+  isChecked,
   noticeTone,
   RESERVATION_LABEL,
   type ReservationAnswer,
@@ -86,6 +88,7 @@ export default function NewReservationScreen() {
   const store = useStore();
   const toast = useToast();
   const insets = useSafeAreaInsets();
+  const colors = useThemeColors();
   const { fetchReservationForm, fetchContractForm, checkReservation } = store;
   const [info, setInfo] = useState<ReservationInfo | null>(null);
   const [form, setForm] = useState<ContractForm | null>(null);
@@ -317,6 +320,28 @@ export default function NewReservationScreen() {
           <Field label={item.label} problem={wrong}>
             <ChoiceRows label={item.label} value={valueOf(state, item.field) || null} onChange={(value) => change((s) => setValue(s, item, value))} options={item.options} />
           </Field>
+          {notices}
+        </View>
+      );
+    }
+    if (item.type === "check") {
+      // RZ7: a tick the CRM sends ("yes" or nothing), such as „Nu trece contul bancar în contract”.
+      const on = isChecked(state, item.field);
+      return (
+        <View key={item.field} className="gap-[8px]">
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityLabel={item.label}
+            accessibilityState={{ checked: on }}
+            aria-checked={on}
+            onPress={() => change((s) => setValue(s, item, on ? "" : CHECK_ON))}
+            className="min-h-[48px] flex-row items-center gap-[12px] py-[6px] active:opacity-70"
+          >
+            <View className={cn("h-[26px] w-[26px] items-center justify-center rounded-[7px] border-[1.5px]", on ? "border-primary bg-primary" : "border-border bg-card")}>
+              {on ? <Icon name="check" size={16} weight={2.4} color={colors.primaryForeground} /> : null}
+            </View>
+            <Text className="flex-1 font-ms text-[16px] leading-[22px] text-foreground">{item.label}</Text>
+          </Pressable>
           {notices}
         </View>
       );
@@ -573,11 +598,20 @@ function FieldNotices({ notices }: { notices: readonly ReservationNotice[] }) {
         const tone = noticeTone(notice);
         const action = notice.action;
         if (tone !== "bad") {
-          return (
+          const line = (
             <Text key={`${notice.field}-${notice.text}`} accessibilityRole={tone === "warn" ? "alert" : undefined} className={cn("font-ms text-[14px] leading-[20px]", tone === "warn" ? "text-brass-text" : "text-muted-foreground")}>
               {notice.text}
             </Text>
           );
+          // RZ7: a warning can carry a button too (the administrator's „Deschide Setări agenție”); it stays a warning, not a red box.
+          return action ? (
+            <View key={`${notice.field}-${notice.text}`} className="gap-[8px]">
+              {line}
+              <Button variant="tinted" className="min-h-[48px]" onPress={() => void Linking.openURL(action.url).catch(() => undefined)}>
+                {action.label}
+              </Button>
+            </View>
+          ) : line;
         }
         return (
           <View key={`${notice.field}-${notice.text}`} accessibilityRole="alert" className="gap-[8px] rounded-[16px] border-[1.5px] border-destructive bg-card p-[14px]">

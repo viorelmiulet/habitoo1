@@ -22,8 +22,9 @@ function render(element: React.ReactElement) {
   act(() => createRoot(host).render(element));
 }
 const text = () => document.body.textContent ?? "";
-const NOTICE = "IBAN-ul agenției nu este setat. Până atunci, contractul nu poate fi trimis la semnat.";
-const HINT = "Cere administratorului să îl completeze în Setări → Agenție.";
+// RZ7: numai atenționare, cu același text ca în formular și fără fraza despre trimiterea la semnat.
+const NOTICE = "IBAN-ul agenției nu este setat, deci nu apare în contract. Îl poți completa în Setări → Agenție sau poți continua fără el.";
+const HINT = "Cere administratorului să îl completeze.";
 
 describe("RZ2A-final atenționările de pe fișa contractului de rezervare", () => {
   it("fără avertismente și cu IBAN setat nu apare nimic", () => {
@@ -46,6 +47,11 @@ describe("RZ2A-final atenționările de pe fișa contractului de rezervare", () 
     expect(link?.textContent).toBe("Deschide Setări agenție");
     expect(link?.getAttribute("href")).toBe("/app/settings?tab=agency#cont-bancar");
     expect(text()).not.toContain(HINT);
+    expect(text()).not.toMatch(/trimis la semnat/);
+    // Stilul de avertizare existent (auriu), nu cel de eroare.
+    const box = document.body.querySelector('[role="alert"]')!;
+    expect(box.className).toContain("bg-gold-tint");
+    expect(box.className).not.toMatch(/destructive|danger/);
   });
   it("agentul vede atenționarea și îndemnul, fără buton", () => {
     render(<ReservationNotices warnings={[]} ibanMissing admin={false} />);

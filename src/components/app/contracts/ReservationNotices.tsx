@@ -5,7 +5,7 @@ import { RESERVATION_IBAN_ADMIN_ACTION, RESERVATION_IBAN_AGENT_HINT, RESERVATION
 
 /**
  * RZ2A-final: atenționările de pe fișa unei ciorne de rezervare — fragmentele schimbate de mână (calculate pe
- * server) și lipsa IBAN-ului la plata prin transfer. Numai afișare; regulile rămân pe server.
+ * server) și lipsa IBAN-ului la plata prin transfer, care din RZ7 doar atenționează. Numai afișare; regulile rămân pe server.
  */
 export function ReservationNotices({ warnings, ibanMissing, admin }: { warnings: readonly string[]; ibanMissing: boolean; admin: boolean }) {
   if (warnings.length === 0 && !ibanMissing) return null;

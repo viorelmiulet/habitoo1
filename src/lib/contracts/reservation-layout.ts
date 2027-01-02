@@ -3,12 +3,13 @@
  * condițiile de afișare sunt cele din `ReservationFields.tsx` (site); `reservation-layout.test.ts` le compară cu
  * fișierul acela și cu `candidate` din `reservation-form.ts`. Textele opțiunilor vin din `RESERVATION_CHOICES`.
  */
+import { RESERVATION_OMIT_BANK_LABEL } from "./reservation";
 import { RESERVATION_CHOICES, RESERVATION_SECTIONS, type ReservationForm } from "./reservation-form";
 
 export type ReservationLayoutField = {
   field: keyof ReservationForm | "buyer";
-  /** `options`: un grup de opțiuni; `amount`: sumă; `date`: zi; `buyer`: cumpărătorul, cu părțile lui. */
-  type: "options" | "text" | "amount" | "date" | "buyer";
+  /** `options`: un grup de opțiuni; `amount`: sumă; `date`: zi; `buyer`: cumpărătorul, cu părțile lui; `check`: bifă (`"yes"` sau gol). */
+  type: "options" | "text" | "amount" | "date" | "buyer" | "check";
   label: string;
   options?: readonly { value: string; label: string }[];
   placeholder?: string;
@@ -56,6 +57,8 @@ export const RESERVATION_LAYOUT: readonly ReservationLayoutSection[] = [
   section("reservation", [
     text("reservationEur", "Suma (EUR)", { type: "amount" }),
     choice("reservationMethod"),
+    // RZ7: numai la Transfer bancar. Telefonul o primește doar dacă versiunea lui spune că știe să deseneze o bifă.
+    { field: "omitBankAccount", type: "check", label: RESERVATION_OMIT_BANK_LABEL, shownWhen: { field: "reservationMethod", values: ["transfer"] } },
   ]),
   section("notary", [
     choice("notary"),

@@ -2760,6 +2760,10 @@
                 "type": "string",
                 "maxLength": 20
               },
+              "omitBankAccount": {
+                "type": "string",
+                "maxLength": 10
+              },
               "notary": {
                 "type": "string",
                 "maxLength": 20
@@ -7088,6 +7092,10 @@
                 "type": "string",
                 "maxLength": 20
               },
+              "omitBankAccount": {
+                "type": "string",
+                "maxLength": 10
+              },
               "notary": {
                 "type": "string",
                 "maxLength": 20
@@ -8773,6 +8781,10 @@
                 "type": "string",
                 "maxLength": 20
               },
+              "omitBankAccount": {
+                "type": "string",
+                "maxLength": 10
+              },
               "notary": {
                 "type": "string",
                 "maxLength": 20
@@ -8948,6 +8960,10 @@
               "reservationMethod": {
                 "type": "string",
                 "maxLength": 20
+              },
+              "omitBankAccount": {
+                "type": "string",
+                "maxLength": 10
               },
               "notary": {
                 "type": "string",
@@ -19525,6 +19541,14 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "knows": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            }
           }
         }
       },
@@ -19811,6 +19835,10 @@
               "reservationMethod": {
                 "type": "string",
                 "maxLength": 20
+              },
+              "omitBankAccount": {
+                "type": "string",
+                "maxLength": 10
               },
               "notary": {
                 "type": "string",
@@ -36468,7 +36496,7 @@
     "src/lib/api-schemas/mobile-habi-tour.ts": "sha256:269409d0efb6663e6316842212eefd566811de0f90699ae78c79fa6c54f01dff",
     "src/lib/api-schemas/mobile-platform-admin.ts": "sha256:4deff4cfce2c55e1fbb6955fdf4eaa93ce9340a70f35fede36a4346337683000",
     "src/lib/api-schemas/mobile-platform.ts": "sha256:0e78f995e4375c99ea878066e2e4dc5e2e796f5edea95fb6b51bc6e13c4c7caf",
-    "src/lib/api-schemas/mobile.ts": "sha256:bef6a2de44ec5c5f1d6f82a1cb7f85f747245f9ece43b501ca48d281df50dbf5",
+    "src/lib/api-schemas/mobile.ts": "sha256:7f3ee3607a6428dcd3fd8c4d76aef1ef7846f82af2e8b26abd0456b1164a4133",
     "src/lib/blog-share-image.ts": "sha256:ba228ccb5fe9f758e7f44485b107fbf08d0ccfe5d3774abec54b9134a6d1185b",
     "src/lib/bucharest-sector.ts": "sha256:7bf1cfe7c8b2422d9374a936d8654ffa4b9cbbdb579f745ae45be0a39e0320a7",
     "src/lib/chat/email-data.ts": "sha256:b4655afa6670016e79b1084548052fe0f88a0958b7a9120e9c02ed90777a05a7",
@@ -36555,7 +36583,7 @@
     "src/lib/mobile-collaboration.server.ts": "sha256:9cf3e8437353327916b83d86f7fe77973529f7fe0b367b2fccae026d0a7b7c30",
     "src/lib/mobile-contact-delete.server.ts": "sha256:6cc0c5da467204fb880ebaf3b2c6df5fa4f5fa6b239673f6695bb5ff7ecfcbaf",
     "src/lib/mobile-contract-new.server.ts": "sha256:812716ee558eaaf554a464c04ea7a3ed52380e0af4ec85812cf8d344138512d7",
-    "src/lib/mobile-contracts.server.ts": "sha256:2a74512fd520a604d7c40b8ae31e95c6e7084d2de02340a53ebf03a21ac74053",
+    "src/lib/mobile-contracts.server.ts": "sha256:e6d74e658fe74e8d4cd8cae902f69aed6617e8a8944393db5b06e2d73efd86c8",
     "src/lib/mobile-developments.server.ts": "sha256:21ec8920e6cfb8c120473cf41d6ed9ea8a0bb25442cd947b10f0b22384bb1a4b",
     "src/lib/mobile-google-handoff.server.ts": "sha256:2e9b218b5e9a2886d631b1c5eba7fdc3516088917fb262ebf30b9d820559a799",
     "src/lib/mobile-google-handoff.ts": "sha256:3a7aac44ce797e8b54de19369a22a3caa9958352da1d67204a1c4b28396547d5",
@@ -36576,7 +36604,7 @@
     "src/lib/mobile-published-portals.server.ts": "sha256:3549d2393bc35466dba550dbfc93f0c7f80ca793252b0e26f73dc29de541abeb",
     "src/lib/mobile-published-portals.ts": "sha256:1da86b6465b2a660785f4588b433a1692e1c779034080858a498fe43140fdbf9",
     "src/lib/mobile-publishing-extras.ts": "sha256:632c6eaf754825407734eef2172bc438132f5d3adb7f877db3a1760906468962",
-    "src/lib/mobile-reservation.server.ts": "sha256:837cc2fbf09201b29471dee5600aea48ad430b126f82060f9b8f6d512b469eb1",
+    "src/lib/mobile-reservation.server.ts": "sha256:86c15ebd9e18e142b82e6d73000f94150a7d18f10ada5c163c351f46baa75792",
     "src/lib/mobile-results.server.ts": "sha256:d0e6fec14d129a9bd6e4609865c41a05535e4a2685e1ade4da396bb0fdbc8b12",
     "src/lib/mobile-sign-in.ts": "sha256:9a46a948cd0dcd66ad5fa42d072e097b8ada98b997d66812931e28e76b784d1a",
     "src/lib/neutral-image.ts": "sha256:c7498c97b6bc81c8d1f228bc74dac097d993f21bfd57a63167b648967d760d24",
@@ -36982,7 +37010,7 @@
     "src/routes/api/public/mobile/reservation-form.check.ts": "sha256:45a454d4a3dda2389ac23b94bc2e578deea69dabd67c69064439d09bbd4bfb37",
     "src/routes/api/public/mobile/reservation-form.create.ts": "sha256:3be7f4317298646ad41d345ed12a9526f85a43eb30c6f6af7633f0b16721b37d",
     "src/routes/api/public/mobile/reservation-form.property.ts": "sha256:5741c5fd0ffb7a4e4cd37aa32d1cbe0fd0247178b9888c628d90cb45a0ad0451",
-    "src/routes/api/public/mobile/reservation-form.ts": "sha256:22dd2c1d382bdbc8d00ba738d3b42b3b9fe65099e2b568644d0f64d479a6a0fa",
+    "src/routes/api/public/mobile/reservation-form.ts": "sha256:16e38aae7f97a1cd1f6686621b2ec2975ac4bb9f59141befa277e97fe1cd8b41",
     "src/routes/api/public/mobile/sign-in-check.ts": "sha256:09e099b29bcd003971fdde425a7db3c58b72516d79e702d1622c1e49fcd88f18",
     "src/routes/api/public/mobile/studio.$id.ts": "sha256:b75d403469fbc515a3bb3607ba439ca67704a5e36670003074f7441be7aa4c2c",
     "src/routes/api/public/mobile/studio.ts": "sha256:b8903ba2efd5f4697115605969e681f1d196a2ceba489520a67d4b37e546c269",

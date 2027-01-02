@@ -16,6 +16,10 @@ type ValueKey = keyof ReservationValues;
 
 /** The type the CRM's list of filters gets only when this version says it knows it. */
 export const RESERVATION_KNOWS = "reservation";
+/** RZ7: what this version tells the CRM it can draw, so that the form comes with its ticks (a value of "yes" or nothing). */
+export const RESERVATION_FORM_KNOWS = ["check"];
+export const CHECK_ON = "yes";
+export const isChecked = (state: ReservationNew, field: string): boolean => valueOf(state, field) === CHECK_ON;
 export const RESERVATION_LABEL = "Contract de rezervare";
 export const BUYER: PartyKey = "client";
 export const BUYER2: PartyKey = "client2";
@@ -66,7 +70,7 @@ export function startReservation(info: ReservationInfo, form: ContractForm): Res
 }
 
 const isValueKey = (values: ReservationValues, field: string): field is ValueKey => field in values;
-export const valueOf = (state: ReservationNew, field: string): string => (isValueKey(state.values, field) ? state.values[field] : "");
+export const valueOf = (state: ReservationNew, field: string): string => (isValueKey(state.values, field) ? state.values[field] ?? "" : "");
 
 /** Amounts keep digits, a dot and a comma, as on the site; everything else is stored as typed. */
 export function setValue(state: ReservationNew, field: ReservationFieldInfo, value: string): ReservationNew {

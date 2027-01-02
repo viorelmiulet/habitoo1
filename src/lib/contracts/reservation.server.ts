@@ -8,8 +8,9 @@ import type { ContractWriteDeps } from "@/lib/contracts/create.server";
 import { RESERVATION_ACCESS_DENIED, RESERVATION_ACCESS_UNKNOWN } from "@/lib/contracts/reservation-access";
 import {
   BNR_RATE_UNAVAILABLE, RESERVATION_KIND, RESERVATION_KIND_LABEL, RESERVATION_SIGNATURE_TITLES, expandReservationTemplate, pickBnrRate, readReservation,
-  refreshReservation, reservationDateRefusal, reservationPeople, reservationSendRefusal, reservationVars, roIsoDay, ronFor,
-  type BnrRate, type CreateReservationInput, type ReservationBank, type ReservationPrinted, type ReservationSnapshot,
+  accountOf, omitsBankAccount, refreshReservation, reservationDateRefusal, reservationPaymentAltLine, reservationPeople, reservationPrintedBank, reservationSendRefusal,
+  reservationVars, roIsoDay, ronFor,
+  type BnrRate, type CreateReservationInput, type ReservationBank, type ReservationPaymentAlt, type ReservationPrinted, type ReservationSnapshot,
 } from "@/lib/contracts/reservation";
 
 export type ReservationDeps = {
@@ -77,10 +78,10 @@ export async function createReservationCore(ctx: ContractCtx, input: CreateReser
   if (dateRefusal) throw new Error(dateRefusal);
   const rate = await runtime.deps.rate(today);
   if (!rate) throw new Error(BNR_RATE_UNAVAILABLE);
-  const bank = choices.reservationMethod === "transfer" ? await runtime.deps.bank(orgId) : null;
+  // RZ7: contul este opțional. Cu bifa „Nu trece contul bancar în contract” nici nu se citește.
+  const bank = choices.reservationMethod === "transfer" && !omitsBankAccount(choices) ? await runtime.deps.bank(orgId) : null;
   const printed: ReservationPrinted = {
-    ron: ronFor(choices.reservationEur, rate.rate), rate: rate.rate, rateDay: rate.day,
-    iban: bank?.iban?.trim() || null, bankName: bank?.bankName?.trim() || null,
+    ron: ronFor(choices.reservationEur, rate.rate), rate: rate.rate, rateDay: rate.day, ...reservationPrintedBank(choices, bank),
   };
   const { createContractCore, realContractWriteDeps } = await import("@/lib/contracts/create.server");
   const write = deps ?? realContractWriteDeps;
@@ -103,9 +104,25 @@ export async function createReservationCore(ctx: ContractCtx, input: CreateReser
     const people = reservationPeople(org, parties);
     const snapshot: ReservationSnapshot = { input: choices, printed, contractDay: today, ...(signatureTitles ? { signatureTitles } : {}) };
     return {
-      body: (template) => expandReservationTemplate(template, choices, people, Boolean(printed.bankName)),
+      body: (template) => expandReservationTemplate(template, choices, people, accountOf(printed)),
       vars: reservationVars(choices, printed, { representativeTitle: org?.legal_representative_title }),
       data: { reservation: snapshot },
+      // RZ7: la un contract bilingv, rândul cu plata se traduce și în cealaltă variantă (cu cont / fără cont), ca IBAN-ul
+      // completat sau șters mai târziu să schimbe ambele coloane fără traducere nouă. Nereușita nu oprește crearea.
+      translatedData: async ({ template, rows, render, translateLine }) => {
+        const line = reservationPaymentAltLine(template, choices, people, printed);
+        if (!line) return {};
+        try {
+          const base = rows.find((row) => row.ro === render(line.main))?.translated;
+          if (base === undefined) return {};
+          const alt = await translateLine(line.alt);
+          const paymentAlt: ReservationPaymentAlt = { ro: alt.ro, translated: alt.translated, ...(alt.values ? { values: alt.values } : {}), base, printed: line.printed };
+          return { reservation: { ...snapshot, paymentAlt } };
+        } catch (error) {
+          console.warn("[reservation payment alt]", error instanceof Error ? error.name : "failed");
+          return {};
+        }
+      },
     };
   });
 }
@@ -167,16 +184,19 @@ export async function refreshReservationDraft<T extends DraftRow>(db: AdminDb, c
 }
 
 /**
- * „Trimite la semnat”: data actului, cursul și IBAN-ul se verifică pe server, apoi valorile se recalculează o
- * ultimă dată. După schimbarea stării, nimic nu le mai atinge.
+ * „Trimite la semnat”: data actului și cursul se verifică pe server, apoi valorile (și contul bancar, dacă există
+ * și nu este lăsat deoparte) se recalculează o ultimă dată. După schimbarea stării, nimic nu le mai atinge.
+ * RZ7: lipsa IBAN-ului nu oprește trimiterea.
  */
 export async function prepareReservationForSending(db: AdminDb, contract: DraftRow): Promise<void> {
   if (contract.kind !== RESERVATION_KIND || contract.status !== "draft") return;
   const snapshot = readReservation(contract.data);
   if (!snapshot) return;
   const today = runtime.deps.today();
-  const [rate, bank] = await Promise.all([runtime.deps.rate(today), runtime.deps.bank(contract.organization_id)]);
-  const refusal = reservationSendRefusal({ snapshot, today, rate, bank });
+  // Contul se citește numai dacă poate intra în text: la transfer, fără bifa „Nu trece contul bancar în contract”.
+  const needsBank = snapshot.input.reservationMethod === "transfer" && !omitsBankAccount(snapshot.input);
+  const [rate, bank] = await Promise.all([runtime.deps.rate(today), needsBank ? runtime.deps.bank(contract.organization_id) : undefined]);
+  const refusal = reservationSendRefusal({ snapshot, today, rate });
   if (refusal) throw new Error(refusal);
   const result = refreshReservation(contract, { rate, bank });
   const data = { ...result.data, reservation: { ...(result.data["reservation"] as Record<string, unknown>), lockedAt: new Date().toISOString() } };

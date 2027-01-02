@@ -25,7 +25,6 @@ export const DEFAULT_VAT_RATE = 21;
 export const IBAN_BLANK = "________________________";
 
 export const BNR_RATE_UNAVAILABLE = "Cursul BNR nu este disponibil acum. Încearcă din nou în câteva minute.";
-export const RESERVATION_IBAN_MISSING = "IBAN-ul agenției nu este setat. Completează-l în Setări → Agenție.";
 export const RESERVATION_TOO_LONG = "Rezervarea poate dura cel mult 60 de zile.";
 export const RESERVATION_PARTIES_MISSING = "Contractul de rezervare necesită agentul și cumpărătorul.";
 export const RESERVATION_RATE_EDITED = "Suma în lei și cursul au fost modificate de mână în text, de aceea nu se mai actualizează automat. Verifică-le înainte de semnare.";
@@ -39,14 +38,15 @@ export const reservationRoleLabel = (kind: string, role: string, fallback: strin
 /** Numele rolului unei părți în ecrane, pentru orice tip: „Cumpărător” la rezervare, „Client” la celelalte. */
 export const contractPartyRoleLabel = (kind: string, role: string) => reservationRoleLabel(kind, role, partyRoleLabels[role] ?? role);
 
-/** Atenționarea de pe fișa unei ciorne cu plata prin transfer, cât agenția nu are IBAN. */
-export const RESERVATION_IBAN_NOTICE = "IBAN-ul agenției nu este setat. Până atunci, contractul nu poate fi trimis la semnat.";
+/**
+ * RZ7: la plata prin transfer, contul bancar este opțional. Fără IBAN (sau cu bifa „Nu trece contul bancar în
+ * contract”) art. 5 spune numai „prin transfer bancar în contul agenției”; nimic nu mai este oprit.
+ * Atenționarea, aceeași în formular și pe fișa unei ciorne, apare cât IBAN-ul lipsește și bifa nu este pusă.
+ */
+export const RESERVATION_IBAN_NOTICE = "IBAN-ul agenției nu este setat, deci nu apare în contract. Îl poți completa în Setări → Agenție sau poți continua fără el.";
 export const RESERVATION_IBAN_ADMIN_ACTION = "Deschide Setări agenție";
-export const RESERVATION_IBAN_AGENT_HINT = "Cere administratorului să îl completeze în Setări → Agenție.";
-/** RZ2B: atenționarea din formular, la Transfer bancar, cât agenția nu are IBAN. Ciorna se poate crea. */
-export const RESERVATION_FORM_IBAN_TITLE = "IBAN-ul agenției nu este setat.";
-export const RESERVATION_FORM_IBAN_TEXT = "Completează-l în Setări → Agenție. Până atunci, contractul nu poate fi trimis la semnat.";
-export const RESERVATION_FORM_IBAN_AGENT_HINT = "Cere administratorului să îl completeze.";
+export const RESERVATION_IBAN_AGENT_HINT = "Cere administratorului să îl completeze.";
+export const RESERVATION_OMIT_BANK_LABEL = "Nu trece contul bancar în contract";
 /** RZ2B: a doua persoană a cumpărătorului, cu numele rolului de la acest tip. */
 export const RESERVATION_SECOND_BUYER = { role: "client", add: "Adaugă al doilea cumpărător", title: "Al doilea cumpărător", label: "Al doilea cumpărător", linkable: true } as const;
 
@@ -79,6 +79,8 @@ export const reservationInput = z.object({
   creditEur: money.optional(),
   reservationEur: money,
   reservationMethod: z.enum(["cash", "transfer"]),
+  /** RZ7: „Nu trece contul bancar în contract”. Lipsa valorii (contracte vechi, telefoane instalate) = nebifat. */
+  omitBankAccount: z.boolean().optional(),
   notary: z.enum(["seller", "both"]).default("seller"),
   deedDate: isoDay,
   buyerCommission: z.enum(["none", "brokerage"]).default("none"),
@@ -180,8 +182,22 @@ export type ReservationBank = { iban: string | null; bankName: string | null };
 
 const RATE_FRAGMENT = "echivalentul a {{rezervare.lei}} lei la cursul BNR de {{rezervare.curs}} lei/EUR din {{rezervare.data_curs}}";
 const CASH_FRAGMENT = "în numerar, în limita plafonului legal";
-const TRANSFER_FRAGMENT = "prin transfer bancar în contul agenției, IBAN {{rezervare.iban}}";
+/** RZ7: textul fără cont, exact. */
+export const TRANSFER_PLAIN = "prin transfer bancar în contul agenției";
+const TRANSFER_FRAGMENT = `${TRANSFER_PLAIN}, IBAN {{rezervare.iban}}`;
 const BANK_FRAGMENT = ", deschis la {{rezervare.banca}}";
+/** Ce intră în text din contul bancar: IBAN-ul și, numai împreună cu el, banca. */
+export type ReservationAccount = { iban: boolean; bank: boolean };
+/** Bifa contează numai la transfer; la numerar nu are efect. */
+export const omitsBankAccount = (input: { reservationMethod?: string | undefined; omitBankAccount?: boolean | undefined }) =>
+  input.reservationMethod === "transfer" && input.omitBankAccount === true;
+/** Contul care se tipărește: niciunul la numerar, cu bifa pusă sau fără IBAN; banca numai lângă IBAN. */
+export function reservationPrintedBank(input: { reservationMethod?: string | undefined; omitBankAccount?: boolean | undefined }, bank: ReservationBank | null | undefined): ReservationBank {
+  if (input.reservationMethod !== "transfer" || omitsBankAccount(input) || !filled(bank?.iban)) return { iban: null, bankName: null };
+  return { iban: bank.iban.trim(), bankName: filled(bank.bankName) ? bank.bankName.trim() : null };
+}
+export const accountOf = (printed: Pick<ReservationPrinted, "iban" | "bankName">): ReservationAccount =>
+  ({ iban: filled(printed.iban), bank: filled(printed.iban) && filled(printed.bankName) });
 const filled = (value: string | null | undefined): value is string => typeof value === "string" && value.trim() !== "";
 
 function printedVars(printed: ReservationPrinted): TemplateVars {
@@ -190,14 +206,17 @@ function printedVars(printed: ReservationPrinted): TemplateVars {
     "rezervare.iban": filled(printed.iban) ? formatIban(printed.iban) : IBAN_BLANK, "rezervare.banca": printed.bankName,
   };
 }
-const paymentTemplate = (method: ReservationInput["reservationMethod"], hasBank: boolean) =>
-  method === "cash" ? CASH_FRAGMENT : `${TRANSFER_FRAGMENT}${hasBank ? BANK_FRAGMENT : ""}`;
+const paymentTemplate = (method: ReservationInput["reservationMethod"], account: ReservationAccount) =>
+  method === "cash" ? CASH_FRAGMENT : account.iban ? `${TRANSFER_FRAGMENT}${account.bank ? BANK_FRAGMENT : ""}` : TRANSFER_PLAIN;
 
 /** „echivalentul a 8.024,10 lei la cursul BNR de 5,3494 lei/EUR din 01.01.2027” */
 export const rateFragment = (printed: ReservationPrinted) => renderTemplate(RATE_FRAGMENT, printedVars(printed));
-/** „în numerar, în limita plafonului legal” sau „prin transfer bancar în contul agenției, IBAN …, deschis la …”. */
+/** „în numerar, în limita plafonului legal”, „prin transfer bancar în contul agenției” sau, cu IBAN, „…, IBAN …, deschis la …”. */
 export const paymentFragment = (method: ReservationInput["reservationMethod"], printed: ReservationPrinted) =>
-  renderTemplate(paymentTemplate(method, filled(printed.bankName)), printedVars(printed));
+  renderTemplate(paymentTemplate(method, accountOf(printed)), printedVars(printed));
+/** Fragmentul cu cont, și când IBAN-ul lipsește (linie): așa arătau ciornele dinainte de RZ7 și varianta de rezervă a traducerii. */
+const accountFragment = (printed: ReservationPrinted) =>
+  renderTemplate(paymentTemplate("transfer", { iban: true, bank: filled(printed.bankName) }), printedVars(printed));
 
 export type ReservationPeople = {
   agencyEmail: boolean; agencyPhone: boolean; buyerEmail: boolean; buyerPhone: boolean;
@@ -238,7 +257,7 @@ export function reservationPeople(
 const contact = (prefix: string, email: boolean, phone: boolean) => `${email ? `, e-mail {{${prefix}.email}}` : ""}${phone ? `, telefon {{${prefix}.telefon}}` : ""}`;
 
 /** Textul fiecărei opțiuni, cu valorile ei ca variabile; `""` = nimic de tipărit (rândul gol dispare). */
-function optionFragments(input: ReservationInput, people: ReservationPeople, hasBank: boolean): Record<string, string> {
+function optionFragments(input: ReservationInput, people: ReservationPeople, account: ReservationAccount): Record<string, string> {
   const credit = input.payment === "credit";
   const parkingNumber = filled(input.parkingNumber) ? " nr. {{rezervare.parcare_nr}}" : "";
   return {
@@ -261,7 +280,7 @@ function optionFragments(input: ReservationInput, people: ReservationPeople, has
         : ", tranzacție pentru care nu se aplică TVA",
     "rezervare.sursa_plata": !credit ? "surse proprii" : input.creditEur ? "credit bancar în valoare de {{rezervare.credit}} EURO" : "credit bancar",
     "rezervare.echivalent_lei": RATE_FRAGMENT,
-    "rezervare.plata_suma": paymentTemplate(input.reservationMethod, hasBank),
+    "rezervare.plata_suma": paymentTemplate(input.reservationMethod, account),
     "rezervare.notariat": input.notary === "seller" ? "de către vânzător" : "de ambele părți, de comun acord",
     "rezervare.act_autentic": input.stage === "future"
       ? "antecontractul (promisiunea bilaterală) de vânzare-cumpărare, după deschiderea cărții funciare individuale a apartamentului și notarea autorizației de construire"
@@ -354,8 +373,8 @@ const LIST_MARK = /^\s*(?:[-–•]\s*)?(?:[a-z]\)\s*)?$/i;
  * Rândul care conținea o opțiune și a rămas gol dispare; a doua persoană a cumpărătorului intră pe rândul primei,
  * cu aceleași date, fără nicio clauză adăugată; rândul se încheie atunci cu „în calitate de cumpărători,” (RZ4). `blank` (numai previzualizarea formularului): opțiunile tipărite ca linie.
  */
-export function expandReservationTemplate(body: string, input: ReservationInput, people: ReservationPeople, hasBank: boolean, blank: readonly string[] = []): string {
-  const fragments = optionFragments(input, people, hasBank);
+export function expandReservationTemplate(body: string, input: ReservationInput, people: ReservationPeople, account: ReservationAccount, blank: readonly string[] = []): string {
+  const fragments = optionFragments(input, people, account);
   // RZ2B: în previzualizarea formularului, opțiunile nealese încă apar ca linie. La creare lista este goală.
   for (const name of blank) fragments[name] = RESERVATION_OPTION_BLANK;
   const lines = body.replace(/\r\n/g, "\n").split("\n");
@@ -442,11 +461,11 @@ export function readReservation(data: unknown): ReservationSnapshot | null {
   };
 }
 
-/** Ciornă de rezervare cu plata prin transfer, fără IBAN tipărit: nu poate pleca la semnat până la setarea lui. */
+/** Ciornă de rezervare cu plata prin transfer, fără IBAN tipărit și fără bifa „Nu trece contul bancar în contract”: numai atenționare (RZ7). */
 export function reservationIbanMissing(contract: { kind: string; status: string; data: unknown }): boolean {
   if (!isReservation(contract.kind) || contract.status !== "draft") return false;
   const saved = readReservation(contract.data);
-  return saved !== null && saved.input.reservationMethod === "transfer" && !saved.printed.iban?.trim();
+  return saved !== null && saved.input.reservationMethod === "transfer" && !omitsBankAccount(saved.input) && !saved.printed.iban?.trim();
 }
 
 type Paragraph = { ro: string; translated: string; values?: string[] };
@@ -463,13 +482,56 @@ function swapValues(text: string, pairs: readonly (readonly [string, string])[])
   return out;
 }
 
+/**
+ * RZ7: la un contract bilingv, rândul cu plata tradus și în cealaltă variantă (cu cont / fără cont), ca textul să poată
+ * trece dintr-una în alta fără traducere nouă. `base` = traducerea rândului din contract așa cum a scris-o aplicația:
+ * dacă agentul a corectat rândul, el rămâne al lui. `printed` = contul scris în varianta de rezervă (`iban` `null` = linie).
+ */
+export type ReservationPaymentAlt = { ro: string; translated: string; values?: string[]; base: string; printed: ReservationBank };
+function readPaymentAlt(raw: unknown): ReservationPaymentAlt | null {
+  const alt = record(raw);
+  const printed = record(alt["printed"]);
+  if (typeof alt["ro"] !== "string" || typeof alt["translated"] !== "string" || typeof alt["base"] !== "string") return null;
+  return {
+    ro: alt["ro"], translated: alt["translated"], base: alt["base"],
+    ...(Array.isArray(alt["values"]) ? { values: alt["values"].filter((value): value is string => typeof value === "string") } : {}),
+    printed: { iban: typeof printed["iban"] === "string" ? printed["iban"] : null, bankName: typeof printed["bankName"] === "string" ? printed["bankName"] : null },
+  };
+}
+
+/**
+ * RZ7: rândul cu plata în cealaltă variantă, de tradus o dată la crearea unui contract bilingv. `null` = nu există
+ * (numerar, bifa pusă) sau șablonul agenției are plata pe mai multe rânduri; atunci trecerea se semnalează, nu se ghicește.
+ */
+export function reservationPaymentAltLine(template: string, input: ReservationInput, people: ReservationPeople, printed: ReservationPrinted):
+  { main: string; alt: string; printed: ReservationBank } | null {
+  if (input.reservationMethod !== "transfer" || omitsBankAccount(input)) return null;
+  const account = accountOf(printed);
+  const other: ReservationAccount = account.iban ? { iban: false, bank: false } : { iban: true, bank: false };
+  const main = expandReservationTemplate(template, input, people, account).split("\n");
+  const alt = expandReservationTemplate(template, input, people, other).split("\n");
+  if (main.length !== alt.length) return null;
+  const changed = main.flatMap((line, index) => (line === alt[index] ? [] : [index]));
+  if (changed.length !== 1) return null;
+  const index = changed[0]!;
+  // Varianta „cu cont” a unui contract fără IBAN se traduce cu linia de completat în locul lui; IBAN-ul real îi ia locul mai târziu.
+  return { main: main[index]!, alt: alt[index]!, printed: { iban: null, bankName: null } };
+}
+
 export type ReservationRefresh = { body: string; data: Record<string, unknown>; changed: boolean; warnings: string[] };
+
+/** Un cont scris de mână pe restul rândului: fragmentul fără cont nu se mai completează singur. */
+const HAND_ACCOUNT = /IBAN|\bRO\d{2}/i;
+/** Linia de completat din traducerea unei ciorne dinainte de RZ7, cu „IBAN” în fața ei. */
+const BLANK_IN_TRANSLATION = new RegExp(`[,，、،]?\\s*IBAN[:：]?\\s*${IBAN_BLANK}`);
 
 /**
  * Reîmprospătează fragmentele scrise de aplicație (leii, cursul și data lui; contul bancar) într-o ciornă.
  * Se înlocuiește numai fragmentul exact tipărit înainte: dacă agentul l-a schimbat de mână, textul lui rămâne și
  * se întoarce un avertisment. La contractele bilingve valorile se înlocuiesc în ambele coloane, fără traducere nouă.
  * `rate`/`bank` `undefined` = nu s-au putut citi acum; partea lor rămâne cum este.
+ * RZ7: fără IBAN sau cu bifa „Nu trece contul bancar în contract”, fragmentul este cel fără cont; linia de completat
+ * dintr-o ciornă veche dispare, iar IBAN-ul completat mai târziu intră singur.
  */
 export function refreshReservation(
   contract: { body: string; data: unknown },
@@ -485,50 +547,110 @@ export function refreshReservation(
   const translation = record(data["translation"]);
   const translatedBody = record(translation["body"]);
   let rows = Array.isArray(translatedBody["paragraphs"]) ? translatedBody["paragraphs"] as Paragraph[] : null;
+  const savedAlt = readPaymentAlt(record(data["reservation"])["paymentAlt"]);
+  let alt = savedAlt;
 
-  const apply = (from: string, to: string, next: ReservationPrinted, pairs: readonly (readonly [string, string])[], insert: { after: string; text: string } | null, warning: string) => {
+  type Rewrite = (row: Paragraph, ro: string) => Paragraph | null;
+  /** Rândul tradus cu valorile schimbate; varianta de rezervă a plății ține pasul cu el. */
+  const byValues = (pairs: readonly (readonly [string, string])[], insert: { after: string; text: string } | null): Rewrite => (row, ro) => {
+    let translated = swapValues(row.translated, pairs);
+    if (translated !== null && insert) translated = translated.includes(insert.after) ? translated.replace(insert.after, `${insert.after}${insert.text}`) : null;
+    if (translated === null) return null;
+    const swap = new Map(pairs);
+    const values = row.values?.map((value) => swap.get(value) ?? value);
+    if (alt && alt.base === row.translated) alt = { ...alt, base: translated };
+    return { ro, translated, ...(values ? { values: insert ? [...values, insert.text.replace(/^, /, "")] : values } : {}) };
+  };
+  const apply = (from: string, to: string, next: ReservationPrinted, rewrite: Rewrite, warning: string, lineOk: (rest: string) => boolean = () => true) => {
     if (from === to) { printed = next; return; }
-    if (!body.includes(from)) { warnings.push(warning); return; }
+    const touches = (line: string) => line.includes(from) && lineOk(line.slice(line.indexOf(from) + from.length));
+    const swapLine = (line: string) => (touches(line) ? replaceAll(line, from, to) : line);
+    const lines = body.split("\n");
+    if (!lines.some(touches)) { warnings.push(warning); return; }
     if (rows) {
       const updated: Paragraph[] = [];
+      const keep = alt;
       for (const row of rows) {
-        if (!row.ro.includes(from)) { updated.push(row); continue; }
-        let translated = swapValues(row.translated, pairs);
-        if (translated !== null && insert) translated = translated.includes(insert.after) ? translated.replace(insert.after, `${insert.after}${insert.text}`) : null;
-        if (translated === null) { warnings.push(warning); return; }
-        const swap = new Map(pairs);
-        const values = row.values?.map((value) => swap.get(value) ?? value);
-        updated.push({ ...row, ro: replaceAll(row.ro, from, to), translated, ...(values ? { values: insert ? [...values, insert.text.replace(/^, /, "")] : values } : {}) });
+        if (!touches(row.ro)) { updated.push(row); continue; }
+        const made = rewrite(row, swapLine(row.ro));
+        if (made === null) { alt = keep; warnings.push(warning); return; }
+        updated.push(made);
       }
       rows = updated;
     }
-    body = replaceAll(body, from, to);
+    body = lines.map(swapLine).join("\n");
     printed = next;
   };
 
   if (fresh.rate) {
     const next: ReservationPrinted = { ...printed, ron: ronFor(input.reservationEur, fresh.rate.rate), rate: fresh.rate.rate, rateDay: fresh.rate.day };
-    apply(rateFragment(printed), rateFragment(next), next, [
+    const pairs: (readonly [string, string])[] = [
       [printedRon(printed.ron), printedRon(next.ron)], [printedRate(printed.rate), printedRate(next.rate)], [printedDay(printed.rateDay), printedDay(next.rateDay)],
-    ], null, RESERVATION_RATE_EDITED);
+    ];
+    const from = rateFragment(printed), to = rateFragment(next);
+    const before = body;
+    apply(from, to, next, byValues(pairs, null), RESERVATION_RATE_EDITED);
+    // Varianta de rezervă a rândului cu plata are aceleași sume: se aduce la zi odată cu textul, altfel nu mai poate fi folosită.
+    if (alt && body !== before && alt.ro.includes(from)) {
+      const translated = swapValues(alt.translated, pairs);
+      const swap = new Map(pairs);
+      alt = translated === null ? null : { ...alt, ro: replaceAll(alt.ro, from, to), translated, ...(alt.values ? { values: alt.values.map((value) => swap.get(value) ?? value) } : {}) };
+    }
   }
   if (fresh.bank !== undefined && input.reservationMethod === "transfer") {
-    const bank = fresh.bank ?? { iban: null, bankName: null };
-    const next: ReservationPrinted = { ...printed, iban: filled(bank.iban) ? bank.iban : null, bankName: filled(bank.bankName) ? bank.bankName.trim() : null };
-    const vars = (value: ReservationPrinted) => String(printedVars(value)["rezervare.iban"]);
-    const hadBank = filled(printed.bankName), hasBank = filled(next.bankName);
-    const pairs: (readonly [string, string])[] = [[vars(printed), vars(next)]];
-    if (hadBank && hasBank) pairs.push([printed.bankName!, next.bankName!]);
-    // Banca apărută după crearea unui contract bilingv: în a doua coloană intră numele ei, după IBAN, fără cuvinte de tradus.
-    const insert = !hadBank && hasBank ? { after: vars(next), text: `, ${next.bankName}` } : null;
-    // Banca ștearsă după creare nu se poate scoate din rândul tradus fără traducere: rămâne textul, cu avertisment.
-    if (rows && hadBank && !hasBank && paymentFragment("transfer", printed) !== paymentFragment("transfer", next)) warnings.push(RESERVATION_PAYMENT_EDITED);
-    else apply(paymentFragment("transfer", printed), paymentFragment("transfer", next), next, pairs, insert, RESERVATION_PAYMENT_EDITED);
+    const next: ReservationPrinted = { ...printed, ...reservationPrintedBank(input, fresh.bank) };
+    const ibanText = (value: Pick<ReservationPrinted, "iban">) => (filled(value.iban) ? formatIban(value.iban) : IBAN_BLANK);
+    /** Perechile și adaosul cu care un rând tradus „cu cont” trece de la un cont la altul; `null` = banca scoasă nu se poate șterge fără traducere. */
+    const accountSwap = (was: Pick<ReservationPrinted, "iban" | "bankName">) => {
+      const hadBank = filled(was.bankName), hasBank = filled(next.bankName);
+      if (hadBank && !hasBank) return null;
+      const pairs: (readonly [string, string])[] = [[ibanText(was), ibanText(next)]];
+      if (hadBank && hasBank) pairs.push([was.bankName!, next.bankName!]);
+      // Banca apărută după crearea unui contract bilingv: în a doua coloană intră numele ei, după IBAN, fără cuvinte de tradus.
+      return { pairs, insert: !hadBank && hasBank ? { after: ibanText(next), text: `, ${next.bankName}` } : null };
+    };
+    // Ciornele dinainte de RZ7 fără IBAN au linia de completat în text.
+    const wasAccount = filled(printed.iban) || body.includes(accountFragment(printed));
+    const from = wasAccount ? accountFragment(printed) : TRANSFER_PLAIN;
+    const to = paymentFragment("transfer", next);
+    const isAccount = filled(next.iban);
+    /** Trecerea între „cu cont” și „fără cont” într-un rând tradus: varianta de rezervă, tradusă la creare. */
+    const byAlt: Rewrite = (row, ro) => {
+      const spare = alt;
+      if (!spare || spare.base !== row.translated) return null;
+      let text = { ro: spare.ro, translated: spare.translated as string | null, values: spare.values };
+      if (isAccount) {
+        const swap = accountSwap(spare.printed);
+        if (!swap) return null;
+        const made = byValuesPlain(text, swap.pairs, swap.insert);
+        if (!made) return null;
+        text = { ...made, ro: replaceAll(spare.ro, accountFragment({ ...printed, ...spare.printed }), to) };
+      }
+      if (text.ro !== ro || text.translated === null) return null;
+      alt = { ro: row.ro, translated: row.translated, ...(row.values ? { values: row.values } : {}), base: text.translated, printed: { iban: printed.iban, bankName: printed.bankName } };
+      return { ro, translated: text.translated, ...(text.values ? { values: text.values } : {}) };
+    };
+    /** Ciornă bilingvă dinainte de RZ7: linia de completat se scoate și din rândul tradus, dacă este acolo cum a scris-o aplicația. */
+    const byBlank: Rewrite = (row, ro) => {
+      if (alt || filled(printed.iban) || filled(printed.bankName) || !BLANK_IN_TRANSLATION.test(row.translated)) return null;
+      const values = row.values?.filter((value) => value !== IBAN_BLANK);
+      return { ro, translated: row.translated.replace(BLANK_IN_TRANSLATION, ""), ...(values ? { values } : {}) };
+    };
+    if (wasAccount && isAccount) {
+      const swap = accountSwap(printed);
+      if (rows && !swap && from !== to) warnings.push(RESERVATION_PAYMENT_EDITED);
+      else apply(from, to, next, byValues(swap?.pairs ?? [], swap?.insert ?? null), RESERVATION_PAYMENT_EDITED);
+    } else if (wasAccount) {
+      apply(from, to, next, (row, ro) => byAlt(row, ro) ?? byBlank(row, ro), RESERVATION_PAYMENT_EDITED);
+    } else {
+      apply(from, to, next, byAlt, RESERVATION_PAYMENT_EDITED, (rest) => !HAND_ACCOUNT.test(rest));
+    }
   }
 
-  const changed = body !== contract.body || JSON.stringify(printed) !== JSON.stringify(saved.printed);
+  const changed = body !== contract.body || JSON.stringify(printed) !== JSON.stringify(saved.printed) || JSON.stringify(alt) !== JSON.stringify(savedAlt);
   if (!changed) return { body, data, changed, warnings };
-  const nextData: Record<string, unknown> = { ...data, reservation: { ...record(data["reservation"]), printed } };
+  const { paymentAlt: _old, ...reservation } = record(data["reservation"]);
+  const nextData: Record<string, unknown> = { ...data, reservation: { ...reservation, printed, ...(alt ? { paymentAlt: alt } : {}) } };
   if (rows && body !== contract.body) {
     nextData["translation"] = {
       ...translation,
@@ -538,11 +660,20 @@ export function refreshReservation(
   return { body, data: nextData, changed, warnings };
 }
 
-/** Ce oprește trimiterea la semnat a unei ciorne de rezervare; `null` = poate pleca. */
-export function reservationSendRefusal(input: { snapshot: ReservationSnapshot; today: string; rate: BnrRate | null; bank: ReservationBank | null }): string | null {
+/** Valorile schimbate într-un rând tradus care nu este (încă) în contract. */
+function byValuesPlain(row: { ro: string; translated: string | null; values?: string[] | undefined }, pairs: readonly (readonly [string, string])[], insert: { after: string; text: string } | null) {
+  let translated = row.translated === null ? null : swapValues(row.translated, pairs);
+  if (translated !== null && insert) translated = translated.includes(insert.after) ? translated.replace(insert.after, `${insert.after}${insert.text}`) : null;
+  if (translated === null) return null;
+  const swap = new Map(pairs);
+  const values = row.values?.map((value) => swap.get(value) ?? value);
+  return { ro: row.ro, translated, values: values ? (insert ? [...values, insert.text.replace(/^, /, "")] : values) : undefined };
+}
+
+/** Ce oprește trimiterea la semnat a unei ciorne de rezervare; `null` = poate pleca. RZ7: lipsa IBAN-ului nu oprește nimic. */
+export function reservationSendRefusal(input: { snapshot: ReservationSnapshot; today: string; rate: BnrRate | null }): string | null {
   const date = reservationDateRefusal({ deedDate: input.snapshot.input.deedDate, contractDay: input.snapshot.contractDay, today: input.today });
   if (date) return date;
   if (!input.rate) return BNR_RATE_UNAVAILABLE;
-  if (input.snapshot.input.reservationMethod === "transfer" && !filled(input.bank?.iban)) return RESERVATION_IBAN_MISSING;
   return null;
 }

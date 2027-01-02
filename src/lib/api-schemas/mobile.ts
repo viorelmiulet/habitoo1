@@ -1145,7 +1145,7 @@ export const ReservationFormValues = z.object({
   landBook: rz(20), landBookNumber: rz(120), cadastralNumber: rz(120), uat: rz(200), parking: rz(20), parkingNumber: rz(40),
   landShare: rz(20), roadShare: rz(20), roadShareValue: rz(120), roadCadastralNumber: rz(120),
   priceEur: rz(30), vat: rz(20), vatRate: rz(10), payment: rz(20), creditEur: rz(30),
-  reservationEur: rz(30), reservationMethod: rz(20), notary: rz(20), deedDate: rz(20), buyerCommission: rz(20), locality: rz(200),
+  reservationEur: rz(30), reservationMethod: rz(20), omitBankAccount: rz(10).optional(), notary: rz(20), deedDate: rz(20), buyerCommission: rz(20), locality: rz(200),
 });
 export const ReservationDraft = z.object({
   templateId: z.uuid(),

@@ -224,7 +224,7 @@ describe("RZ2B „Contract de rezervare” în Document nou", () => {
     expect(marked[0]!.textContent).toContain("Str. Inventată nr. 7");
     expect(marked[0]!.className).toContain("rz-flash");
     await pick("Transfer bancar");
-    expect(previewText()).toContain("prin transfer bancar în contul agenției, IBAN ________________________, denumită");
+    expect(previewText()).toContain("prin transfer bancar în contul agenției, denumită");
     await pick("Numerar");
     expect(previewText()).toContain("în numerar, în limita plafonului legal, denumită");
   });
@@ -243,7 +243,7 @@ describe("RZ2B „Contract de rezervare” în Document nou", () => {
     const box = () => host!.querySelector("[data-iban-missing]");
     expect(box()).toBeNull();
     await pick("Transfer bancar");
-    expect(box()!.textContent).toContain("IBAN-ul agenției nu este setat.");
+    expect(box()!.textContent).toContain("IBAN-ul agenției nu este setat, deci nu apare în contract.");
     expect(box()!.textContent).toContain("Cere administratorului să îl completeze.");
     expect(box()!.querySelector("a")).toBeNull();
     mock.context = context({ isAdmin: true });
@@ -259,6 +259,12 @@ describe("RZ2B „Contract de rezervare” în Document nou", () => {
     await rerender();
     expect(box()).toBeNull();
     expect(previewText()).toContain("IBAN RO49 AAAA 1B31 0075 9384 0000, deschis la Banca Inventată");
+    // RZ7: cu bifa pusă, contul iese din previzualizare chiar dacă agenția are IBAN, iar alegerea pleacă la creare.
+    await act(async () => host!.querySelector<HTMLButtonElement>("#rz-omitBankAccount")!.click());
+    expect(previewText()).toContain("prin transfer bancar în contul agenției, denumită");
+    expect(previewText()).not.toContain("RO49");
+    await act(async () => host!.querySelector<HTMLButtonElement>("#rz-omitBankAccount")!.click());
+    expect(previewText()).toContain("IBAN RO49 AAAA 1B31 0075 9384 0000");
     mock.context = context();
     await rerender();
     await pick("Numerar");

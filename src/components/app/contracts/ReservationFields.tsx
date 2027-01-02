@@ -3,11 +3,12 @@ import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { AGENCY_BANK_SETTINGS_LINK } from "@/lib/agency-bank";
 import {
-  BNR_RATE_UNAVAILABLE, RESERVATION_FORM_IBAN_AGENT_HINT, RESERVATION_FORM_IBAN_TEXT, RESERVATION_FORM_IBAN_TITLE, RESERVATION_IBAN_ADMIN_ACTION,
+  BNR_RATE_UNAVAILABLE, RESERVATION_IBAN_AGENT_HINT, RESERVATION_IBAN_NOTICE, RESERVATION_OMIT_BANK_LABEL, RESERVATION_IBAN_ADMIN_ACTION,
   RESERVATION_MAX_DAYS, type BnrRate,
 } from "@/lib/contracts/reservation";
 import {
@@ -192,15 +193,21 @@ export function ReservationFields({ form, onChange, errors, today, rate, rateKno
         <Notice text={warnings.amount} />
         {choice("reservationMethod")}
         <Notice text={warnings.method} />
-        {ibanMissing ? (
-          <div role="alert" data-iban-missing className="space-y-2 rounded-[12px] border border-destructive/40 bg-danger-tint p-3 text-sm text-foreground">
-            <p className="font-semibold text-destructive">{RESERVATION_FORM_IBAN_TITLE}</p>
-            <p>{RESERVATION_FORM_IBAN_TEXT}</p>
+        {form.reservationMethod === "transfer" ? (
+          <label htmlFor={reservationFieldId("omitBankAccount")} className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm">
+            <Checkbox id={reservationFieldId("omitBankAccount")} checked={form.omitBankAccount === "yes"}
+              onCheckedChange={(checked) => set("omitBankAccount", checked === true ? "yes" : "")} />
+            <span>{RESERVATION_OMIT_BANK_LABEL}</span>
+          </label>
+        ) : null}
+        {ibanMissing && form.omitBankAccount !== "yes" ? (
+          <div role="status" data-iban-missing className="space-y-2 rounded-[12px] border border-gold/40 bg-gold-tint p-3 text-sm text-foreground">
+            <p className="flex items-start gap-1.5"><AlertTriangle className="mt-0.5 size-4 shrink-0" />{RESERVATION_IBAN_NOTICE}</p>
             {admin ? (
               <Button asChild size="sm" variant="outline" className="min-h-[44px]">
                 <Link {...AGENCY_BANK_SETTINGS_LINK} target="_blank" rel="noopener">{RESERVATION_IBAN_ADMIN_ACTION}</Link>
               </Button>
-            ) : <p>{RESERVATION_FORM_IBAN_AGENT_HINT}</p>}
+            ) : <p>{RESERVATION_IBAN_AGENT_HINT}</p>}
           </div>
         ) : null}
       </Section>

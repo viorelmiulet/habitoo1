@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, expect } from "vitest";
 import {
-  BNR_RATE_UNAVAILABLE, IBAN_BLANK, RESERVATION_IBAN_MISSING, RESERVATION_PARTIES_MISSING, RESERVATION_TOO_LONG, readReservation,
+  BNR_RATE_UNAVAILABLE, IBAN_BLANK, RESERVATION_IBAN_NOTICE, RESERVATION_PARTIES_MISSING, RESERVATION_TOO_LONG, readReservation,
 } from "../reservation";
 import { useReservationDeps, type ReservationFormContext } from "../reservation.server";
 import { checkReservationForm, emptyReservationForm, reservationPreviewText, type ReservationForm } from "../reservation-form";
@@ -192,22 +192,90 @@ works(AREA, "Fragmentul editat de mână rămâne textul agentului, cu avertisme
   expect(opened.reservationWarnings).toEqual(["Suma în lei și cursul au fost modificate de mână în text, de aceea nu se mai actualizează automat. Verifică-le înainte de semnare."]);
 });
 
-works(AREA, "Transfer fără IBAN: ciornă cu linie de completat, trimitere refuzată; după setare, ciorna îl primește singură", async () => {
+const PLAIN_ART5 = "la cursul BNR de 5,3494 lei/EUR din 04.01.2027, prin transfer bancar în contul agenției, denumită în continuare „suma de rezervare”.";
+const art5 = (body: string) => body.split("\n").find((line) => line.startsWith("Art. 5"))!;
+
+works(AREA, "RZ7: transfer fără IBAN — se creează, se trimite și se semnează; textul este cel fără cont, iar contractul trimis nu se mai schimbă", async () => {
   const id = await create(AGENT_A, await request({ reservationMethod: "transfer" }));
-  expect((await contract(id)).body).toContain(`prin transfer bancar în contul agenției, IBAN ${IBAN_BLANK}, denumită în continuare`);
+  const made = await contract(id);
+  expect(art5(made.body).endsWith(PLAIN_ART5)).toBe(true);
+  expect(art5(made.body)).not.toMatch(/IBAN|_{5}|deschis la/);
+  // Atenționarea de pe fișă rămâne, pentru agent și pentru administrator, dar nu oprește nimic.
   expect((await open(id)).reservationIbanMissing).toBe(true);
   expect((await open(id, ADMIN_A)).reservationIbanMissing).toBe(true);
-  expect(await refusal(() => send(id, { inPerson: true }))).toBe(RESERVATION_IBAN_MISSING);
-  expect((await contract(id)).status).toBe("draft");
-  expect((await db().sql("select id from contract_signature_tokens")).length).toBe(0);
+  expect(RESERVATION_IBAN_NOTICE).toBe("IBAN-ul agenției nu este setat, deci nu apare în contract. Îl poți completa în Setări → Agenție sau poți continua fără el.");
+  const links = await send(id, { inPerson: true });
+  expect((await contract(id)).status).toBe("pending_signature");
+  // IBAN-ul completat după trimitere nu mai intră în contractul trimis.
+  state.banks.set(ORG_A, { iban: IBAN_A, bankName: "Banca Inventată" });
+  const sent = await open(id);
+  expect(sent.contract.body).toBe((await contract(id)).body);
+  expect(art5(sent.contract.body).endsWith(PLAIN_ART5)).toBe(true);
+  expect(sent.reservationIbanMissing).toBe(false);
+  for (const [index, link] of links.entries()) await sign(link.token, index + 1);
+  const signed = await contract(id);
+  expect(signed.status).toBe("signed");
+  expect(art5(signed.body).endsWith(PLAIN_ART5)).toBe(true);
+  expect(flat((await pdfOf(id)).text)).not.toMatch(/RO49|IBAN/);
+});
+
+works(AREA, "RZ7: IBAN-ul completat după creare intră singur în ciornă; cu bifa „Nu trece contul bancar în contract” nu intră niciodată", async () => {
+  const id = await create(AGENT_A, await request({ reservationMethod: "transfer" }));
+  const ticked = await create(AGENT_A, await request({ reservationMethod: "transfer", omitBankAccount: true }));
+  expect(state.bankAsked).toEqual([ORG_A]);
+  expect((await contract(ticked)).body).toBe((await contract(id)).body.replace(/NR\. [^\n]+/, (await contract(ticked)).body.match(/NR\. [^\n]+/)![0]));
+  expect((await open(ticked)).reservationIbanMissing).toBe(false);
   state.banks.set(ORG_A, { iban: IBAN_A, bankName: "Banca Inventată" });
   const filled = await open(id);
   expect(filled.contract.body).toContain("prin transfer bancar în contul agenției, IBAN RO49 AAAA 1B31 0075 9384 0000, deschis la Banca Inventată, denumită în continuare");
   expect(filled.reservationIbanMissing).toBe(false);
+  // Cu bifa pusă, textul rămâne cel fără cont, chiar dacă agenția are IBAN: la deschidere, la PDF și după trimitere.
+  const kept = await open(ticked);
+  expect(art5(kept.contract.body).endsWith(PLAIN_ART5)).toBe(true);
+  expect([kept.reservationIbanMissing, kept.reservationWarnings]).toEqual([false, []]);
+  expect(flat((await pdfOf(ticked)).text)).not.toMatch(/RO49/);
+  await send(ticked, { inPerson: true });
+  expect(art5((await contract(ticked)).body).endsWith(PLAIN_ART5)).toBe(true);
+  expect(readReservation((await contract(ticked)).data)?.input.omitBankAccount).toBe(true);
+  // Creat cu IBAN setat și bifa pusă: tot textul fără cont. Fără bifă: textul de până acum.
+  const tickedLater = await create(AGENT_A, await request({ reservationMethod: "transfer", omitBankAccount: true }));
+  expect(art5((await contract(tickedLater)).body).endsWith(PLAIN_ART5)).toBe(true);
+  const withAccount = await create(AGENT_A, await request({ reservationMethod: "transfer" }));
+  expect((await contract(withAccount)).body).toContain("prin transfer bancar în contul agenției, IBAN RO49 AAAA 1B31 0075 9384 0000, deschis la Banca Inventată, denumită în continuare „suma de rezervare”.");
+  // La numerar bifa nu are efect și nu se salvează nimic despre cont.
+  const cash = await create(AGENT_A, await request({ omitBankAccount: true }));
+  expect((await contract(cash)).body).toContain("în numerar, în limita plafonului legal, denumită");
   await send(id, { inPerson: true });
   expect((await contract(id)).status).toBe("pending_signature");
   // Jurnalul nu conține IBAN-ul.
   expect(JSON.stringify(await db().sql("select * from audit_logs"))).not.toMatch(/RO49|AAAA1B31/);
+});
+
+works(AREA, "RZ7: ciorna veche cu linie de completat — fără IBAN linia dispare la deschidere, cu IBAN contul îi ia locul; textul schimbat de mână rămâne", async () => {
+  const old = async () => {
+    const id = await create(AGENT_A, await request({ reservationMethod: "transfer" }));
+    await db().pg.exec(`update contracts set body = replace(body, 'în contul agenției, denumită', 'în contul agenției, IBAN ${IBAN_BLANK}, denumită') where id = '${id}'`);
+    expect((await contract(id)).body).toContain(`prin transfer bancar în contul agenției, IBAN ${IBAN_BLANK}, denumită în continuare`);
+    return id;
+  };
+  const first = await old();
+  const opened = await open(first);
+  expect(art5(opened.contract.body).endsWith(PLAIN_ART5)).toBe(true);
+  expect(opened.contract.body).not.toContain(IBAN_BLANK);
+  expect((await contract(first)).body).toBe(opened.contract.body);
+  const second = await old();
+  state.banks.set(ORG_A, { iban: IBAN_A, bankName: null });
+  expect((await open(second)).contract.body).toContain("prin transfer bancar în contul agenției, IBAN RO49 AAAA 1B31 0075 9384 0000, denumită în continuare");
+  // Agentul a scris el altceva în locul liniei: textul lui rămâne, cu avertisment.
+  state.banks.clear();
+  const third = await old();
+  const made = await contract(third);
+  const { editBody } = await import("./life");
+  await editBody(third, made.body.replace(`IBAN ${IBAN_BLANK}`, "IBAN comunicat separat"), made.title);
+  state.banks.set(ORG_A, { iban: IBAN_A, bankName: null });
+  const edited = await open(third);
+  expect(edited.contract.body).toContain("în contul agenției, IBAN comunicat separat, denumită");
+  expect(edited.reservationWarnings).toEqual(["Contul bancar a fost modificat de mână în text, de aceea nu se mai actualizează automat. Verifică-l înainte de semnare."]);
 });
 
 works(AREA, "Trimiterea este refuzată pe server când data actului a trecut sau cursul lipsește", async () => {
@@ -272,6 +340,22 @@ works(AREA, "Bilingv: cursul nou schimbă valorile în ambele coloane fără nic
   for (const value of ["8.100,00", "5,4000", "05.01.2027", "RO49 AAAA 1B31 0075 9384 0000"]) expect(row.translated).toContain(value);
   for (const value of ["8.024,10", "5,3494", "04.01.2027", IBAN_BLANK]) expect(row.translated).not.toContain(value);
   expect(after.data["translationReview"]).toBeTruthy();
+  // RZ7: contractul a fost creat fără IBAN, deci cu textul fără cont în ambele coloane; varianta „cu cont” a rândului a fost
+  // tradusă o dată, la creare, iar IBAN-ul completat mai târziu a intrat fără niciun apel AI.
+  const madeRow = (made.data["translation"] as { body: { paragraphs: { ro: string; translated: string }[] } }).body.paragraphs.find((item) => item.ro.startsWith("Art. 5"))!;
+  expect(madeRow.ro).toContain("prin transfer bancar în contul agenției, denumită");
+  expect(madeRow.translated).not.toMatch(/RO49|_{5}/);
+  expect((made.data["reservation"] as { paymentAlt?: { ro: string } }).paymentAlt?.ro).toContain(`în contul agenției, IBAN ${IBAN_BLANK}, denumită`);
+  // IBAN-ul șters din Setări: rândul revine, în ambele coloane, la textul fără cont, cu sumele de azi.
+  state.banks.clear();
+  expect((await open(id)).reservationWarnings).toEqual([]);
+  const clearedRow = ((await contract(id)).data["translation"] as { body: { paragraphs: { ro: string; translated: string }[] } }).body.paragraphs.find((item) => item.ro.startsWith("Art. 5"))!;
+  expect(clearedRow.ro).toContain("din 05.01.2027, prin transfer bancar în contul agenției, denumită");
+  for (const value of ["8.100,00", "5,4000", "05.01.2027"]) expect(clearedRow.translated).toContain(value);
+  expect(clearedRow.translated).not.toMatch(/RO49|_{5}/);
+  state.banks.set(ORG_A, { iban: IBAN_A, bankName: null });
+  expect((await open(id)).reservationWarnings).toEqual([]);
+  expect(((await contract(id)).data["translation"] as { body: { paragraphs: { ro: string; translated: string }[] } }).body.paragraphs.find((item) => item.ro.startsWith("Art. 5"))!.translated).toContain("RO49 AAAA 1B31 0075 9384 0000");
   const pdf = await pdfOf(id);
   keepPdf("16-rezervare-bilingv", pdf.bytes);
   expect(flat(pdf.text)).toContain("8.100,00");
@@ -360,11 +444,20 @@ works(AREA, "RZ2B: pe telefon, contractul apare în listă și în fișă cu num
   const detail = await mobile.mobileContract(supabase, AGENT_A, id);
   expect(ContractDetail.safeParse(detail).success).toBe(true);
   expect(detail.parties.map((party) => party.roleLabel)).toEqual(["Agent", "Cumpărător"]);
-  // Fără IBAN, trimiterea este refuzată cu propoziția de pe site și starea 409, nu cu o eroare de server.
+  // Fără curs BNR, trimiterea este refuzată cu propoziția de pe site și starea 409, nu cu o eroare de server.
   // („Semnează pe loc” trece prin aceleași verificări ca „Trimite la semnat”, fără e-mail.)
-  const refused = await mobile.mobileContractSignHere(supabase, AGENT_A, id, detail.parties.find((party) => party.roleLabel === "Cumpărător")!.id).catch((problem: unknown) => problem);
-  expect(refused).toMatchObject({ status: 409, message: RESERVATION_IBAN_MISSING });
+  const buyerId = detail.parties.find((party) => party.roleLabel === "Cumpărător")!.id;
+  state.rate = null;
+  const refused = await mobile.mobileContractSignHere(supabase, AGENT_A, id, buyerId).catch((problem: unknown) => problem);
+  expect(refused).toMatchObject({ status: 409, message: BNR_RATE_UNAVAILABLE });
   expect((await contract(id)).status).toBe("draft");
+  // RZ7: fără IBAN, „Semnează pe loc” merge, și din versiunea instalată a aplicației; textul este cel fără cont.
+  state.rate = { day: "2027-01-04", rate: 5.3494 };
+  const here = await mobile.mobileContractSignHere(supabase, AGENT_A, id, buyerId).catch((problem: unknown) => problem);
+  expect(here).not.toBeInstanceOf(Error);
+  expect((here as { status?: number }).status).toBeUndefined();
+  expect((await contract(id)).status).toBe("pending_signature");
+  expect(art5((await contract(id)).body).endsWith(PLAIN_ART5)).toBe(true);
 });
 
 works(AREA, "RZ2C: tipul actului cumpărătorului — scris de mână, ales, de pe fișa clientului, a doua persoană; fără `docType`, carte de identitate", async (say) => {
@@ -523,13 +616,15 @@ works(AREA, "RZ3: avertismentele, 60 și 61 de zile și IBAN-ul lipsă vin de pe
   const transfer = await phoneDraft({ reservationMethod: "transfer" });
   const forAgent = await agent.check(transfer);
   expect(forAgent.notices).toEqual([{
-    field: "reservationMethod", tone: "bad", title: "IBAN-ul agenției nu este setat.", action: null,
-    text: "Completează-l în Setări → Agenție. Până atunci, contractul nu poate fi trimis la semnat. Cere administratorului să îl completeze.",
+    field: "reservationMethod", tone: "warn", title: null, action: null,
+    text: "IBAN-ul agenției nu este setat, deci nu apare în contract. Îl poți completa în Setări → Agenție sau poți continua fără el. Cere administratorului să îl completeze.",
   }]);
+  expect(forAgent.text.join("\n")).toContain("prin transfer bancar în contul agenției, denumită în continuare");
+  expect(forAgent.text.join("\n")).not.toMatch(/IBAN/);
   expect(forAgent.canCreate).toBe(true);
   const forAdmin = await (await phoneOps(ADMIN_A)).check(transfer);
   expect(forAdmin.notices).toEqual([{
-    field: "reservationMethod", tone: "bad", title: "IBAN-ul agenției nu este setat.", text: "Completează-l în Setări → Agenție. Până atunci, contractul nu poate fi trimis la semnat.",
+    field: "reservationMethod", tone: "warn", title: null, text: "IBAN-ul agenției nu este setat, deci nu apare în contract. Îl poți completa în Setări → Agenție sau poți continua fără el.",
     action: { label: "Deschide Setări agenție", url: "https://crm.habitoo.ro/app/settings?tab=agency#cont-bancar" },
   }]);
   // La numerar nu apare; după setare dispare, iar IBAN-ul stă numai în textul contractului.
@@ -540,6 +635,41 @@ works(AREA, "RZ3: avertismentele, 60 și 61 de zile și IBAN-ul lipsă vin de pe
   expect(set.text.join("\n")).toContain("IBAN RO49 AAAA 1B31 0075 9384 0000");
   const { text: _text, ...rest } = set;
   expect(JSON.stringify(rest)).not.toMatch(/RO49|AAAA/);
+
+  // RZ7: cu bifa pusă, atenționarea dispare și contul nu intră în text, cu sau fără IBAN.
+  const ticked = await phoneDraft({ reservationMethod: "transfer", omitBankAccount: "yes" });
+  const tickedSet = await agent.check(ticked);
+  expect(tickedSet.notices).toEqual([]);
+  expect(tickedSet.text.join("\n")).toContain("prin transfer bancar în contul agenției, denumită în continuare");
+  expect(tickedSet.text.join("\n")).not.toMatch(/IBAN|RO49/);
+  state.banks.clear();
+  expect((await agent.check(ticked)).notices).toEqual([]);
+  const created = await agent.create(ticked) as { id: string };
+  expect(readReservation((await contract(created.id)).data)?.input.omitBankAccount).toBe(true);
+  // Cererea unei versiuni instalate, fără câmpul nou: trece de schema operației, înseamnă „nebifat” și nu este oprită de lipsa IBAN-ului.
+  const { ReservationDraft } = await import("@/lib/api-schemas/mobile");
+  const { omitBankAccount: _new, ...oldForm } = transfer.form as Record<string, string>;
+  const old = { ...transfer, form: oldForm };
+  expect(ReservationDraft.safeParse(old).success).toBe(true);
+  const oldCheck = await agent.check(old);
+  expect(oldCheck.canCreate).toBe(true);
+  expect(oldCheck.notices.map((notice) => notice.tone)).toEqual(["warn"]);
+  const oldMade = await agent.create(old) as { id: string };
+  const saved = await contract(oldMade.id);
+  expect(readReservation(saved.data)?.input.omitBankAccount).toBeUndefined();
+  expect(art5(saved.body).endsWith(PLAIN_ART5)).toBe(true);
+  state.banks.set(ORG_A, { iban: IBAN_A, bankName: null });
+  expect((await open(oldMade.id)).contract.body).toContain("IBAN RO49 AAAA 1B31 0075 9384 0000, denumită");
+
+  // Formularul: bifa ajunge numai la versiunea care spune că știe să o deseneze; celelalte primesc câmpurile de până acum.
+  const ops = await import("@/lib/mobile-reservation.server");
+  const fieldsOf = (info: Awaited<ReturnType<typeof ops.mobileReservationForm>>) => info.steps.flatMap((step) => step.sections.flatMap((section) => section.fields));
+  const { supabase } = actAs(AGENT_A);
+  expect(fieldsOf(await ops.mobileReservationForm(supabase as never, AGENT_A, {})).some((field) => field.type === "check")).toBe(false);
+  expect(fieldsOf(await ops.mobileReservationForm(supabase as never, AGENT_A, { knows: ["check"] })).filter((field) => field.type === "check")).toEqual([{
+    field: "omitBankAccount", type: "check", label: "Nu trece contul bancar în contract", options: [], placeholder: null, maxLength: null,
+    shownWhen: { field: "reservationMethod", values: ["transfer"] },
+  }]);
 });
 
 works(AREA, "RZ3: reîncercarea nu creează două contracte, iar versiunea instalată nu primește tipul în filtre", async () => {

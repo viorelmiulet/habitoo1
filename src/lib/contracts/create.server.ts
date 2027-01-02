@@ -15,7 +15,7 @@ import { orgPrintedCui } from "@/lib/company-vat";
 import { agencySeat, commaDiacriticsDeep, commissionIsSum, fullPropertyAddress, printedCommission, roAmount, roDate } from "@/lib/contracts/printed";
 import { contractTemplateVars, mergeStoredIdentity } from "@/lib/contracts/template-vars";
 import { RESERVATION_KIND, RESERVATION_KIND_LABEL, RESERVATION_PARTIES_MISSING, withReservationDocTypes } from "@/lib/contracts/reservation";
-import { contractKindLabels, type TemplateVars } from "@/lib/contracts/templates";
+import { contractKindLabels, renderTemplate, type TemplateVars } from "@/lib/contracts/templates";
 import type { ContractTranslation, TranslationDeps } from "@/lib/contracts/translation";
 import { contractDataAfter, retranslateInventory } from "@/lib/contracts/translation-edit";
 import { lazyTranslationDeps, translated } from "@/lib/contracts/translation-lazy";
@@ -31,7 +31,19 @@ export type ContractCreateInput = Omit<CreateContractInput, "kind"> & { kind: Cr
 export type ContractCreateExtension = (info: {
   org: Record<string, unknown> & { email?: string | null; phone?: string | null; legal_representative_title?: string | null } | null;
   parties: readonly { role: string; email?: string | undefined; phone?: string | undefined }[];
-}) => { body: (template: string) => string; vars: TemplateVars; data: Record<string, unknown> };
+}) => {
+  body: (template: string) => string; vars: TemplateVars; data: Record<string, unknown>;
+  /**
+   * RZ7: numai la un contract bilingv, după traducerea textului: date în plus de pus pe contract, cu rânduri de șablon
+   * traduse prin aceeași cale ca textul (valorile ca marcaje). Ce întoarce înlocuiește cheile din `data`.
+   */
+  translatedData?: (info: {
+    template: string;
+    rows: readonly { ro: string; translated: string }[];
+    render: (line: string) => string;
+    translateLine: (line: string) => Promise<{ ro: string; translated: string; values?: string[] }>;
+  }) => Promise<Record<string, unknown>>;
+};
 
 /** CR1: numărul tipărit este unic pe agenție, tip, serie și număr (`contracts_c2_document_number_uidx`). */
 export const CONTRACT_NUMBER_TAKEN = "Numărul contractului este deja folosit în agenția ta.";
@@ -240,6 +252,21 @@ export async function createContractCore(ctx: ContractCtx, input: ContractCreate
     inventory: data.includeInventory === true ? inventoryForContract : null,
   }, () => deps.translation(ctx.userId))); // furnizorul AI se încarcă doar pentru contractele bilingve
 
+  const extraTranslated = extra?.translatedData && translation && data.secondLanguage
+    ? await extra.translatedData({
+        template: template.body,
+        rows: translation.body.paragraphs,
+        render: (line) => renderTemplate(line, { ...vars, ...extra.vars }),
+        translateLine: async (line) => {
+          const one = await translated(() => newContractText(
+            { source: { type: "template", body: line, vars: { ...vars, ...extra.vars } }, language: data.secondLanguage }, () => deps.translation(ctx.userId)));
+          const row = one.translation?.body.paragraphs[0];
+          if (!row) throw new Error("Rândul nu a putut fi tradus.");
+          return row;
+        },
+      })
+    : null;
+
   const title = data.title ?? (
     data.kind === "rent_agreement" && !data.propertyId
       ? `${contractKindLabels.rent_agreement} — ${data.manualPropertyAddress}`.slice(0, 200)
@@ -286,6 +313,7 @@ export async function createContractCore(ctx: ContractCtx, input: ContractCreate
           handoverDate: data.startDate ?? null,
         },
         ...(extra ? extra.data : {}),
+        ...(extraTranslated ?? {}),
         ...(data.requestId ? { createRequestId: data.requestId } : {}),
         ...(translation ? { secondLanguage: translation.language, translation } : {}),
       } as never,

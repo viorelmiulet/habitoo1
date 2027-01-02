@@ -183,7 +183,7 @@ describe("RZ2B previzualizarea", () => {
     const parties = [AGENT, BUYER];
     // Ce face serverul la creare: opțiunile în șablon, apoi variabilele comune și cele ale rezervării.
     const server = renderContractBody({
-      type: "template", body: expandReservationTemplate(RESERVATION_TEMPLATE_BODY, input, reservationPeople(ORG, parties), true),
+      type: "template", body: expandReservationTemplate(RESERVATION_TEMPLATE_BODY, input, reservationPeople(ORG, parties), { iban: true, bank: true }),
       vars: {
         ...contractTemplateVars({ kind: "reservation", org: ORG, profile: PROFILE, property: null, client: BUYER, parties, price: 100000, currency: "EUR", commission: null, viewingProperties: [], propertyPlace: true }),
         ...reservationVars(input, printed, { representativeTitle: "administrator" }),

@@ -59,7 +59,7 @@ async function templatesFor(orgId: string) {
   return (data ?? []).map((row) => ({ id: row.id, name: row.name, body: row.body, isPlatform: row.organization_id === null }));
 }
 
-export async function mobileReservationForm(db: Db, userId: string, ask: { propertyId?: string | undefined; leadId?: string | undefined }) {
+export async function mobileReservationForm(db: Db, userId: string, ask: { propertyId?: string | undefined; leadId?: string | undefined; knows?: string[] | undefined }) {
   await assertMobileOrgActive(userId);
   const ctx: Ctx = { supabase: db, userId };
   return ruled(async () => {
@@ -80,7 +80,7 @@ export async function mobileReservationForm(db: Db, userId: string, ask: { prope
     const property = await propertyFor(db, ask.propertyId ?? lead?.property_id ?? undefined);
     const filled = property ? fillReservationFromProperty(reservationFormOf({ locality }), property) : null;
     return mobileReservationFormInfo({
-      templates, series: seriesError ? null : (series ?? []), readiness, locality, today: context.today,
+      templates, series: seriesError ? null : (series ?? []), readiness, locality, today: context.today, knows: ask.knows,
       start: property && filled ? { id: property.id, label: propertyLabel(property) || "Proprietate fără titlu", form: filled.form, fill: filled.fill as Record<string, string> } : null,
     });
   });

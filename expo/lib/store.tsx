@@ -223,7 +223,7 @@ import { ARGUS_CACHE_MS, type ArgusDetail, type ArgusFilters, type ArgusPage, ty
 import { type ContractContactPrefill, type ContractDraft, type ContractForm, type ContractPropertyPrefill, type DocType, type DraftCheck, type IdentityScan, type InventoryItem, readContractForm, readPropertyPrefill, readScan } from "./contract-new";
 import type { IdPhoto } from "./id-photo-types";
 import { CONTRACT_KNOWS, type ContractDetail, type ContractFilters, contractFilterInput, type ContractLink, type ContractList, contractProblem, NO_CONTRACT_FILTERS } from "./contracts";
-import type { ReservationAnswer, ReservationDraft, ReservationInfo, ReservationValues } from "./reservation-new";
+import { RESERVATION_FORM_KNOWS, type ReservationAnswer, type ReservationDraft, type ReservationInfo, type ReservationValues } from "./reservation-new";
 import { sampleReservationCheck, sampleReservationForm } from "./sample-reservation";
 import { problemKind, problemText, serverSentence } from "./problems";
 import { sampleReservationCreate, sampleReservationProperty, sampleContractCheck, sampleContractContact, sampleContractCreate, sampleContractForm, sampleContractInventory, sampleContractProperties, sampleContractProperty, sampleContractScan } from "./sample-data";
@@ -1988,7 +1988,7 @@ export function StoreProvider({ userId, children }: { userId: string | null; chi
   const checkContractDraft = useCallback(async (draft: ContractDraft) => (isSampleData() ? sampleContractCheck(draft) : checkMobileContractDraft(draft)), []);
   const createContract = useCallback(async (draft: ContractDraft) => (isSampleData() ? sampleContractCreate(draft) : (draft.secondLanguage ? requireAiConsent() : Promise.resolve()).then(() => createMobileContract(draft))), []);
   // Contract de rezervare. The form lives in its screen, like „Contract nou”; nothing of it is kept here.
-  const fetchReservationForm = useCallback(async (from: { propertyId?: string; leadId?: string }) => (isSampleData() ? sampleReservationForm() : getMobileReservationForm(from)), []);
+  const fetchReservationForm = useCallback(async (from: { propertyId?: string; leadId?: string }) => (isSampleData() ? sampleReservationForm() : getMobileReservationForm({ ...from, knows: RESERVATION_FORM_KNOWS })), []);
   const fillReservationProperty = useCallback(async (ask: { propertyId: string; form: ReservationValues; fill: Record<string, string | undefined> }) => {
     if (!isSampleData()) return fillMobileReservationProperty(ask);
     const found = sampleReservationProperty(ask);

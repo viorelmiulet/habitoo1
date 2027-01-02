@@ -163,7 +163,11 @@ describe("RZ2B atenționarea IBAN", () => {
 
   it("administratorul vede butonul către Setări, deschis în filă nouă", async () => {
     await render({ reservationMethod: "transfer" }, { ibanMissing: true, admin: true });
-    expect(box()!.textContent).toBe("IBAN-ul agenției nu este setat.Completează-l în Setări → Agenție. Până atunci, contractul nu poate fi trimis la semnat.Deschide Setări agenție");
+    expect(box()!.textContent).toBe("IBAN-ul agenției nu este setat, deci nu apare în contract. Îl poți completa în Setări → Agenție sau poți continua fără el.Deschide Setări agenție");
+    // RZ7: stilul de avertizare (auriu), nu roșu.
+    expect(box()!.className).toContain("bg-gold-tint");
+    expect(box()!.className).not.toMatch(/destructive|danger/);
+    expect(box()!.querySelector(".text-destructive")).toBeNull();
     const link = box()!.querySelector("a")!;
     expect(link.getAttribute("href")).toBe("/app/settings?tab=agency#cont-bancar");
     expect(link.getAttribute("target")).toBe("_blank");
@@ -171,12 +175,32 @@ describe("RZ2B atenționarea IBAN", () => {
 
   it("agentul vede îndemnul, fără buton", async () => {
     await render({ reservationMethod: "transfer" }, { ibanMissing: true, admin: false });
-    expect(box()!.textContent).toBe("IBAN-ul agenției nu este setat.Completează-l în Setări → Agenție. Până atunci, contractul nu poate fi trimis la semnat.Cere administratorului să îl completeze.");
+    expect(box()!.textContent).toBe("IBAN-ul agenției nu este setat, deci nu apare în contract. Îl poți completa în Setări → Agenție sau poți continua fără el.Cere administratorului să îl completeze.");
     expect(box()!.querySelector("a")).toBeNull();
   });
 
   it("cu IBAN setat nu apare nimic", async () => {
     await render({ reservationMethod: "transfer" }, { ibanMissing: false, admin: true });
     expect(box()).toBeNull();
+  });
+
+  it("RZ7: bifa „Nu trece contul bancar în contract” apare numai la Transfer bancar, nebifată; bifată, atenționarea dispare", async () => {
+    const tick = () => host!.querySelector<HTMLButtonElement>("#rz-omitBankAccount");
+    await render({}, { ibanMissing: true, admin: false });
+    expect(tick()).toBeNull();
+    await pick("Cum se plătește", "Numerar");
+    expect(tick()).toBeNull();
+    await pick("Cum se plătește", "Transfer bancar");
+    expect(tick()!.getAttribute("aria-checked")).toBe("false");
+    expect(host!.querySelector('label[for="rz-omitBankAccount"]')!.textContent).toBe("Nu trece contul bancar în contract");
+    expect(current.omitBankAccount).toBe("");
+    expect(box()).not.toBeNull();
+    await act(async () => tick()!.click());
+    expect(tick()!.getAttribute("aria-checked")).toBe("true");
+    expect(current.omitBankAccount).toBe("yes");
+    expect(box()).toBeNull();
+    await act(async () => tick()!.click());
+    expect(current.omitBankAccount).toBe("");
+    expect(box()).not.toBeNull();
   });
 });

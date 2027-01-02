@@ -5,7 +5,7 @@
  */
 import { commaDiacriticsDeep, printedCommission } from "./printed";
 import {
-  DEFAULT_VAT_RATE, RESERVATION_KIND, RESERVATION_MAX_DAYS, expandReservationTemplate, printedDay, printedRate, printedRon, reservationDateRefusal,
+  DEFAULT_VAT_RATE, RESERVATION_KIND, RESERVATION_MAX_DAYS, accountOf, expandReservationTemplate, reservationPrintedBank, printedDay, printedRate, printedRon, reservationDateRefusal,
   reservationInput, reservationPeople, reservationVars, reservationWarnings, ronFor, withReservationDocTypes,
   type BnrRate, type ReservationBank, type ReservationInput, type ReservationPrinted,
 } from "./reservation";
@@ -35,6 +35,8 @@ export type ReservationForm = {
   creditEur: string;
   reservationEur: string;
   reservationMethod: "" | ReservationInput["reservationMethod"];
+  /** RZ7: bifa „Nu trece contul bancar în contract”; `"yes"` = bifată. Contează numai la Transfer bancar. */
+  omitBankAccount: "" | "yes";
   notary: ReservationInput["notary"];
   deedDate: string;
   buyerCommission: ReservationInput["buyerCommission"];
@@ -50,7 +52,7 @@ export function emptyReservationForm(locality = ""): ReservationForm {
     parking: "none", parkingNumber: "",
     landShare: "later", roadShare: "later", roadShareValue: "", roadCadastralNumber: "",
     priceEur: "", vat: "", vatRate: String(DEFAULT_VAT_RATE), payment: "", creditEur: "",
-    reservationEur: "", reservationMethod: "", notary: "seller", deedDate: "", buyerCommission: "none", locality,
+    reservationEur: "", reservationMethod: "", omitBankAccount: "", notary: "seller", deedDate: "", buyerCommission: "none", locality,
   };
 }
 
@@ -106,6 +108,8 @@ function candidate(form: ReservationForm) {
     creditEur: form.payment === "credit" ? parseAmount(form.creditEur) ?? undefined : undefined,
     reservationEur: parseAmount(form.reservationEur) ?? undefined,
     reservationMethod: form.reservationMethod || undefined,
+    // RZ7: bifa se salvează numai la transfer; la numerar nu are efect.
+    ...(form.reservationMethod === "transfer" && form.omitBankAccount === "yes" ? { omitBankAccount: true } : {}),
     notary: form.notary,
     deedDate: form.deedDate || undefined,
     buyerCommission: form.buyerCommission,
@@ -273,7 +277,7 @@ export function reservationPreviewText(input: ReservationPreviewInput): string {
   const transfer = draft.reservationMethod === "transfer";
   const printed: ReservationPrinted = {
     ron: eur !== undefined && input.rate ? ronFor(eur, input.rate.rate) : 0, rate: input.rate?.rate ?? 0, rateDay: input.rate?.day ?? "",
-    iban: transfer ? input.bank?.iban?.trim() || null : null, bankName: transfer ? input.bank?.bankName?.trim() || null : null,
+    ...reservationPrintedBank({ reservationMethod: transfer ? "transfer" : "cash", omitBankAccount: draft.omitBankAccount }, input.bank),
   };
   // Pentru randare, alegerile nefăcute primesc o variantă oarecare; fragmentele lor sunt înlocuite cu linie mai jos.
   const choices = {
@@ -281,7 +285,7 @@ export function reservationPreviewText(input: ReservationPreviewInput): string {
     reservationMethod: draft.reservationMethod ?? "cash", vatRate: draft.vatRate ?? DEFAULT_VAT_RATE, deedDate: draft.deedDate ?? "",
   } as ReservationInput;
   const client = clean.parties.find((party) => party.role !== "agent") ?? clean.parties[0] ?? { role: "client", fullName: "" };
-  const body = expandReservationTemplate(input.templateBody, choices, reservationPeople(clean.org as { email?: string | null; phone?: string | null } | null, clean.parties), Boolean(printed.bankName), unchosen(clean.form));
+  const body = expandReservationTemplate(input.templateBody, choices, reservationPeople(clean.org as { email?: string | null; phone?: string | null } | null, clean.parties), accountOf(printed), unchosen(clean.form));
   const property = clean.property as { price?: number | null; commission?: string | null } | null;
   const vars: TemplateVars = {
     ...contractTemplateVars({
