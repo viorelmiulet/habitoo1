@@ -216,6 +216,13 @@ export default function RootLayout() {
                         <Stack.Screen name="platform/registrations/index" options={{ title: "Cereri de înscriere" }} />
                         <Stack.Screen name="platform/registrations/[id]" options={{ title: "Cerere de înscriere" }} />
                         <Stack.Screen name="platform/subscriptions/index" options={{ title: "Cereri abonament" }} />
+                        <Stack.Screen name="platform/users/[id]" options={{ title: "Utilizator" }} />
+                        <Stack.Screen name="platform/edit" options={{ title: "Editează" }} />
+                        <Stack.Screen name="platform/deletion" options={{ title: "Ștergere" }} />
+                        <Stack.Screen name="platform/states/index" options={{ title: "Stare agenții" }} />
+                        <Stack.Screen name="platform/audit/index" options={{ title: "Jurnal audit" }} />
+                        <Stack.Screen name="platform/deleted/index" options={{ title: "Elemente șterse" }} />
+                        <Stack.Screen name="platform/qa/index" options={{ title: "Date de test" }} />
                         <Stack.Screen name="reports/index" options={{ title: "Rapoarte" }} />
                         <Stack.Screen name="developments/index" options={{ title: "Ansambluri" }} />
                         <Stack.Screen name="developments/[id]" options={{ title: "Ansamblu" }} />

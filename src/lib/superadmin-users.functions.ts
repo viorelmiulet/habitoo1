@@ -6,11 +6,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertNoActiveImpersonation } from "@/lib/impersonation.functions";
-import {
-  AVATAR_UPLOAD_MAX_BYTES,
-  applyProfileUpdateEmailFirst,
-  emailChanged,
-} from "@/lib/superadmin-user-profile";
+import { AVATAR_UPLOAD_MAX_BYTES, platformUserPatchSchema } from "@/lib/superadmin-user-profile";
 
 type AuthContext = {
   supabase: {
@@ -46,6 +42,9 @@ export type PlatformUser = {
   last_sign_in_at: string | null;
 };
 
+/** Ce se poate schimba la un cont din „Editează contul”. */
+export type PlatformUserPatch = z.infer<typeof profilePatch>;
+
 export type PlatformUsersOverview = {
   users: PlatformUser[];
   organizations: { id: string; name: string; logo_path: string | null }[];
@@ -75,15 +74,7 @@ export const getUserWorkload = createServerFn({ method: "POST" })
     return (result ?? {}) as Record<string, number>;
   });
 
-const profilePatch = z.object({
-  userId: z.string().uuid(),
-  full_name: z.string().trim().min(2, "Numele este obligatoriu."),
-  email: z.string().trim().email("Email invalid.").nullable(),
-  phone: z.string().trim().max(40).nullable(),
-  job_title: z.string().trim().max(80).nullable(),
-  role: z.enum(["agent", "agency_admin"]).nullable(),
-  organizationId: z.string().uuid().nullable(),
-});
+const profilePatch = platformUserPatchSchema;
 
 /** Editarea unui profil: date de contact, rol și agenție. Totul jurnalizat în audit_logs. */
 export const updatePlatformUser = createServerFn({ method: "POST" })
@@ -92,98 +83,8 @@ export const updatePlatformUser = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<{ ok: true }> => {
     const actorId = await assertSuperadmin(context as AuthContext);
     await assertNoActiveImpersonation(actorId);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-    const { data: before, error: beforeError } = await supabaseAdmin
-      .from("profiles")
-      .select("id,full_name,email,phone,job_title,organization_id")
-      .eq("id", data.userId)
-      .maybeSingle();
-    if (beforeError) throw new Error(beforeError.message);
-    if (!before) throw new Error("Utilizatorul nu există.");
-
-    const { data: rolesBefore } = await supabaseAdmin
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", data.userId);
-    const roleList = (rolesBefore ?? []).map((r) => r.role as string);
-    const isSuperadmin = roleList.includes("superadmin");
-
-    // 1–2. Întâi emailul de login; profilul se actualizează doar dacă acesta a reușit.
-    await applyProfileUpdateEmailFirst({
-      emailChanged: emailChanged(data.email, before.email),
-      updateAuthEmail: async () => {
-        const { error } = await supabaseAdmin.auth.admin.updateUserById(data.userId, {
-          email: data.email as string,
-          email_confirm: true,
-        });
-        return { error };
-      },
-      updateProfile: async () => {
-        const { error } = await supabaseAdmin
-          .from("profiles")
-          .update({
-            full_name: data.full_name,
-            email: data.email,
-            phone: data.phone,
-            job_title: data.job_title,
-          })
-          .eq("id", data.userId);
-        return { error };
-      },
-    });
-
-    // 3. Agenția (funcție dedicată, cu audit propriu).
-    if (data.organizationId !== before.organization_id) {
-      if (isSuperadmin)
-        throw new Error("Agenția unui superadmin nu se schimbă din această pagină.");
-      const { error: moveError } = await supabaseAdmin.rpc("admin_change_user_organization", {
-        _user_id: data.userId,
-        _new_org: data.organizationId as string,
-      });
-      if (moveError) throw new Error(moveError.message);
-      // HomeDirect: agentul a ieșit din agenția veche (idempotent, best effort).
-      if (before.organization_id) {
-        const { removeHomedirectAgent } = await import("@/lib/portals/homedirect/load.server");
-        await removeHomedirectAgent(before.organization_id, data.userId).catch(() => undefined);
-      }
-    }
-
-    // 4. Rolul în agenție (superadminii nu sunt atinși).
-    if (data.role && !isSuperadmin && !roleList.includes(data.role)) {
-      const { error: delError } = await supabaseAdmin
-        .from("user_roles")
-        .delete()
-        .eq("user_id", data.userId)
-        .in("role", ["agent", "agency_admin"]);
-      if (delError) throw new Error(delError.message);
-      const { error: insError } = await supabaseAdmin.from("user_roles").insert({
-        user_id: data.userId,
-        organization_id: data.organizationId,
-        role: data.role,
-      });
-      if (insError) throw new Error(insError.message);
-    }
-
-    await supabaseAdmin.from("audit_logs").insert({
-      organization_id: data.organizationId,
-      actor_id: actorId,
-      action: "user.profile_updated",
-      entity: "profiles",
-      entity_id: data.userId,
-      old_values: { ...before, roles: roleList },
-      new_values: {
-        full_name: data.full_name,
-        email: data.email,
-        phone: data.phone,
-        job_title: data.job_title,
-        organization_id: data.organizationId,
-        role: data.role,
-      },
-      created_by: actorId,
-    });
-
-    return { ok: true };
+    const { updatePlatformUserCore } = await import("@/lib/superadmin-users.server");
+    return updatePlatformUserCore(actorId, data);
   });
 
 /** Activare / dezactivare cont. */
@@ -208,29 +109,8 @@ export const setPlatformUserPublicProfileHidden = createServerFn({ method: "POST
   .handler(async ({ data, context }): Promise<{ ok: true }> => {
     const actorId = await assertSuperadmin(context as AuthContext);
     await assertNoActiveImpersonation(actorId);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: before } = await supabaseAdmin
-      .from("profiles")
-      .select("public_profile_hidden,organization_id")
-      .eq("id", data.userId)
-      .maybeSingle();
-    if (!before) throw new Error("Utilizatorul nu a fost găsit.");
-    const { error } = await supabaseAdmin
-      .from("profiles")
-      .update({ public_profile_hidden: data.hidden })
-      .eq("id", data.userId);
-    if (error) throw new Error(error.message);
-    await supabaseAdmin.from("audit_logs").insert({
-      organization_id: before.organization_id ?? null,
-      actor_id: actorId,
-      action: data.hidden ? "user.public_profile_hidden" : "user.public_profile_shown",
-      entity: "profiles",
-      entity_id: data.userId,
-      old_values: { public_profile_hidden: before.public_profile_hidden },
-      new_values: { public_profile_hidden: data.hidden },
-      created_by: actorId,
-    });
-    return { ok: true };
+    const { setPlatformUserPublicProfileHiddenCore } = await import("@/lib/superadmin-users.server");
+    return setPlatformUserPublicProfileHiddenCore(actorId, data);
   });
 
 /** Realocare independentă: mută tot ce e asignat sursei către destinație. */
@@ -242,28 +122,8 @@ export const reassignUserData = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<Record<string, number>> => {
     const actorId = await assertSuperadmin(context as AuthContext);
     await assertNoActiveImpersonation(actorId);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [{ data: from }, { data: to }] = await Promise.all([
-      supabaseAdmin.from("profiles").select("organization_id").eq("id", data.fromUserId).maybeSingle(),
-      supabaseAdmin.from("profiles").select("organization_id").eq("id", data.toUserId).maybeSingle(),
-    ]);
-    // Altă agenție: aceeași logică ca la ștergere (retrageri, poze mutate), în fundal,
-    // fără ștergerea utilizatorului sursă.
-    if (from && to && from.organization_id !== to.organization_id) {
-      const { startAccountDeletion, supabaseDeletionStore } = await import("@/lib/account-deletion.server");
-      await startAccountDeletion(supabaseDeletionStore(supabaseAdmin), {
-        actorId, kind: "user", targetId: data.fromUserId, mode: "reassign",
-        reassignToUserId: data.toUserId, deleteTarget: false,
-      });
-      return {};
-    }
-    const { data: result, error } = await supabaseAdmin.rpc("superadmin_reassign_user_data", {
-      _from: data.fromUserId,
-      _to: data.toUserId,
-      _actor: actorId,
-    });
-    if (error) throw new Error(error.message);
-    return (result ?? {}) as Record<string, number>;
+    const { reassignUserDataCore } = await import("@/lib/superadmin-users.server");
+    return reassignUserDataCore(actorId, data);
   });
 
 export type DeleteUserResult = {

@@ -58,59 +58,8 @@ export const seedQaDemo = createServerFn({ method: "POST" })
   .validator((data: unknown) => z.object({ mode: z.enum(["seed", "reset"]) }).parse(data))
   .handler(async ({ data, context }): Promise<SeedResult> => {
     const actorId = await assertSuperadmin(context);
-    const { admin, seed } = await loadServer();
-
-    let org = await seed.findQaOrganization(admin);
-    let removed: Record<string, number> | undefined;
-
-    if (!org) {
-      org = await seed.createQaOrganization(admin, actorId);
-      await seed.writeQaAudit(admin, {
-        actorId,
-        action: "qa.org_created",
-        orgId: org.id,
-        values: { name: org.name, slug: org.slug },
-      });
-    } else if (org.demo_seeded_at && data.mode !== "reset") {
-      throw new Error(
-        "Agenția QA este deja populată. Folosește „Resetare date demo” pentru a o repopula.",
-      );
-    } else {
-      // Reset explicit sau curățarea resturilor unui seed anterior eșuat (agenția există, dar nu e marcată ca populată).
-      // Funcția DB refuză orice organizație fără is_demo = true.
-      removed = await seed.resetQaData(admin, org.id);
-      const removedTotal = Object.values(removed).reduce((a, b) => a + b, 0);
-      if (data.mode === "reset" || removedTotal > 0) {
-        await seed.writeQaAudit(admin, {
-          actorId,
-          action: "qa.reset",
-          orgId: org.id,
-          values: { removed, mode: data.mode },
-        });
-      }
-    }
-
-    const users = await seed.ensureDemoUsers(admin, org.id, { rotatePasswords: false });
-    const summary = await seed.seedQaData(admin, org.id, users.ids, actorId);
-    await seed.writeQaAudit(admin, {
-      actorId,
-      action: data.mode === "reset" ? "qa.reseeded" : "qa.seeded",
-      orgId: org.id,
-      values: {
-        counts: summary.counts,
-        version: seed.QA_SEED_VERSION,
-        users_created: users.credentials.filter((c) => c.created).length,
-      },
-    });
-
-    return {
-      organizationId: org.id,
-      organizationName: org.name,
-      mode: data.mode,
-      credentials: users.credentials,
-      summary,
-      removed,
-    };
+    const { seedQaDemoCore } = await import("@/lib/qa-actions.server");
+    return seedQaDemoCore(actorId, data.mode);
   });
 
 /** Regenerează parolele conturilor demo (doar conturile @demo, niciodată superadmini). */
@@ -137,15 +86,6 @@ export const purgeQaDemo = createServerFn({ method: "POST" })
   .validator((data: unknown) => z.object({ confirmation: z.literal("ȘTERGE") }).parse(data))
   .handler(async ({ context }): Promise<{ deletedUsers: number; organizationName: string }> => {
     const actorId = await assertSuperadmin(context);
-    const { admin, seed } = await loadServer();
-    const org = await seed.findQaOrganization(admin);
-    if (!org) throw new Error("Nu există o agenție QA de curățat.");
-    const result = await seed.purgeQaOrganization(admin, org.id);
-    await seed.writeQaAudit(admin, {
-      actorId,
-      action: "qa.purged",
-      orgId: org.id,
-      values: { name: org.name, deleted_users: result.deletedUsers },
-    });
-    return { deletedUsers: result.deletedUsers, organizationName: org.name };
+    const { purgeQaDemoCore } = await import("@/lib/qa-actions.server");
+    return purgeQaDemoCore(actorId);
   });

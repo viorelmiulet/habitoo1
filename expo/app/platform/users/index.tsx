@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, View } from "react-native";
 
@@ -17,7 +18,7 @@ import { usePaged } from "@/lib/use-paged";
 
 /**
  * Utilizatori: every account of the platform, with its role, agency and last sign-in. An account can be deactivated
- * or reactivated, after a question; passwords and roles are neither shown nor changed here.
+ * or reactivated, after a question; „Deschide contul” leads to its full card, with every other action.
  */
 export default function UsersScreen() {
   const rise = useRise();
@@ -73,7 +74,7 @@ export default function UsersScreen() {
         loadingLabel="Se încarcă utilizatorii"
         renderItem={({ item, index }) => (
           <Rise by={rise} index={index}>
-            <UserCard user={item} note={already?.id === item.id ? already.message : null} busy={busy} onToggle={() => setAsking(item)} />
+            <UserCard user={item} note={already?.id === item.id ? already.message : null} busy={busy} onToggle={() => setAsking(item)} onOpen={() => router.push({ pathname: "/platform/users/[id]", params: { id: item.id } })} />
           </Rise>
         )}
       />
@@ -82,7 +83,7 @@ export default function UsersScreen() {
   );
 }
 
-function UserCard({ user, note, busy, onToggle }: { user: PlatformUserRow; note: string | null; busy: boolean; onToggle: () => void }) {
+function UserCard({ user, note, busy, onToggle, onOpen }: { user: PlatformUserRow; note: string | null; busy: boolean; onToggle: () => void; onOpen: () => void }) {
   return (
     <View className="gap-[12px] rounded-[20px] bg-card p-[16px]">
       <View className="flex-row items-start gap-[10px]">
@@ -104,6 +105,9 @@ function UserCard({ user, note, busy, onToggle }: { user: PlatformUserRow; note:
       </View>
       <Text className="font-m dark:font-ms text-[13px] leading-[18px] text-muted-foreground">{user.lastSignIn}</Text>
       {note ? <PlatformNote tone="warning">{note}</PlatformNote> : null}
+      <Button className="min-h-[48px]" accessibilityLabel={`Deschide contul ${user.name}`} onPress={onOpen}>
+        Deschide contul
+      </Button>
       {user.toggle ? (
         <Button variant="tinted" className="min-h-[48px]" disabled={busy} accessibilityLabel={`${user.toggle.label} contul ${user.name}`} onPress={onToggle}>
           {user.toggle.label}

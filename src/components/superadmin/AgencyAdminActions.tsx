@@ -24,7 +24,7 @@ import { setOrganizationAiEnabled } from "@/lib/ai/features/features.functions";
 import { PLAN_KEYS, PLAN_LABELS, keepsLegacyPrice, normalizePlan, planAgentLimitLabel, planPriceLabel, planTermRefusal, type PlanKey } from "@/lib/plans";
 import { SUBSCRIPTION_TERM_LABELS, type SubscriptionTerm } from "@/lib/subscription";
 import { ORG_STATUS_LABELS } from "@/lib/superadmin-status";
-import { saveAgencyPlan, setAgencySubscription, updateAgency } from "@/lib/superadmin-agency-actions";
+import { approveAgency, saveAgencyPlan, setAgencyArchived, setAgencyPublicHidden, setAgencySubscription, updateAgency } from "@/lib/superadmin-agency-actions";
 import type { Tables } from "@/integrations/supabase/types";
 
 type Org = Tables<"organizations">;
@@ -75,19 +75,12 @@ function useOrgMutations() {
     onError: (e: Error) => toastError(e),
   });
   const approve = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.rpc("approve_organization", { _org: id });
-      if (error) throw error;
-    },
+    mutationFn: async (id: string) => approveAgency(supabase, id),
     onSuccess: () => done("Agenția a fost aprobată și are acces în aplicație."),
     onError: (e: Error) => toastError(e),
   });
   const setArchived = useMutation({
-    mutationFn: async ({ id, archived }: { id: string; archived: boolean }) => {
-      const { error } = await supabase.from("organizations").update({ archived_at: archived ? new Date().toISOString() : null, archived_by: archived ? (me?.userId ?? null) : null }).eq("id", id);
-      if (error) throw error;
-      await supabase.from("audit_logs").insert({ organization_id: id, actor_id: me?.userId ?? null, action: archived ? "organization.archived" : "organization.unarchived", entity: "organizations", entity_id: id, new_values: { archived } });
-    },
+    mutationFn: async ({ id, archived }: { id: string; archived: boolean }) => setAgencyArchived(supabase, { id, archived, actorId: me?.userId ?? null }),
     onSuccess: (_r, vars) => done(vars.archived ? "Agenția a fost arhivată." : "Agenția a fost reactivată."),
     onError: (e: Error) => toastError(e),
   });
@@ -171,10 +164,7 @@ export function AgencyPublicCatalogToggle({ org }: { org: Org }) {
   const queryClient = useQueryClient();
   const [pending, setPending] = useState<boolean | null>(null);
   const mutation = useMutation({
-    mutationFn: async (hidden: boolean) => {
-      const { error } = await supabase.from("organizations").update({ public_hidden_by_admin: hidden }).eq("id", org.id);
-      if (error) throw error;
-    },
+    mutationFn: async (hidden: boolean) => setAgencyPublicHidden(supabase, org.id, hidden),
     onSuccess: (_d, hidden) => {
       queryClient.invalidateQueries({ queryKey: ["superadmin", "agency", org.id] });
       toast.success(hidden ? "Agenția a fost ascunsă din lista publică." : "Agenția nu mai este ascunsă din lista publică.");

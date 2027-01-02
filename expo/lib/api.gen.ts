@@ -49,6 +49,325 @@ export function actMobileOwnerReport(input: ActMobileOwnerReportInput): Promise<
   return api.post<ActMobileOwnerReportOutput>(`/api/public/mobile/owner-reports/${encodeURIComponent(String(id))}`, rest);
 }
 
+export interface ActMobilePlatformAgencyInput {
+  id: string;
+  action:
+    | "approve"
+    | "no_term"
+    | "archive"
+    | "unarchive"
+    | "hide_public"
+    | "show_public"
+    | "ai_on"
+    | "ai_off"
+    | "demo_reset"
+    | "credits"
+    | "edit";
+  confirmed?: boolean;
+  credits?: number;
+  values?: {
+    [k: string]: string | undefined;
+  };
+}
+export interface ActMobilePlatformAgencyOutput {
+  done: boolean;
+  message: string;
+  warnings: string[];
+  card: {
+    id: string;
+    name: string;
+    marks: string[];
+    team: {
+      note: string;
+      members: {
+        id: string;
+        name: string;
+        role: string;
+        state: {
+          label: string;
+          tone: string;
+        };
+      }[];
+    };
+    portals: {
+      note: string;
+      rows: {
+        name: string;
+        state: {
+          label: string;
+          tone: string;
+        };
+      }[];
+    };
+    activity: {
+      label: string;
+      when: string;
+    }[];
+    switches: {
+      id: string;
+      label: string;
+      detail: string;
+      on: boolean;
+      ask: {
+        question: string;
+        warning: string | null;
+        confirm: string;
+        busy: string;
+      } | null;
+    }[];
+    credits: {
+      label: string;
+      usage: string | null;
+      value: number;
+      max: number;
+      save: string;
+      busy: string;
+    } | null;
+    actions: {
+      id: string;
+      label: string;
+      danger: boolean;
+      ask: {
+        question: string;
+        warning: string | null;
+        confirm: string;
+        busy: string;
+      } | null;
+      refusal: string | null;
+    }[];
+    form: {
+      title: string;
+      note: string | null;
+      sections: {
+        title: string;
+        fields: {
+          key: string;
+          label: string;
+          value: string;
+          hint: string | null;
+          kind: string;
+          max: number;
+          choices: {
+            value: string;
+            label: string;
+          }[];
+        }[];
+      }[];
+      save: string;
+      busy: string;
+    } | null;
+    deletion: {
+      label: string;
+      refusal: string | null;
+    } | null;
+    demo: {
+      note: string;
+      partnerId: string | null;
+      partnerLabel: string | null;
+    } | null;
+    site: {
+      label: string;
+      note: string;
+      url: string;
+    }[];
+  };
+}
+/** Aprobă, arhivează sau reactivează o agenție, o lasă fără termen, o ascunde din lista publică, pornește sau oprește funcțiile AI, schimbă creditele AI bonus, reface datele demo ori îi salvează datele, cu regulile și jurnalul de pe site. Acțiunile cu întrebare cer `confirmed`. Doar superadmin. */
+export function actMobilePlatformAgency(input: ActMobilePlatformAgencyInput): Promise<ActMobilePlatformAgencyOutput> {
+  const { id, ...rest } = input;
+  return api.post<ActMobilePlatformAgencyOutput>(`/api/public/mobile/platform/agencies/${encodeURIComponent(String(id))}/card`, rest);
+}
+
+export interface ActMobilePlatformQaInput {
+  action: "reset" | "purge";
+  confirmed?: boolean;
+  typed?: string;
+}
+export interface ActMobilePlatformQaOutput {
+  done: boolean;
+  message: string;
+  note: string | null;
+  qa: {
+    agency: {
+      name: string;
+      marks: string[];
+      lines: {
+        label: string;
+        value: string;
+      }[];
+    } | null;
+    empty: {
+      title: string;
+      description: string;
+    } | null;
+    figures: {
+      label: string;
+      value: string;
+    }[];
+    accounts: {
+      name: string;
+      detail: string;
+      role: string;
+    }[];
+    accountsNote: string;
+    actions: {
+      id: string;
+      label: string;
+      danger: boolean;
+      ask: {
+        question: string;
+        warning: string | null;
+        confirm: string;
+        busy: string;
+      } | null;
+      refusal: string | null;
+      typed: string | null;
+    }[];
+    site: {
+      label: string;
+      note: string;
+      url: string;
+    }[];
+  };
+}
+/** Resetează datele demo ale agenției QA sau o șterge complet, cu jurnalul de pe site. Cere `confirmed`; ștergerea cere și cuvântul de confirmare. Nu întoarce parole. Doar superadmin. */
+export function actMobilePlatformQa(input: ActMobilePlatformQaInput): Promise<ActMobilePlatformQaOutput> {
+  return api.post<ActMobilePlatformQaOutput>(`/api/public/mobile/platform/qa`, input);
+}
+
+export interface ActMobilePlatformUserInput {
+  id: string;
+  action: "hide_profile" | "show_profile" | "access" | "reassign" | "edit";
+  confirmed?: boolean;
+  reason?: string;
+  toUserId?: string;
+  values?: {
+    [k: string]: string | undefined;
+  };
+}
+export interface ActMobilePlatformUserOutput {
+  done: boolean;
+  message: string;
+  card: {
+    user: {
+      id: string;
+      name: string;
+      email: string | null;
+      role: string;
+      agency: string;
+      lastSignIn: string;
+      state: {
+        label: string;
+        tone: string;
+      };
+      toggle: {
+        active: boolean;
+        label: string;
+        ask: {
+          question: string;
+          warning: string | null;
+          confirm: string;
+          busy: string;
+        };
+      } | null;
+    };
+    agencyId: string | null;
+    sections: {
+      title: string;
+      lines: {
+        label: string;
+        value: string;
+      }[];
+    }[];
+    figures: {
+      label: string;
+      value: string;
+    }[];
+    switches: {
+      id: string;
+      label: string;
+      detail: string;
+      on: boolean;
+      ask: {
+        question: string;
+        warning: string | null;
+        confirm: string;
+        busy: string;
+      } | null;
+    }[];
+    access: {
+      note: string;
+      state: string | null;
+      request: {
+        question: string;
+        warning: string | null;
+        confirm: string;
+        busy: string;
+        label: string;
+        reasonLabel: string;
+        reasonHint: string;
+        reasonMin: number;
+        reasonMax: number;
+      } | null;
+      site: {
+        label: string;
+        note: string;
+        url: string;
+      } | null;
+    } | null;
+    reassign: {
+      label: string;
+      note: string;
+      empty: string;
+      colleagues: {
+        id: string;
+        name: string;
+        ask: {
+          question: string;
+          warning: string | null;
+          confirm: string;
+          busy: string;
+        };
+      }[];
+    } | null;
+    form: {
+      title: string;
+      note: string | null;
+      sections: {
+        title: string;
+        fields: {
+          key: string;
+          label: string;
+          value: string;
+          hint: string | null;
+          kind: string;
+          max: number;
+          choices: {
+            value: string;
+            label: string;
+          }[];
+        }[];
+      }[];
+      save: string;
+      busy: string;
+    } | null;
+    deletion: {
+      label: string;
+      refusal: string | null;
+    };
+    site: {
+      label: string;
+      note: string;
+      url: string;
+    }[];
+  };
+}
+/** Ascunde sau arată profilul public, cere acces temporar în cont (cu motiv, cu acordul utilizatorului), mută datele asignate către un coleg din aceeași agenție ori salvează datele contului, cu regulile și jurnalul de pe site. Cererea de acces și mutarea cer `confirmed`. Doar superadmin. */
+export function actMobilePlatformUser(input: ActMobilePlatformUserInput): Promise<ActMobilePlatformUserOutput> {
+  const { id, ...rest } = input;
+  return api.post<ActMobilePlatformUserOutput>(`/api/public/mobile/platform/users/${encodeURIComponent(String(id))}/card`, rest);
+}
+
 export interface AddMobileLeadNoteInput {
   id: string;
   text: string;
@@ -3776,6 +4095,190 @@ export function getMobilePlatformAgency(input: GetMobilePlatformAgencyInput): Pr
   return api.get<GetMobilePlatformAgencyOutput>(`/api/public/mobile/platform/agencies/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
+export interface GetMobilePlatformAgencyCardInput {
+  id: string;
+}
+export interface GetMobilePlatformAgencyCardOutput {
+  id: string;
+  name: string;
+  marks: string[];
+  team: {
+    note: string;
+    members: {
+      id: string;
+      name: string;
+      role: string;
+      state: {
+        label: string;
+        tone: string;
+      };
+    }[];
+  };
+  portals: {
+    note: string;
+    rows: {
+      name: string;
+      state: {
+        label: string;
+        tone: string;
+      };
+    }[];
+  };
+  activity: {
+    label: string;
+    when: string;
+  }[];
+  switches: {
+    id: string;
+    label: string;
+    detail: string;
+    on: boolean;
+    ask: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+    } | null;
+  }[];
+  credits: {
+    label: string;
+    usage: string | null;
+    value: number;
+    max: number;
+    save: string;
+    busy: string;
+  } | null;
+  actions: {
+    id: string;
+    label: string;
+    danger: boolean;
+    ask: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+    } | null;
+    refusal: string | null;
+  }[];
+  form: {
+    title: string;
+    note: string | null;
+    sections: {
+      title: string;
+      fields: {
+        key: string;
+        label: string;
+        value: string;
+        hint: string | null;
+        kind: string;
+        max: number;
+        choices: {
+          value: string;
+          label: string;
+        }[];
+      }[];
+    }[];
+    save: string;
+    busy: string;
+  } | null;
+  deletion: {
+    label: string;
+    refusal: string | null;
+  } | null;
+  demo: {
+    note: string;
+    partnerId: string | null;
+    partnerLabel: string | null;
+  } | null;
+  site: {
+    label: string;
+    note: string;
+    url: string;
+  }[];
+}
+/** Restul fișei unei agenții din SuperAdmin: echipa, starea portalurilor (fără date de acces), activitatea recentă, comutatoarele, creditele AI bonus, acțiunile cu întrebările lor și formularul de editare. Doar superadmin. */
+export function getMobilePlatformAgencyCard(input: GetMobilePlatformAgencyCardInput): Promise<GetMobilePlatformAgencyCardOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobilePlatformAgencyCardOutput>(`/api/public/mobile/platform/agencies/${encodeURIComponent(String(id))}/card` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface GetMobilePlatformDeletionInput {
+  kind: "user" | "organization";
+  id: string;
+}
+export interface GetMobilePlatformDeletionOutput {
+  kind: string;
+  id: string;
+  title: string;
+  subtitle: string;
+  chips: string[];
+  refusal: string | null;
+  hasData: boolean;
+  question: string;
+  choices: {
+    value: string;
+    label: string;
+    lines: string[];
+  }[];
+  destinationLabel: string;
+  destinations: {
+    agency: string;
+    users: {
+      id: string;
+      name: string;
+      note: string | null;
+    }[];
+  }[];
+  lastMember: string | null;
+  warning: string;
+  confirm: {
+    delete: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+    };
+    reassign: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+    };
+  };
+}
+/** Ce s-ar șterge odată cu un utilizator sau cu o agenție: datele asignate, anunțurile de retras de pe portaluri, cine le poate prelua și de ce ștergerea nu se poate porni. Doar citire. Doar superadmin. */
+export function getMobilePlatformDeletion(input: GetMobilePlatformDeletionInput): Promise<GetMobilePlatformDeletionOutput> {
+  return api.get<GetMobilePlatformDeletionOutput>(`/api/public/mobile/platform/deletions` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface GetMobilePlatformDeletionJobInput {
+  id: string;
+}
+export interface GetMobilePlatformDeletionJobOutput {
+  id: string;
+  title: string;
+  note: string;
+  state: {
+    label: string;
+    tone: string;
+  };
+  line: string;
+  progress: number;
+  running: boolean;
+  errors: string[];
+  manualTitle: string;
+  manual: {
+    label: string;
+    url: string | null;
+  }[];
+  done: string | null;
+}
+/** Mersul unei ștergeri pornite: câte proprietăți au fost lucrate, câte anunțuri au fost retrase, erorile și retragerile de făcut manual. Doar superadmin. */
+export function getMobilePlatformDeletionJob(input: GetMobilePlatformDeletionJobInput): Promise<GetMobilePlatformDeletionJobOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobilePlatformDeletionJobOutput>(`/api/public/mobile/platform/deletions/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface GetMobilePlatformHomeOutput {
   registrations: number | null;
   subscriptions: number | null;
@@ -3792,6 +4295,53 @@ export interface GetMobilePlatformHomeOutput {
 /** Acasă pentru administratorul de platformă: cererile de înscriere și de abonament în așteptare, tichetele nerezolvate și adresele paginilor SuperAdmin. Doar superadmin. */
 export function getMobilePlatformHome(): Promise<GetMobilePlatformHomeOutput> {
   return api.get<GetMobilePlatformHomeOutput>(`/api/public/mobile/platform`);
+}
+
+export interface GetMobilePlatformQaOutput {
+  agency: {
+    name: string;
+    marks: string[];
+    lines: {
+      label: string;
+      value: string;
+    }[];
+  } | null;
+  empty: {
+    title: string;
+    description: string;
+  } | null;
+  figures: {
+    label: string;
+    value: string;
+  }[];
+  accounts: {
+    name: string;
+    detail: string;
+    role: string;
+  }[];
+  accountsNote: string;
+  actions: {
+    id: string;
+    label: string;
+    danger: boolean;
+    ask: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+    } | null;
+    refusal: string | null;
+    typed: string | null;
+  }[];
+  site: {
+    label: string;
+    note: string;
+    url: string;
+  }[];
+}
+/** Starea agenției QA din „Date de test”: agenția, numărătorile și conturile demo, fără parole. Doar superadmin. */
+export function getMobilePlatformQa(): Promise<GetMobilePlatformQaOutput> {
+  return api.get<GetMobilePlatformQaOutput>(`/api/public/mobile/platform/qa`);
 }
 
 export interface GetMobilePlatformRegistrationInput {
@@ -3903,6 +4453,128 @@ export interface GetMobilePlatformTicketOutput {
 export function getMobilePlatformTicket(input: GetMobilePlatformTicketInput): Promise<GetMobilePlatformTicketOutput> {
   const { id, ...rest } = input;
   return api.get<GetMobilePlatformTicketOutput>(`/api/public/mobile/platform/tickets/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface GetMobilePlatformUserInput {
+  id: string;
+}
+export interface GetMobilePlatformUserOutput {
+  user: {
+    id: string;
+    name: string;
+    email: string | null;
+    role: string;
+    agency: string;
+    lastSignIn: string;
+    state: {
+      label: string;
+      tone: string;
+    };
+    toggle: {
+      active: boolean;
+      label: string;
+      ask: {
+        question: string;
+        warning: string | null;
+        confirm: string;
+        busy: string;
+      };
+    } | null;
+  };
+  agencyId: string | null;
+  sections: {
+    title: string;
+    lines: {
+      label: string;
+      value: string;
+    }[];
+  }[];
+  figures: {
+    label: string;
+    value: string;
+  }[];
+  switches: {
+    id: string;
+    label: string;
+    detail: string;
+    on: boolean;
+    ask: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+    } | null;
+  }[];
+  access: {
+    note: string;
+    state: string | null;
+    request: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+      label: string;
+      reasonLabel: string;
+      reasonHint: string;
+      reasonMin: number;
+      reasonMax: number;
+    } | null;
+    site: {
+      label: string;
+      note: string;
+      url: string;
+    } | null;
+  } | null;
+  reassign: {
+    label: string;
+    note: string;
+    empty: string;
+    colleagues: {
+      id: string;
+      name: string;
+      ask: {
+        question: string;
+        warning: string | null;
+        confirm: string;
+        busy: string;
+      };
+    }[];
+  } | null;
+  form: {
+    title: string;
+    note: string | null;
+    sections: {
+      title: string;
+      fields: {
+        key: string;
+        label: string;
+        value: string;
+        hint: string | null;
+        kind: string;
+        max: number;
+        choices: {
+          value: string;
+          label: string;
+        }[];
+      }[];
+    }[];
+    save: string;
+    busy: string;
+  } | null;
+  deletion: {
+    label: string;
+    refusal: string | null;
+  };
+  site: {
+    label: string;
+    note: string;
+    url: string;
+  }[];
+}
+/** Fișa unui utilizator din SuperAdmin: profilul, agenția și rolul, proprietățile asignate, securitatea, starea cererii de acces temporar, colegii care îi pot prelua datele și formularul de editare. Fără parole. Doar superadmin. */
+export function getMobilePlatformUser(input: GetMobilePlatformUserInput): Promise<GetMobilePlatformUserOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobilePlatformUserOutput>(`/api/public/mobile/platform/users/${encodeURIComponent(String(id))}/card` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
 export interface GetMobilePortalBulkActivityInput {
@@ -6052,6 +6724,117 @@ export function listMobilePlatformAgencies(input: ListMobilePlatformAgenciesInpu
   return api.get<ListMobilePlatformAgenciesOutput>(`/api/public/mobile/platform/agencies` + "?input=" + encodeURIComponent(JSON.stringify(input)));
 }
 
+export interface ListMobilePlatformAgencyStatesInput {
+  search?: string;
+  offset?: number;
+}
+export interface ListMobilePlatformAgencyStatesOutput {
+  totals: {
+    label: string;
+    value: string;
+  }[];
+  rows: {
+    id: string;
+    name: string;
+    state: {
+      label: string;
+      tone: string;
+    };
+    place: string;
+    plan: string;
+    seats: string;
+    subscription: string;
+    trial: string | null;
+    changes: string;
+    history: {
+      id: string;
+      when: string;
+      label: string;
+      detail: string | null;
+      by: string;
+    }[];
+  }[];
+  next: number | null;
+  empty: {
+    title: string;
+    description: string;
+  };
+  historyEmpty: string;
+}
+/** Pagina „Stare agenții”: planul, locurile ocupate, abonamentul și istoricul schimbărilor fiecărei agenții, cu căutare după nume sau oraș, pe pagini. Doar superadmin. */
+export function listMobilePlatformAgencyStates(input: ListMobilePlatformAgencyStatesInput = {}): Promise<ListMobilePlatformAgencyStatesOutput> {
+  return api.get<ListMobilePlatformAgencyStatesOutput>(`/api/public/mobile/platform/agency-states` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface ListMobilePlatformAuditInput {
+  search?: string;
+  period?: "all" | "today" | "week" | "month";
+  agencyId?: string;
+  offset?: number;
+}
+export interface ListMobilePlatformAuditOutput {
+  rows: {
+    id: string;
+    action: string;
+    entity: string;
+    actor: string;
+    agency: string;
+    when: string;
+  }[];
+  next: number | null;
+  filters: {
+    value: string;
+    label: string;
+  }[];
+  empty: {
+    title: string;
+    description: string;
+  };
+  agency: string | null;
+}
+/** Jurnalul de audit al platformei: cine a făcut ce și când, cu căutare după acțiune sau entitate, perioadă și agenție, pe pagini. Doar superadmin. */
+export function listMobilePlatformAudit(input: ListMobilePlatformAuditInput = {}): Promise<ListMobilePlatformAuditOutput> {
+  return api.get<ListMobilePlatformAuditOutput>(`/api/public/mobile/platform/audit` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
+export interface ListMobilePlatformDeletedInput {
+  kind?: "properties" | "leads";
+  search?: string;
+  offset?: number;
+}
+export interface ListMobilePlatformDeletedOutput {
+  rows: {
+    id: string;
+    title: string;
+    lines: {
+      label: string;
+      value: string;
+    }[];
+    when: string;
+    restore: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+    };
+  }[];
+  next: number | null;
+  kinds: {
+    value: string;
+    label: string;
+  }[];
+  searchLabel: string;
+  empty: {
+    title: string;
+    description: string;
+  };
+  note: string;
+}
+/** Anunțurile sau lead-urile șterse din toate agențiile, cu căutare, pe pagini, fiecare cu întrebarea restabilirii. Doar superadmin. */
+export function listMobilePlatformDeleted(input: ListMobilePlatformDeletedInput = {}): Promise<ListMobilePlatformDeletedOutput> {
+  return api.get<ListMobilePlatformDeletedOutput>(`/api/public/mobile/platform/deleted` + "?input=" + encodeURIComponent(JSON.stringify(input)));
+}
+
 export interface ListMobilePlatformPortalRequestsInput {
   filter?: "pending" | "all";
   offset?: number;
@@ -7050,6 +7833,20 @@ export interface RerunMobileAcpOutput {
 export function rerunMobileAcp(input: RerunMobileAcpInput): Promise<RerunMobileAcpOutput> {
   const { id, ...rest } = input;
   return api.post<RerunMobileAcpOutput>(`/api/public/mobile/acp/${encodeURIComponent(String(id))}`, rest);
+}
+
+export interface RestoreMobilePlatformDeletedInput {
+  kind: "properties" | "leads";
+  id: string;
+  confirmed?: boolean;
+}
+export interface RestoreMobilePlatformDeletedOutput {
+  done: boolean;
+  message: string;
+}
+/** Restabilește un anunț sau un lead șters, cu aceleași funcții ale bazei de date ca pe site; anunțul nu se republică pe portaluri. Cere `confirmed`. Doar superadmin. */
+export function restoreMobilePlatformDeleted(input: RestoreMobilePlatformDeletedInput): Promise<RestoreMobilePlatformDeletedOutput> {
+  return api.post<RestoreMobilePlatformDeletedOutput>(`/api/public/mobile/platform/deleted`, input);
 }
 
 export interface ResumeMobileDevelopmentPortalInput {
@@ -8142,6 +8939,22 @@ export interface StartMobileFloorPlanUploadOutput {
 /** Pregătește încărcarea schiței pentru Floor Planner: întoarce adresa la care telefonul trimite fișierul. */
 export function startMobileFloorPlanUpload(): Promise<StartMobileFloorPlanUploadOutput> {
   return api.post<StartMobileFloorPlanUploadOutput>(`/api/public/mobile/floor-plans/upload`);
+}
+
+export interface StartMobilePlatformDeletionInput {
+  kind: "user" | "organization";
+  id: string;
+  mode: "reassign" | "delete";
+  reassignToUserId?: string;
+  confirmed?: boolean;
+}
+export interface StartMobilePlatformDeletionOutput {
+  jobId: string;
+  message: string;
+}
+/** Pornește ștergerea definitivă a unui utilizator sau a unei agenții, cu realocarea ori ștergerea datelor, prin aceeași coadă ca pe site. Cere `confirmed`. Doar superadmin. */
+export function startMobilePlatformDeletion(input: StartMobilePlatformDeletionInput): Promise<StartMobilePlatformDeletionOutput> {
+  return api.post<StartMobilePlatformDeletionOutput>(`/api/public/mobile/platform/deletions`, input);
 }
 
 export interface StartMobilePortalBulkInput {

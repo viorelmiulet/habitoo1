@@ -115,9 +115,8 @@ export const getOrganizationAiCredits = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => z.object({ organizationId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }): Promise<AiCreditUsage> => {
     await assertSuperadmin(context);
-    const { data: usage, error } = await context.supabase.rpc("ai_credit_usage", { p_org: data.organizationId });
-    if (error) throw new Error("Creditele AI ale agenției nu au putut fi citite.");
-    return usage as unknown as AiCreditUsage;
+    const { readOrganizationAiCredits } = await import("@/lib/superadmin-agency-admin.server");
+    return readOrganizationAiCredits(context.supabase as never, data.organizationId);
   });
 
 export const setOrganizationBonusCredits = createServerFn({ method: "POST" })
@@ -125,19 +124,6 @@ export const setOrganizationBonusCredits = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ organizationId: z.string().uuid(), bonus: credit }).parse(input))
   .handler(async ({ data, context }) => {
     await assertSuperadmin(context);
-    const { data: before, error: readError } = await context.supabase.from("organizations").select("ai_bonus_credits").eq("id", data.organizationId).single();
-    if (readError) throw new Error("Agenția nu a fost găsită.");
-    const { error } = await context.supabase.from("organizations").update({ ai_bonus_credits: data.bonus }).eq("id", data.organizationId);
-    if (error) throw new Error("Creditele bonus nu au putut fi salvate.");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await savedOrReported("audit.credits", () => supabaseAdmin.from("audit_logs").insert({
-      organization_id: data.organizationId,
-      actor_id: context.userId,
-      action: "organization.ai_bonus_credits_changed",
-      entity: "organizations",
-      entity_id: data.organizationId,
-      old_values: before,
-      new_values: { ai_bonus_credits: data.bonus },
-    } as never), {});
-    return { ok: true as const };
+    const { setOrganizationBonusCreditsCore } = await import("@/lib/superadmin-agency-admin.server");
+    return setOrganizationBonusCreditsCore(context.supabase as never, context.userId, data);
   });

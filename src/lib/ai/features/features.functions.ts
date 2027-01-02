@@ -117,28 +117,8 @@ export const setOrganizationAiEnabled = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => aiEnabledSchema.parse(input))
   .handler(async ({ data, context }): Promise<{ ok: true }> => {
     await assertSuperadmin(context);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: before } = await supabaseAdmin
-      .from("organizations")
-      .select("ai_enabled")
-      .eq("id", data.organizationId)
-      .maybeSingle();
-    if (!before) throw new Error("Agenția nu a fost găsită.");
-    const { error } = await supabaseAdmin
-      .from("organizations")
-      .update({ ai_enabled: data.enabled })
-      .eq("id", data.organizationId);
-    if (error) throw new Error(error.message);
-    await savedOrReported("audit.features", () => supabaseAdmin.from("audit_logs").insert({
-      organization_id: data.organizationId,
-      actor_id: context.userId,
-      action: data.enabled ? "organization.ai_enabled" : "organization.ai_disabled",
-      entity: "organizations",
-      entity_id: data.organizationId,
-      old_values: { ai_enabled: before.ai_enabled },
-      new_values: { ai_enabled: data.enabled },
-    } as never), {});
-    return { ok: true };
+    const { setOrganizationAiEnabledCore } = await import("@/lib/superadmin-agency-admin.server");
+    return setOrganizationAiEnabledCore(context.userId, data);
   });
 
 /** Cât de repede răspunde Habi pe ultimele 7 zile: timpul până la prima literă și timpul total. Doar superadmin. */

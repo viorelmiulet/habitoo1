@@ -28,7 +28,19 @@ export const SUBSCRIPTIONS_TITLE = "Cereri abonament";
 export const PLATFORM_LINK_FAILED = "Pagina nu a putut fi deschisă";
 
 /** Where an icon or a figure leads: a screen of the app, or a SuperAdmin page of the site, opened in the browser. */
-export type PlatformScreen = "/platform/registrations" | "/platform/subscriptions" | "/platform/tickets" | "/platform/portals" | "/platform/agencies" | "/platform/users" | "/platform/stats" | "/notification-settings";
+export type PlatformScreen =
+  | "/platform/registrations"
+  | "/platform/subscriptions"
+  | "/platform/tickets"
+  | "/platform/portals"
+  | "/platform/agencies"
+  | "/platform/users"
+  | "/platform/stats"
+  | "/platform/states"
+  | "/platform/audit"
+  | "/platform/deleted"
+  | "/platform/qa"
+  | "/notification-settings";
 export type PlatformTarget = { screen: PlatformScreen } | { link: PlatformLink };
 
 export interface PlatformGridItem {
@@ -47,28 +59,42 @@ export const TICKETS_TITLE = "Tichete";
 export const PORTALS_TITLE = "Activări portaluri";
 export const STATS_TITLE = "Statistici";
 
-/** The model's groups, in its order and with its names. Only „Mai mult în browser” leaves the app. */
-export const PLATFORM_GROUPS: { title: string; items: PlatformGridItem[] }[] = [
+const screen = (key: string, label: string, target: PlatformScreen): PlatformGridItem => ({ key, label, name: label, target: { screen: target } });
+
+/**
+ * The tools on Acasă, in the groups of the site's SuperAdmin menu (`superadminNav` in AppSidebar.tsx) and in its order.
+ * A group shows only the tools that have a screen in the app: „Comunicare” has none yet, so it is not listed, and a
+ * later step adds its items here. Only „Mai mult în browser” leaves the app.
+ */
+const GROUPS: { title: string; items: PlatformGridItem[] }[] = [
   {
-    title: "De rezolvat",
+    title: "Agenții",
     items: [
-      { key: "platform-registrations", label: "Cereri de înscriere", name: "Cereri de înscriere", target: { screen: "/platform/registrations" } },
-      { key: "platform-subscriptions", label: "Cereri abonament", name: "Cereri abonament", target: { screen: "/platform/subscriptions" } },
-      { key: "platform-tickets", label: TICKETS_TITLE, name: TICKETS_TITLE, target: { screen: "/platform/tickets" } },
-      { key: "platform-portals", label: PORTALS_TITLE, name: PORTALS_TITLE, target: { screen: "/platform/portals" } },
+      screen("platform-registrations", "Cereri de înscriere", "/platform/registrations"),
+      screen("platform-subscriptions", "Cereri abonament", "/platform/subscriptions"),
+      screen("platform-agencies", AGENCIES_TITLE, "/platform/agencies"),
+      screen("platform-states", "Stare agenții", "/platform/states"),
+      screen("platform-users", USERS_TITLE, "/platform/users"),
+      screen("platform-tickets", TICKETS_TITLE, "/platform/tickets"),
+    ],
+  },
+  { title: "Portaluri", items: [screen("platform-portals", PORTALS_TITLE, "/platform/portals")] },
+  {
+    title: "Sistem",
+    items: [
+      screen("platform-stats", STATS_TITLE, "/platform/stats"),
+      screen("platform-qa", "Date de test", "/platform/qa"),
+      screen("platform-audit", "Jurnal audit", "/platform/audit"),
+      screen("platform-deleted", "Elemente șterse", "/platform/deleted"),
     ],
   },
   {
-    title: "Platformă",
-    items: [
-      { key: "platform-agencies", label: AGENCIES_TITLE, name: AGENCIES_TITLE, target: { screen: "/platform/agencies" } },
-      { key: "platform-users", label: USERS_TITLE, name: USERS_TITLE, target: { screen: "/platform/users" } },
-      { key: "platform-stats", label: STATS_TITLE, name: STATS_TITLE, target: { screen: "/platform/stats" } },
-      { key: "platform-web", label: "Mai mult în browser", name: inBrowser("Mai mult în browser"), target: { link: "web" } },
-    ],
+    title: "Cont",
+    items: [screen("notification-settings", "Setări notificări", "/notification-settings"), { key: "platform-web", label: "Mai mult în browser", name: inBrowser("Mai mult în browser"), target: { link: "web" } }],
   },
-  { title: "Cont", items: [{ key: "notification-settings", label: "Setări notificări", name: "Setări notificări", target: { screen: "/notification-settings" } }] },
 ];
+/** A group without a screen in the app is not shown. */
+export const PLATFORM_GROUPS = GROUPS.filter((group) => group.items.length > 0);
 
 export interface PlatformFigure {
   key: "registrations" | "subscriptions" | "tickets";

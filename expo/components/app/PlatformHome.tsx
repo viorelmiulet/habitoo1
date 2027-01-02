@@ -25,7 +25,7 @@ let entered = false;
 
 /**
  * Acasă for the platform administrator, as the approved model draws the „Administrator platformă” account:
- * „Administrare / Platforma Habitoo”, three figures, the groups „De rezolvat”, „Platformă” and „Cont”.
+ * „Administrare / Platforma Habitoo”, three figures, then the tools in the groups of the site's SuperAdmin menu.
  */
 export function PlatformHome() {
   const store = useStore();

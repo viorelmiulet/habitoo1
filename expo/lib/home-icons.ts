@@ -215,6 +215,31 @@ export const HOME_ICONS = {
       { motion: "r", origin: [12.5, 15], shapes: [{ t: "path", paint: "sa", d: "m10 17.500 5-5m-4 0h4v4" }] },
     ],
   },
+  // SA1: the site's own drawings for „Date de test”, „Jurnal audit” and „Elemente șterse” (src/components/icons/hb-glyphs.ts).
+  eps: {
+    c1: "#9be36f",
+    c2: "#4c9120",
+    layers: [
+      { motion: null, shapes: [{ t: "path", paint: "b", d: "M8.500 2h7v2.500h-7z" }, { t: "path", paint: "a", d: "M9.500 4.500h5V10l6 9a2 2 0 0 1-1.700 3H5.200a2 2 0 0 1-1.700-3l6-9z" }] },
+      { motion: "up", origin: [12, 16.5], shapes: [{ t: "path", paint: "k", d: "m7 16 1.500-2.500h7L17 16l2 3.500H5z" }] },
+    ],
+  },
+  sca: {
+    c1: "#7db9d8",
+    c2: "#2c6485",
+    layers: [
+      { motion: null, shapes: [{ t: "path", paint: "a", d: "M12 1.500 21 5v6c0 6-4 9.500-9 11.500C7 20.500 3 17 3 11V5z" }] },
+      { motion: "draw", origin: [12, 12], dash: 13, shapes: [{ t: "path", paint: "line", w: 2.3, d: "m8 12 3 3 5.500-6" }] },
+    ],
+  },
+  cos: {
+    c1: "#c0a7a0",
+    c2: "#76564d",
+    layers: [
+      { motion: "ring", origin: [12, 4.5], shapes: [{ t: "path", paint: "b", d: "M8.500 2h7v2.500H21V7H3V4.500h5.500z" }] },
+      { motion: null, shapes: [{ t: "path", paint: "a", d: "M4.500 8.500h15L18 22H6z" }, { t: "path", paint: "k", d: "M9 11.500h1.700V19H9zm4.300 0H15V19h-1.700z" }] },
+    ],
+  },
 } satisfies Record<string, HomeIconArt>;
 
 export type HomeIconId = keyof typeof HOME_ICONS;
@@ -246,6 +271,10 @@ export const HOME_ICON_OF: Record<string, HomeIconId> = {
   "platform-users": "usr",
   "platform-stats": "rap",
   "platform-web": "web",
+  "platform-states": "rap",
+  "platform-qa": "eps",
+  "platform-audit": "sca",
+  "platform-deleted": "cos",
 };
 
 /** The side of the tile, its corner, the size of the drawing inside it and the grid the drawing is made on. */

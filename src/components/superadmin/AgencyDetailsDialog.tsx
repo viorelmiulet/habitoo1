@@ -19,40 +19,12 @@ import {
 } from "@/components/ui/dialog";
 import { useAgencyLogoUrl } from "@/components/app/AgencyBrandingCard";
 import { AGENCY_LOGO_MAX_BYTES, AGENCY_LOGO_TYPES } from "@/lib/storage";
-import { agencyDetailsSchema } from "@/lib/agency-details";
+import { AGENCY_DETAIL_SECTIONS, agencyDetailsSchema } from "@/lib/agency-details";
 import { saveAgencyDetails } from "@/lib/superadmin-agency-edit.functions";
 
 type Org = Record<string, unknown> & { id: string; name: string; logo_path?: string | null };
 
-const FIELDS: { section: string; items: { key: string; label: string; placeholder?: string }[] }[] = [
-  {
-    section: "Identitate",
-    items: [
-      { key: "name", label: "Nume" },
-      { key: "legal_name", label: "Denumire legală" },
-      { key: "cui", label: "CUI", placeholder: "RO12345678" },
-      { key: "trade_registry_number", label: "Nr. Reg. Com." },
-    ],
-  },
-  {
-    section: "Contact",
-    items: [
-      { key: "email", label: "Email" },
-      { key: "phone", label: "Telefon" },
-      { key: "city", label: "Oraș" },
-      { key: "postal_code", label: "Cod poștal", placeholder: "6 cifre" },
-    ],
-  },
-  {
-    section: "Prezentare",
-    items: [
-      { key: "material_phone", label: "Telefon" },
-      { key: "material_email", label: "Email" },
-      { key: "material_website", label: "Website", placeholder: "https://…" },
-      { key: "material_address", label: "Adresă" },
-    ],
-  },
-];
+const FIELDS = AGENCY_DETAIL_SECTIONS;
 
 const KEYS = FIELDS.flatMap((s) => s.items.map((i) => i.key));
 

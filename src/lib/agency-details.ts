@@ -47,3 +47,34 @@ export function diffAgencyDetails(
   }
   return { oldValues, newValues, changed: Object.keys(newValues) };
 }
+
+/** Câmpurile din „Editează datele” unei agenții, pe secțiuni, cu numele de pe site (și din aplicația de telefon). */
+export const AGENCY_DETAIL_SECTIONS: { section: string; items: { key: string; label: string; placeholder?: string }[] }[] = [
+  {
+    section: "Identitate",
+    items: [
+      { key: "name", label: "Nume" },
+      { key: "legal_name", label: "Denumire legală" },
+      { key: "cui", label: "CUI", placeholder: "RO12345678" },
+      { key: "trade_registry_number", label: "Nr. Reg. Com." },
+    ],
+  },
+  {
+    section: "Contact",
+    items: [
+      { key: "email", label: "Email" },
+      { key: "phone", label: "Telefon" },
+      { key: "city", label: "Oraș" },
+      { key: "postal_code", label: "Cod poștal", placeholder: "6 cifre" },
+    ],
+  },
+  {
+    section: "Prezentare",
+    items: [
+      { key: "material_phone", label: "Telefon" },
+      { key: "material_email", label: "Email" },
+      { key: "material_website", label: "Website", placeholder: "https://…" },
+      { key: "material_address", label: "Adresă" },
+    ],
+  },
+];
