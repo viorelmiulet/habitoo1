@@ -78,6 +78,8 @@ export type PortalDefinition = {
   integration_mode?: string;
   /** Descriere publică proprie, scrisă de SuperAdmin. */
   public_description?: string | null;
+  /** IN2: ce a trimis înapoi un portal din „Portaluri API” (stare, link); lipsă = necunoscut, deci nepromis public. */
+  feedback?: { status: boolean; link: boolean };
   show_public?: boolean;
   /** PI2: setările activării cu confirmarea portalului (numai la `activation: "portal_confirmation"`). */
   confirmation?: PortalConfirmationConfig;

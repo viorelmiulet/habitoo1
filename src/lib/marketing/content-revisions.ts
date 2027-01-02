@@ -8,6 +8,9 @@ export const AP1_REVISION = "2027-01-02";
 /** Portalurile lipsă și textele de activare corectate (IN1): Vrexa.ro, vind.ro, descrierile proprii și cele cinci pagini corectate. */
 export const IN1_REVISION = "2027-01-02";
 
+/** Ultimele texte greșite de după IN1 (IN2): activarea la iMove, Publi24 + Romimo și PrimulAnunț; starea și linkul promise numai unde există. */
+export const IN2_REVISION = "2027-01-02";
+
 /** Editorial dates: change only when the corresponding page content changes. */
 export const CONTENT_MODIFIED: Record<string, string> = {
   "/": TX4_REVISION, "/functionalitati": TX1_REVISION, "/functionalitati/aplicatie-mobil": TX1_REVISION,
@@ -31,12 +34,14 @@ const TX1_INTEGRATION_SLUGS = [
 /** IN1: pagina nouă Vrexa.ro, cele cinci pagini cu activarea corectată și cele patru portaluri din SuperAdmin cu descriere proprie. */
 export const IN1_DYNAMIC_SLUGS = ["vind-ro", "cauta-ro", "propri-ro", "vand-ro"];
 const IN1_INTEGRATION_SLUGS = ["vrexa", "imo24", "zonata", "imopedia", "imobiliare-ro", "homepitch", ...IN1_DYNAMIC_SLUGS];
+const IN2_INTEGRATION_SLUGS = ["imove", "publi24-romimo", "primulanunt", "propri-ro", "vand-ro"];
 export const SLUG_PAGE_MODIFIED: Record<string, string> = {
   ...Object.fromEntries(TX1_FEATURE_SLUGS.map((slug) => [`/functionalitati/${slug}`, TX1_REVISION])),
   ...Object.fromEntries(TX1_INTEGRATION_SLUGS.map((slug) => [`/integrari/${slug}`, TX1_REVISION])),
   "/integrari/imobiliare-ro": TX3_REVISION,
   "/integrari/vumsi": AP1_REVISION, "/integrari/homedirect": AP1_REVISION,
   ...Object.fromEntries(IN1_INTEGRATION_SLUGS.map((slug) => [`/integrari/${slug}`, IN1_REVISION])),
+  ...Object.fromEntries(IN2_INTEGRATION_SLUGS.map((slug) => [`/integrari/${slug}`, IN2_REVISION])),
 };
 
 // These pages all receive new editorial summaries and related links in SEO1.

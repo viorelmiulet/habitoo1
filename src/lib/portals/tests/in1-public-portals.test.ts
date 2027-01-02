@@ -107,7 +107,7 @@ describe("IN1 — descrieri proprii, titluri și lungimi", () => {
     for (const s of ["vrexa", "imo24", "zonata", "imopedia", "imobiliare-ro", "homepitch", ...slugs]) expect(contentModified(`/integrari/${s}`), s).toBe("2027-01-02");
     expect(contentModified("/integrari")).toBe("2027-01-02");
     for (const s of ["storia", "imospot", "clickimob"]) expect(contentModified(`/integrari/${s}`), s).toBe("2026-12-29");
-    for (const s of ["imove", "dealalert", "imox"]) expect(contentModified(`/integrari/${s}`), s).toBe("2026-11-17");
+    for (const s of ["dealalert", "imox"]) expect(contentModified(`/integrari/${s}`), s).toBe("2026-11-17");
   });
 });
 

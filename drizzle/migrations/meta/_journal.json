@@ -3571,6 +3571,13 @@
       "when": 1798917352376,
       "tag": "0509_du2_platform_role_owner",
       "breakpoints": true
+    },
+    {
+      "idx": 510,
+      "version": "7",
+      "when": 1798917574958,
+      "tag": "0510_in2_public_partner_portal_feedback",
+      "breakpoints": true
     }
   ]
 }

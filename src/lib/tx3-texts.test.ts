@@ -132,7 +132,7 @@ describe("data „Actualizat”", () => {
   it("paginile neatinse își păstrează data", () => {
     expect(contentModified("/despre")).toBe("2026-09-27");
     expect(contentModified("/dictionar-imobiliar")).toBe("2026-12-26");
-    for (const path of ["/contact", "/import-proprietati", "/colaborare-intre-agentii", "/comisioane-agenti-imobiliari", "/extensie-chrome", "/functionalitati/ansambluri-rezidentiale", "/functionalitati/echipa-si-roluri", "/integrari/imove", "/integrari/catalog-facebook", "/integrari/mvaimobiliare", "/integrari/portal-adaugat-din-superadmin"]) expect(contentModified(path), path).toBe("2026-11-17");
+    for (const path of ["/contact", "/import-proprietati", "/colaborare-intre-agentii", "/comisioane-agenti-imobiliari", "/extensie-chrome", "/functionalitati/ansambluri-rezidentiale", "/functionalitati/echipa-si-roluri", "/integrari/catalog-facebook", "/integrari/mvaimobiliare", "/integrari/portal-adaugat-din-superadmin"]) expect(contentModified(path), path).toBe("2026-11-17");
   });
   it("fiecare adresă din lista paginilor schimbate există", () => {
     const known = new Set([...FEATURE_PAGES.map((p) => `/functionalitati/${p.slug}`), ...INTEGRATION_PAGES.map((p) => `/integrari/${p.slug}`)]);

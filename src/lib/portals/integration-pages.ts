@@ -421,6 +421,7 @@ const CONTENT: Record<string, Content> = {
   },
   romimo: {
     slug: "publi24-romimo",
+    activation: "Administratorul agenției introduce în Habitoo, la Setări → Portaluri, cheia de acces primită de la Romimo și emailul contului agenției, apoi activează singur portalul. Nu trebuie să aștepte aprobarea echipei Habitoo.",
     name: "Publi24.ro + Romimo.ro",
     description: "Publici anunțurile pe Romimo.ro și Publi24.ro direct din Habitoo CRM, dintr-o singură conexiune: actualizezi anunțul și îl retragi dintr-un clic.",
     intro: [
@@ -501,6 +502,7 @@ const CONTENT: Record<string, Content> = {
   },
   primulanunt: {
     slug: "primulanunt",
+    activation: "Administratorul agenției generează cheia în contul PrimulAnunț.ro, în secțiunea „Integrare CRM”, o introduce în Habitoo, la Setări → Portaluri, și activează singur portalul. Nu trebuie să aștepte aprobarea echipei Habitoo.",
     name: "PrimulAnunț.ro",
     description: "Publici anunțurile pe PrimulAnunț.ro direct din Habitoo CRM: pozele se încarcă automat, actualizezi anunțul și îl retragi dintr-un clic, fără dubluri.",
     intro: [
@@ -542,6 +544,7 @@ const CONTENT: Record<string, Content> = {
   },
   imove: {
     slug: "imove",
+    activation: "Administratorul agenției ia cheia din contul agenției de pe iMove.ro, o introduce în Habitoo, la Setări → Portaluri, și activează singur portalul. Nu trebuie să aștepte aprobarea echipei Habitoo.",
     name: "iMove.ro",
     description: "Trimiți anunțurile pe iMove.ro din Habitoo CRM: alegi ofertele, iMove le preia automat, iar cele debifate dispar de pe portal la următoarea preluare.",
     intro: [
@@ -694,7 +697,8 @@ function activationText(def: PortalDefinition, custom?: string): string {
   }
   if (def.activation === "self_service") return "Administratorul agenției activează portalul singur, dintr-un clic, din Setări → Portaluri. Nu trebuie să aștepți aprobare.";
   if (def.activation === "oauth") return `Administratorul agenției intră în Setări → Portaluri și își conectează contul de pe ${def.display_name}.`;
-  return `Administratorul agenției solicită activarea din Setări → Portaluri, iar echipa Habitoo o aprobă. Datele de acces le primești de la ${def.display_name} și le introduci o singură dată; se păstrează în siguranță.`;
+  // IN2: portalul cu date de acces proprii se activează de administrator, după ce le introduce; nimeni nu aprobă.
+  return `Administratorul agenției introduce în Habitoo, la Setări → Portaluri, datele de acces primite de la ${def.display_name} și activează singur portalul. Nu trebuie să aștepte aprobarea echipei Habitoo.`;
 }
 
 const DEFINITIONS = [...PORTALS, ...PROMOTION_CATALOGS].filter((d) => d.status === "available" && CONTENT[d.id]);
@@ -811,6 +815,34 @@ export const DYNAMIC_INTEGRATION_PAGES: IntegrationPage[] = Object.values(DYNAMI
 const mvaPage = DYNAMIC_INTEGRATION_PAGES.find((p) => p.slug === "mvaimobiliare");
 if (mvaPage) INTEGRATION_PAGES.push(mvaPage);
 
+/**
+ * IN2: ce spun blocurile comune despre starea și linkul anunțului. Se promit numai la portalul care le-a trimis
+ * (`feedback`, citit din răspunsurile primite); fără această informație nu se promite nimic.
+ */
+export function portalFeedbackTexts(name: string, feedback?: { status: boolean; link: boolean }) {
+  if (feedback?.status && feedback.link) return {
+    intro: `${name} raportează înapoi în Habitoo starea publicării: publicat, cu linkul anunțului, sau respins, cu motivul.`,
+    canDo: "Vezi în Habitoo dacă anunțul a fost publicat, cu linkul lui, sau respins, cu motivul.",
+    daily: `După activare, ${name} preia anunțurile și actualizările lor, iar starea publicării apare în Habitoo.`,
+    answer: `${name} raportează înapoi starea: publicat, cu linkul anunțului, sau respins, cu motivul. Le vezi în Habitoo.`,
+    description: ", primește actualizările și raportează starea publicării",
+  };
+  if (feedback?.status) return {
+    intro: `${name} trimite înapoi în Habitoo starea anunțului: publicat sau respins, cu motivul. Linkul anunțului nu îl trimite.`,
+    canDo: "Vezi în Habitoo starea trimisă de portal: publicat sau respins, cu motivul. Linkul anunțului nu ajunge în Habitoo.",
+    daily: `După activare, ${name} preia anunțurile și actualizările lor, iar starea trimisă de portal apare în Habitoo.`,
+    answer: `${name} trimite înapoi starea: publicat sau respins, cu motivul. O vezi în Habitoo. Linkul anunțului nu îl trimite, așa că anunțul îl cauți pe ${name}.`,
+    description: ", primește actualizările și trimite înapoi starea publicării",
+  };
+  return {
+    intro: `${name} nu trimite înapoi în Habitoo starea sau linkul anunțului. Dacă anunțul a apărut verifici pe ${name}.`,
+    canDo: `Verifici pe ${name} dacă anunțul a apărut: portalul nu trimite înapoi în Habitoo starea sau linkul.`,
+    daily: `După activare, ${name} preia anunțurile și actualizările lor. Dacă anunțul a apărut verifici pe ${name}.`,
+    answer: `${name} nu trimite înapoi în Habitoo starea sau linkul anunțului. Verifici pe ${name} dacă anunțul a apărut.`,
+    description: " și primește actualizările lor",
+  };
+}
+
 /** Text generat din datele portalului din SuperAdmin; descrierea proprie (dacă există) înlocuiește introducerea. */
 export function buildDynamicIntegrationPage(def: PortalDefinition): IntegrationPage {
   const curated = DYNAMIC_INTEGRATION_PAGES.find((p) => p.slug === def.id);
@@ -819,29 +851,30 @@ export function buildDynamicIntegrationPage(def: PortalDefinition): IntegrationP
   const name = def.display_name;
   const api = def.integration_mode === "api";
   const website = def.website ? { href: def.website, label: new URL(def.website).hostname.replace(/^www\./, "") } : undefined;
+  const sent = portalFeedbackTexts(name, def.feedback);
   const generatedIntro = api
     ? [`${name} preia anunțurile agențiilor care îl activează din Habitoo, la Setări → Portaluri. Actualizările anunțurilor ajung automat pe portal, fără să le introduci din nou.`,
-       `${name} raportează înapoi în Habitoo starea publicării: publicat, cu linkul anunțului, sau respins, cu motivul. Când retragi anunțul din Habitoo, acesta este scos de pe ${name}.`]
+       `${sent.intro} Când retragi anunțul din Habitoo, acesta este scos de pe ${name}.`]
     : [`${name} preia automat anunțurile selectate de agenție în Habitoo, după ce agenția activează portalul la Setări → Portaluri. Modificările ajung pe portal la următoarea preluare.`,
        `Când debifezi sau retragi anunțul în Habitoo, acesta este scos de pe ${name} la următoarea preluare.`];
   const intro = custom ? custom.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean) : generatedIntro;
   const canDo = api
-    ? [`Activezi ${name} din Setări → Portaluri, iar portalul preia anunțurile agenției.`, "Actualizările anunțurilor ajung automat pe portal.", "Vezi în Habitoo dacă anunțul a fost publicat, cu linkul lui, sau respins, cu motivul.", `La retragerea anunțului din Habitoo, anunțul este scos de pe ${name}.`]
+    ? [`Activezi ${name} din Setări → Portaluri, iar portalul preia anunțurile agenției.`, "Actualizările anunțurilor ajung automat pe portal.", sent.canDo, `La retragerea anunțului din Habitoo, anunțul este scos de pe ${name}.`]
     : [`Alegi din Habitoo ce oferte apar pe ${name}; portalul le preia singur.`, "Modificările din Habitoo ajung pe portal automat, la următoarea preluare.", "Dacă debifezi oferta, aceasta iese de pe portal la următoarea preluare."];
   const dailyWork = ["Introduci proprietatea o singură dată în Habitoo: datele, pozele, descrierea și agentul responsabil.",
-    api ? `După activare, ${name} preia anunțurile și actualizările lor, iar starea publicării apare în Habitoo.` : `În fila Publicare a proprietății bifezi ${name}, iar portalul preia oferta și modificările ei.`];
+    api ? sent.daily : `În fila Publicare a proprietății bifezi ${name}, iar portalul preia oferta și modificările ei.`];
   // IM1: pașii și notele din setările portalului; fără ele, textele generate rămân cele de până acum.
   const steps = def.confirmation?.steps ?? [];
   const activation = steps.length ? steps.join(" ") : `Administratorul agenției activează ${name} din Setări → Portaluri.`;
   const faq = [
     { q: `Cum activez ${name}?`, a: steps.length ? activation : `${activation} După activare, ${api ? "portalul preia anunțurile agenției" : "alegi ofertele prin bifarea portalului în fișa proprietății"}.` },
     { q: `Cum ajung modificările pe ${name}?`, a: api ? "Actualizările anunțurilor ajung automat pe portal, fără să le trimiți separat." : "Modificările din Habitoo ajung pe portal automat, la următoarea preluare." },
-    api ? { q: "Cum aflu dacă anunțul a fost publicat?", a: `${name} raportează înapoi starea: publicat, cu linkul anunțului, sau respins, cu motivul. Le vezi în Habitoo.` }
+    api ? { q: "Cum aflu dacă anunțul a fost publicat?", a: sent.answer }
         : { q: `Cum scot un anunț de pe ${name}?`, a: "Debifezi portalul pentru oferta respectivă în Habitoo, iar oferta iese de pe portal la următoarea preluare." },
     ...(api ? [{ q: `Cum scot un anunț de pe ${name}?`, a: `Retragi anunțul din Habitoo, iar acesta este scos de pe ${name}.` }] : []),
   ];
   const description = (custom ? intro[0] : api
-    ? `Integrare Habitoo CRM cu ${name}: portalul preia anunțurile agențiilor care îl activează, primește actualizările și raportează starea publicării.`
+    ? `Integrare Habitoo CRM cu ${name}: portalul preia anunțurile agențiilor care îl activează${sent.description}.`
     : `Integrare Habitoo CRM cu ${name}: portalul preia automat ofertele selectate de agenție, cu modificările lor.`).slice(0, 300);
   return {
     slug: def.id, name, description, intro, notes: [api ? "Agenția decide activarea; fără activare, portalul nu preia anunțuri." : "Portalul preia doar ofertele selectate pentru el, nu toate proprietățile agenției.", ...(def.confirmation?.notes ?? [])],

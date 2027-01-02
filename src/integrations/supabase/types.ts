@@ -19377,6 +19377,14 @@ export type Database = {
         Returns: boolean
       }
       public_partner_logo_path: { Args: { _id: string }; Returns: string }
+      public_partner_portal_feedback: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          reports_link: boolean
+          reports_status: boolean
+          slug: string
+        }[]
+      }
       purge_expired_portal_messages: {
         Args: Record<PropertyKey, never>
         Returns: number

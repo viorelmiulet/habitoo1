@@ -103,6 +103,6 @@ describe("public integrations overview", () => {
     // TX3 (2026-12-30) pentru Imobiliare.ro și data comună SEO1 (2026-11-17) pentru cele neatinse.
     expect(buildStaticSitemapXml()).toContain("<loc>https://www.habitoo.ro/integrari/storia</loc>\n    <lastmod>2026-12-29</lastmod>");
     expect(buildStaticSitemapXml()).toContain("/integrari/imobiliare-ro</loc>\n    <lastmod>2027-01-02</lastmod>"); // IN1: activarea corectată
-    expect(buildStaticSitemapXml()).toContain("/integrari/imove</loc>\n    <lastmod>2026-11-17</lastmod>");
+    expect(buildStaticSitemapXml()).toContain("/integrari/catalog-facebook</loc>\n    <lastmod>2026-11-17</lastmod>");
   });
 });

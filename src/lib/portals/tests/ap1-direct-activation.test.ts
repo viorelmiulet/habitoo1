@@ -285,6 +285,6 @@ describe("AP1 — data paginilor publice schimbate", () => {
     // IN1 (aceeași zi): lista /integrari și paginile cu activarea corectată au primit și ele data nouă.
     expect(contentModified("/integrari/imobiliare-ro")).toBe("2027-01-02");
     expect(contentModified("/integrari")).toBe("2027-01-02");
-    expect(contentModified("/integrari/imove")).toBe("2026-11-17");
+    expect(contentModified("/integrari/dealalert")).toBe("2026-11-17");
   });
 });
