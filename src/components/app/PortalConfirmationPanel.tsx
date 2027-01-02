@@ -15,13 +15,12 @@ import { PortalLogoStack } from "@/components/app/PortalLogo";
 import { StatusBadge } from "@/components/app/StatusBadge";
 import { InlineLoading } from "@/components/app/LoadingState";
 import { QueryError } from "@/components/app/QueryError";
-import { ConfirmDialog } from "@/components/app/ConfirmDialog";
+import { PortalDeactivateDialog } from "@/components/app/PortalDeactivateDialog";
 import { toastError } from "@/lib/errors";
 import { thousands } from "@/lib/ro-numbers";
 import { CONFIRMATION_STATE_LABEL, missingSectorText, type PortalConfirmationPanelData, type PortalConfirmationState, type PortalConfirmationStats } from "@/lib/portals/portal-confirmation";
 import { cancelPortalConfirmationRequest, getPortalConfirmationPanel, getPortalConfirmationStats } from "@/lib/portal-confirmation.functions";
 import { requestPortalActivation } from "@/lib/portal-activation.functions";
-import { setAgencyPortalActive } from "@/lib/agency-portal-setup.functions";
 
 const TONE: Record<PortalConfirmationState, "neutral" | "warning" | "success" | "danger"> = {
   inactive: "neutral", pending: "warning", active: "success", rejected: "danger",
@@ -267,7 +266,6 @@ export function PortalConfirmationPanel({ portalId }: { portalId: string }) {
   const loadStats = useServerFn(getPortalConfirmationStats);
   const runRequest = useServerFn(requestPortalActivation);
   const runCancel = useServerFn(cancelPortalConfirmationRequest);
-  const runActive = useServerFn(setAgencyPortalActive);
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
 
   const panelKey = ["portal-confirmation", portalId] as const;
@@ -292,12 +290,6 @@ export function PortalConfirmationPanel({ portalId }: { portalId: string }) {
     onSuccess: () => { toast.success("Cererea a fost anulată."); refresh(); },
     onError: (error: Error) => { toastError(error); refresh(); },
   });
-  const deactivate = useMutation({
-    mutationFn: () => runActive({ data: { portalId, activated: false } }),
-    onSuccess: () => { toast.success("Portalul a fost dezactivat. Anunțurile se retrag de pe portal."); refresh(); },
-    onError: (error: Error) => toastError(error),
-  });
-
   if (panel.isLoading) return <InlineLoading label="Se încarcă portalul…" />;
   if (panel.isError || !panel.data) return <QueryError error={new Error("Portalul nu s-a încărcat. Încearcă din nou.")} onRetry={() => panel.refetch()} />;
   const data = panel.data;
@@ -307,21 +299,13 @@ export function PortalConfirmationPanel({ portalId }: { portalId: string }) {
         key={data.state}
         data={data}
         stats={stats.isError ? null : stats.data}
-        busy={request.isPending || cancel.isPending || deactivate.isPending}
+        busy={request.isPending || cancel.isPending}
         onRequest={() => request.mutate()}
         onCancel={() => cancel.mutate()}
         onDeactivate={() => setConfirmDeactivate(true)}
         onRetryStats={() => stats.refetch()}
       />
-      <ConfirmDialog
-        open={confirmDeactivate}
-        onOpenChange={setConfirmDeactivate}
-        title={`Dezactivezi ${data.name} și retragi anunțurile?`}
-        description={`Anunțurile tale dispar de pe ${data.name} și portalul nu mai primește nimic de la agenția ta. Ca să publici din nou, ceri iar activarea.`}
-        confirmLabel="Dezactivează și retrage"
-        destructive
-        onConfirm={() => { deactivate.mutate(); setConfirmDeactivate(false); }}
-      />
+      {confirmDeactivate ? <PortalDeactivateDialog portalId={portalId} name={data.name} open onOpenChange={setConfirmDeactivate} onDone={refresh} /> : null}
     </>
   );
 }

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock("@/components/ui/sonner", () => ({ toast: toastMock }));
-vi.mock("@/lib/portals/bulk.functions", () => ({ getPortalBulkJob: vi.fn(), getPortalBulkActivity: vi.fn() }));
+vi.mock("@/lib/portals/bulk.functions", () => ({ getPortalBulkJob: vi.fn(), getPortalBulkActivity: vi.fn(), retryPortalBulkFailed: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 
 import { bulkButtonLabel, bulkDoneText, bulkDoneToReport, bulkKind, bulkStatusTitle, bulkSummaryLine, dismissBulkAction, visibleBulkActions, type BulkProgressActivity } from "@/lib/portals/bulk-progress";

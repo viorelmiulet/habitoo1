@@ -268,6 +268,28 @@ export async function setAgencyPortalActivation(
   });
 }
 
+/** RG2: numerele ferestrei de dezactivare: anunțuri publicate și retrageri în curs pe portal. */
+export async function agencyPortalDeactivationPreview(context: Ctx, input: { portalId: string; organizationId?: string }) {
+  const organizationId = await requireAgencyPortalAdmin(context, input.organizationId);
+  const definition = requireSetupPortal(input.portalId);
+  const [{ supabaseAdmin }, { loadPortalDeactivationPreview }] = await Promise.all([
+    import("@/integrations/supabase/client.server"), import("@/lib/portals/portal-deactivation.server"),
+  ]);
+  return loadPortalDeactivationPreview(supabaseAdmin as never, { organizationId, portalId: definition.id });
+}
+
+/** RG2: „Retrage anunțurile, apoi dezactivează”: retragerile pleacă în coada de grup, dezactivarea vine după ultima reușită. */
+export async function withdrawThenDeactivateAgencyPortal(context: Ctx, input: { portalId: string; organizationId?: string }) {
+  const organizationId = await requireAgencyPortalAdmin(context, input.organizationId);
+  const definition = requireSetupPortal(input.portalId);
+  const [{ supabaseAdmin }, server] = await Promise.all([
+    import("@/integrations/supabase/client.server"), import("@/lib/portals/portal-deactivation.server"),
+  ]);
+  return server.withdrawThenDeactivatePortal(supabaseAdmin as never, await server.realDeactivationDeps({ organizationId, userId: context.userId }), {
+    organizationId, portalId: definition.id, userId: context.userId,
+  });
+}
+
 export async function issueAgencyPortalKey(context: Ctx, input: { portalId: string; label?: string; organizationId?: string }) {
   const organizationId = await requireAgencyPortalAdmin(context, input.organizationId);
   const definition = requireSetupPortal(input.portalId);
@@ -324,6 +346,16 @@ export const setAgencyPortalActive = createServerFn({ method: "POST" })
   .middleware([requireActiveOrgAuth])
   .inputValidator((input: unknown) => portalInput.extend({ activated: z.boolean() }).parse(input))
   .handler(async ({ data, context }) => guard(() => setAgencyPortalActivation(context as unknown as Ctx, data)));
+
+export const getAgencyPortalDeactivation = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((input: unknown) => portalInput.parse(input))
+  .handler(async ({ data, context }) => guard(() => agencyPortalDeactivationPreview(context as unknown as Ctx, data)));
+
+export const withdrawThenDeactivateAgencyPortalFn = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((input: unknown) => portalInput.parse(input))
+  .handler(async ({ data, context }) => guard(() => withdrawThenDeactivateAgencyPortal(context as unknown as Ctx, data)));
 
 export const issueAgencyPortalApiKey = createServerFn({ method: "POST" })
   .middleware([requireActiveOrgAuth])

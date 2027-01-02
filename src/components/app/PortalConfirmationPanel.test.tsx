@@ -20,7 +20,7 @@ vi.mock("@tanstack/react-router", async () => {
 vi.mock("@tanstack/react-start", async (original) => ({ ...await original<typeof import("@tanstack/react-start")>(), useServerFn: (fn: unknown) => fn }));
 vi.mock("@/lib/portal-confirmation.functions", () => ({ getPortalConfirmationPanel: async () => null, getPortalConfirmationStats: async () => null, cancelPortalConfirmationRequest: async () => ({}) }));
 vi.mock("@/lib/portal-activation.functions", () => ({ requestPortalActivation: async () => ({}) }));
-vi.mock("@/lib/agency-portal-setup.functions", () => ({ setAgencyPortalActive: async () => ({}) }));
+vi.mock("@/lib/agency-portal-setup.functions", () => ({ setAgencyPortalActive: async () => ({}), getAgencyPortalDeactivation: async () => null, withdrawThenDeactivateAgencyPortalFn: async () => ({}) }));
 
 import { PortalConfirmationView, type PortalConfirmationViewProps } from "./PortalConfirmationPanel";
 import { confirmationConfig, confirmationConsentText, type PortalConfirmationPanelData, type PortalConfirmationState } from "@/lib/portals/portal-confirmation";

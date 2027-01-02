@@ -98,7 +98,8 @@ export async function startPortalBulkJobCore(input: {
   for (const item of split.portals) {
     try {
       const portal = getPortalDefinition(item.portalId);
-      if (!portal || isPortalCovered(item.portalId) || (!superadmin && !active.has(item.portalId))) throw new Error("Portalul nu este activat pentru agenție.");
+      // RG2: retragerea se primește și pe un portal dezactivat; publicarea rămâne refuzată.
+      if (!portal || isPortalCovered(item.portalId) || (item.enabled && !superadmin && !active.has(item.portalId))) throw new Error("Portalul nu este activat pentru agenție.");
       if (item.promoted === true && (!item.enabled || portal.supports_promoted_flag !== true)) throw new Error("Promovarea este permisă doar pentru un anunț bifat pe un portal compatibil.");
       if (!allowed.has(item.propertyId)) {
         allowed.set(item.propertyId, await assertPortalPropertyAccess({ organizationId, propertyId: item.propertyId, agentOnly, userId }).then(() => null, (error: unknown) => (error instanceof Error ? error.message : "Element respins.")));
@@ -318,4 +319,50 @@ export async function loadBulkSelectionState(input: {
     throw new Error(PORTAL_BULK_STATE_FAILED);
   }
   return { total: propertyIds.length, blocked: { count: blockedIds.length, messages: [...new Set(blockedIds.map((id) => blocks.get(id) as string))] }, portals };
+}
+
+/**
+ * RG2: „Reîncearcă cele eșuate”. Retragerile utilizatorului care au eșuat numai pentru că portalul era dezactivat
+ * se pun din nou în coadă, pe aceleași elemente: fără lot nou și fără dubluri. Alt fel de eșec nu se atinge.
+ */
+export async function retryDeactivatedBulkFailuresCore(input: { organizationId: string; userId: string; since?: string | undefined }): Promise<{ retried: number }> {
+  const { isDeactivatedWithdrawFailure } = await import("@/lib/portals/deactivated-withdraw");
+  const { BULK_PROGRESS_WINDOW_MS } = await import("@/lib/portals/bulk-progress");
+  const { readPortalRows } = await import("@/lib/portals/paginated-read.server");
+  const admin = await loadAdmin();
+  const floor = Date.now() - BULK_PROGRESS_WINDOW_MS;
+  const closed = input.since ? Date.parse(input.since) : Number.NaN;
+  const since = new Date(Number.isFinite(closed) ? Math.max(closed + 1, floor) : floor).toISOString();
+  type Row = { id: string; job_id: string; property_id: string; portal_key: string; message: string | null };
+  const { data: failed } = await readPortalRows<Row>(() => admin.from("portal_bulk_items")
+    .select("id,job_id,property_id,portal_key,message,portal_bulk_jobs!inner(organization_id,requested_by,created_at)")
+    .eq("portal_bulk_jobs.organization_id", input.organizationId).eq("portal_bulk_jobs.requested_by", input.userId)
+    .gt("portal_bulk_jobs.created_at", since).eq("status", "failed").eq("enabled", false) as never);
+  const candidates = (failed ?? []).filter((row) => isDeactivatedWithdrawFailure(row.message));
+  if (candidates.length === 0) return { retried: 0 };
+  // O pereche care are deja o cerere în coadă nu se pune a doua oară.
+  const snapshot = await loadBulkSelectionSnapshot(admin, { organizationId: input.organizationId, propertyIds: candidates.map((row) => row.property_id) });
+  const seen = new Set<string>();
+  const rows = candidates.filter((row) => {
+    const key = bulkPairKey(row.property_id, row.portal_key);
+    if (snapshot.pendingPairs.has(key) || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  let retried = 0;
+  for (let at = 0; at < rows.length; at += 200) {
+    const { data: updated, error } = await admin.from("portal_bulk_items")
+      .update({ status: "queued", attempts: 0, message: null, locked_until: null, next_attempt_at: null, finished_at: null } as never)
+      .in("id", rows.slice(at, at + 200).map((row) => row.id)).eq("status", "failed").select("id");
+    if (error) throw new Error("Reîncercarea nu a putut fi pornită. Încearcă din nou.");
+    retried += (updated ?? []).length;
+  }
+  if (retried === 0) return { retried: 0 };
+  for (const jobId of new Set(rows.map((row) => row.job_id))) await admin.rpc("portal_bulk_refresh_job", { _job: jobId, _started: true });
+  await admin.rpc("portal_bulk_arm");
+  try {
+    const { realPortalBulkDeps, runAgencyFeedNow } = await import("@/lib/portals/bulk.server");
+    await runAgencyFeedNow(admin as never, await realPortalBulkDeps(), input.organizationId);
+  } catch { /* rămân în coadă */ }
+  return { retried };
 }

@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { toast } from "@/components/ui/sonner";
-import { getPortalBulkActivity } from "@/lib/portals/bulk.functions";
+import { getPortalBulkActivity, retryPortalBulkFailed } from "@/lib/portals/bulk.functions";
+import { BULK_RETRY_LABEL, BULK_RETRY_NONE, bulkRetryStarted } from "@/lib/portals/deactivated-withdraw";
+import { toastError } from "@/lib/errors";
 import {
   bulkButtonLabel, bulkCounts, bulkDoneText, bulkDoneToReport, bulkKind, bulkPortalLine, bulkReasonLine, bulkStatusTitle, bulkSummaryLine, bulkWindowTitle,
   dismissBulkAction, visibleBulkActions,
@@ -133,7 +135,11 @@ function usePortalBulkActivity() {
 }
 
 /** Fereastra de progres, cu aspectul celei de la republicare. „Închide” o ascunde; la final închide și rezultatul. */
-export function PortalBulkDialog({ action, open, onClose, onDismiss }: { action: BulkProgressAction; open: boolean; onClose: () => void; onDismiss: () => void }) {
+export function PortalBulkDialog({ action, open, onClose, onDismiss, onRetry, retrying = false }: {
+  action: BulkProgressAction; open: boolean; onClose: () => void; onDismiss: () => void;
+  /** RG2: reîncearcă retragerile eșuate numai pentru că portalul era dezactivat. */
+  onRetry?: () => void; retrying?: boolean;
+}) {
   const reasons = (kind: "failed" | "skipped") => action.portals.flatMap((portal) =>
     portal.reasons.filter((reason) => reason.kind === kind).map((reason) => ({ key: `${portal.portalId}|${reason.message}`, text: `${portal.name} · ${bulkReasonLine(reason)}` })));
   const errors = reasons("failed");
@@ -153,7 +159,12 @@ export function PortalBulkDialog({ action, open, onClose, onDismiss }: { action:
           {skipped.length ? <section><p className="font-semibold">Sărite</p><ul className="max-h-40 space-y-1 overflow-auto text-muted-foreground">{skipped.map((entry) => <li key={entry.key} className="break-words">{entry.text}</li>)}</ul></section> : null}
           {action.portals.length ? <section><p className="font-semibold">Portaluri</p><ul className="max-h-40 space-y-1 overflow-auto text-muted-foreground">{action.portals.map((portal) => <li key={portal.portalId} className="break-words">{bulkPortalLine(portal, action.enabled)}</li>)}</ul></section> : null}
         </div>
-        <DialogFooter className="shrink-0 gap-2 sm:gap-0">
+        <DialogFooter className="shrink-0 gap-2 sm:gap-2">
+          {onRetry && !action.enabled && (action.retryable ?? 0) > 0 ? (
+            <Button variant="outline" className="w-full sm:w-auto" disabled={retrying} onClick={onRetry} data-bulk-retry>
+              {retrying ? "Se pornește…" : BULK_RETRY_LABEL}
+            </Button>
+          ) : null}
           <Button variant="outline" className="w-full sm:w-auto" onClick={action.active ? onClose : onDismiss}>Închide</Button>
         </DialogFooter>
       </DialogContent>
@@ -175,6 +186,16 @@ export function PortalBulkButtons() {
     setOpen(null);
     emit();
   }, [activity]);
+  const queryClient = useQueryClient();
+  const runRetry = useServerFn(retryPortalBulkFailed);
+  const retry = useMutation({
+    mutationFn: () => runRetry({ data: state?.since ? { since: state.since } : {} }),
+    onSuccess: async (result) => {
+      toast.success(result.retried > 0 ? bulkRetryStarted(result.retried) : BULK_RETRY_NONE);
+      await queryClient.invalidateQueries({ queryKey: ["portal-bulk-activity"] });
+    },
+    onError: (error: Error) => toastError(error),
+  });
   const actions = visibleBulkActions(activity, state);
   const shown = actions.find((action) => bulkKind(action) === open);
   return (
@@ -185,7 +206,7 @@ export function PortalBulkButtons() {
           {bulkButtonLabel(action)}
         </Button>
       ))}
-      {shown ? <PortalBulkDialog action={shown} open onClose={() => setOpen(null)} onDismiss={() => dismiss(bulkKind(shown))} /> : null}
+      {shown ? <PortalBulkDialog action={shown} open onClose={() => setOpen(null)} onDismiss={() => dismiss(bulkKind(shown))} onRetry={() => retry.mutate()} retrying={retry.isPending} /> : null}
     </>
   );
 }
@@ -212,8 +233,11 @@ export function PortalBulkWatcher() {
   useEffect(() => {
     if (!state || !query.data || query.isFetching) return;
     const reported = readJson(BULK_REPORTED_KEY);
+    // RG2: o acțiune repornită (reîncercare) își dă din nou mesajul final când se termină.
+    const running = query.data.actions.filter((action) => action.active && reported[bulkKind(action)] !== undefined);
+    for (const action of running) delete reported[bulkKind(action)];
     const pending = bulkDoneToReport(query.data, state, reported);
-    if (pending.length === 0) return;
+    if (pending.length === 0) { if (running.length > 0) writeItem(BULK_REPORTED_KEY, JSON.stringify(reported)); return; }
     for (const entry of pending) {
       reported[entry.kind] = entry.mark;
       if (bulkCounts(entry.action).failed > 0) toast.error(bulkDoneText(entry.action));

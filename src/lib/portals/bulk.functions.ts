@@ -97,6 +97,16 @@ export const getPortalBulkActivity = createServerFn({ method: "POST" })
     return loadPortalBulkActivity({ organizationId, userId: context.userId, since: data.since });
   });
 
+/** RG2: „Reîncearcă cele eșuate” din fereastra de progres: numai retragerile proprii eșuate pentru că portalul era dezactivat. */
+export const retryPortalBulkFailed = createServerFn({ method: "POST" })
+  .middleware([requireActiveOrgAuth])
+  .inputValidator((input: unknown) => z.object({ organizationId: z.string().uuid().optional(), since: z.string().max(40).optional() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { organizationId } = await resolvePublishingOrg(context as never, data.organizationId);
+    const { retryDeactivatedBulkFailuresCore } = await import("@/lib/portals/bulk-start.server");
+    return retryDeactivatedBulkFailuresCore({ organizationId, userId: context.userId, since: data.since });
+  });
+
 export const getPortalBulkJob = createServerFn({ method: "POST" })
   .middleware([requireActiveOrgAuth])
   .inputValidator((input: unknown) => z.object({ jobId: z.string().uuid() }).parse(input))

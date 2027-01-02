@@ -26,6 +26,8 @@ export type BulkProcessDeps = {
    * între agențiile care au de lucru. `null` = portal cu cont de agenție: limita se aplică separat, pe agenție.
    */
   sharedLimit?: (portalId: string) => { key: string; limit: number } | null;
+  /** RG2: după o felie de lucru a unei agenții: portalurile care așteptau ultima retragere se dezactivează. */
+  afterAgency?: (organizationId: string) => Promise<void>;
   now?: () => number;
   pause?: (ms: number) => Promise<void>;
 };
@@ -214,12 +216,15 @@ const newWorkerId = () => globalThis.crypto.randomUUID();
  * PB3: retragerile din feed ale unei agenții, pe loc, la pornirea unei acțiuni. Ia coada agenției numai dacă nu o
  * lucrează altcineva; altfel elementele rămân pentru execuția aflată în curs.
  */
-export async function runAgencyFeedNow(admin: PortalBulkAdmin, deps: Pick<BulkProcessDeps, "feedPortals">, organizationId: string): Promise<{ processed: number; withdrawn: number }> {
+export async function runAgencyFeedNow(admin: PortalBulkAdmin, deps: Pick<BulkProcessDeps, "feedPortals" | "afterAgency">, organizationId: string): Promise<{ processed: number; withdrawn: number }> {
   const worker = newWorkerId();
   const { data, error } = await admin.rpc("portal_bulk_claim_agencies", { _worker: worker, _limit: 1, _ttl_seconds: 30, _max_active: 1_000_000, _only: organizationId });
   if (error || !Array.isArray(data) || data.length === 0) return { processed: 0, withdrawn: 0 };
   try { return await runPortalBulkFeedPass(admin, deps, { organizationId, budgetMs: 8_000 }); }
-  finally { await admin.rpc("portal_bulk_lease_release", { _org: organizationId, _worker: worker }); }
+  finally {
+    await admin.rpc("portal_bulk_lease_release", { _org: organizationId, _worker: worker });
+    await deps.afterAgency?.(organizationId).catch(() => undefined);
+  }
 }
 
 /** PB3: o felie de lucru din coada unei agenții, cât timp execuția mai ține blocarea ei. */
@@ -301,6 +306,7 @@ export async function runPortalBulkTick(admin: PortalBulkAdmin, deps: BulkProces
         if (slice.worked === 0) idle.add(organizationId);
       } finally {
         await admin.rpc("portal_bulk_lease_release", { _org: organizationId, _worker: worker });
+        await deps.afterAgency?.(organizationId).catch(() => undefined);
       }
     }
   };
@@ -327,6 +333,12 @@ export async function realPortalBulkDeps(): Promise<BulkProcessDeps> {
     sharedLimit: (portalId) => (PACED_PUBLISH_PORTALS.includes(portalId) ? { key: portalId, limit: 1 }
       : HEAVY_PUBLISH_PORTALS.includes(portalId) ? { key: "heavy", limit: MAX_PARALLEL_HEAVY }
       : BULK_PLATFORM_ACCOUNT_PORTALS.has(portalId) ? { key: portalId, limit: BULK_PORTAL_PARALLEL } : null),
+    afterAgency: async (organizationId) => {
+      const [{ supabaseAdmin }, { completePendingDeactivations, realDeactivate }] = await Promise.all([
+        import("@/integrations/supabase/client.server"), import("@/lib/portals/portal-deactivation.server"),
+      ]);
+      await completePendingDeactivations(supabaseAdmin as never, { deactivate: realDeactivate }, organizationId);
+    },
     feedPortals: () => Object.fromEntries(PORTALS.filter((portal) => readsOurList(portal.id)).map((portal) => [portal.id, portalDisplayName(portal.id)])),
     // Catalog Facebook nu trece prin fluxul portalurilor: doar bifa, prin setFacebookCatalogEnabled.
     apply: (input) => applyBulkSelections({

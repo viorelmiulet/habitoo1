@@ -22,6 +22,7 @@ import { PortalLogoStack } from "@/components/app/PortalLogo";
 import { InlineLoading } from "@/components/app/LoadingState";
 import { QueryError } from "@/components/app/QueryError";
 import { ConfirmDialog } from "@/components/app/ConfirmDialog";
+import { PortalDeactivateDialog } from "@/components/app/PortalDeactivateDialog";
 import { LaCheieActivationPanel } from "@/components/app/LaCheieActivationPanel";
 import { HomezzAgentsPanel } from "@/components/app/HomezzAgentsPanel";
 import { useCurrentUser } from "@/hooks/use-session";
@@ -466,15 +467,7 @@ function AgencyPortalSetupBody({ portalId, organizationId, embedded, connectionC
         {s.id === "homezz" && s.connection.hasPortalCredential ? <HomezzAgentsPanel /> : null}
       </section>
 
-      <ConfirmDialog
-        open={confirmDeactivate}
-        onOpenChange={setConfirmDeactivate}
-        title="Dezactivezi portalul pentru agenție?"
-        description="Agenția nu va mai putea publica pe acest portal, iar trimiterile reale către el se opresc. Dezactivarea nu retrage automat anunțurile publicate."
-        confirmLabel="Dezactivează"
-        destructive
-        onConfirm={() => { active.mutate(false); setConfirmDeactivate(false); }}
-      />
+      {confirmDeactivate ? <PortalDeactivateDialog portalId={portalId} name={s.displayName} open onOpenChange={setConfirmDeactivate} onDone={invalidate} /> : null}
       <ConfirmDialog
         open={confirmRevoke !== null}
         onOpenChange={(o) => setConfirmRevoke(o ? confirmRevoke : null)}

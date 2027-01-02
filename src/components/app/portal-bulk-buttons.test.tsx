@@ -6,11 +6,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { BulkProgressActivity, BulkProgressPortal } from "@/lib/portals/bulk-progress";
 
-const mock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), calls: [] as unknown[], activity: { latest: null, actions: [] } as unknown }));
+const mock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), calls: [] as unknown[], activity: { latest: null, actions: [] } as unknown, retry: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@/components/ui/sonner", () => ({ toast: { success: mock.success, error: mock.error } }));
 vi.mock("@/lib/portals/bulk.functions", () => ({
   getPortalBulkJob: vi.fn(),
+  retryPortalBulkFailed: mock.retry,
   getPortalBulkActivity: async (input: { data: { since?: string } }) => {
     mock.calls.push(input.data);
     const activity = mock.activity as BulkProgressActivity;
@@ -22,9 +23,9 @@ vi.mock("@/lib/portals/bulk.functions", () => ({
 import { BULK_CLOSED_KEY, PortalBulkButtons, PortalBulkWatcher, resetPortalBulkJobs } from "./PortalBulkProgress";
 
 const portal = (over: Partial<BulkProgressPortal> = {}): BulkProgressPortal => ({ portalId: "imobli", name: "Imobli", ok: 0, failed: 0, skipped: 0, pending: 0, reasons: [], ...over });
-const action = (enabled: boolean, portals: BulkProgressPortal[]) => {
+const action = (enabled: boolean, portals: BulkProgressPortal[], retryable = 0) => {
   const pending = portals.reduce((sum, row) => sum + row.pending, 0);
-  return { enabled, total: 99, finished: 0, started: true, active: pending > 0, portals };
+  return { enabled, total: 99, finished: 0, started: true, active: pending > 0, portals, retryable };
 };
 const set = (...actions: ReturnType<typeof action>[]) => { mock.activity = { latest: "2027-01-02T10:00:00.000Z", actions }; };
 const pause = async () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 80)); });
@@ -48,7 +49,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   localStorage.clear();
   resetPortalBulkJobs();
-  mock.success.mockClear(); mock.error.mockClear(); mock.calls.length = 0;
+  mock.success.mockClear(); mock.error.mockClear(); mock.retry.mockReset(); mock.calls.length = 0;
   mock.activity = { latest: null, actions: [] };
 });
 
@@ -156,5 +157,42 @@ it("publicare și retragere în același timp: fiecare are butonul, fereastra ș
   await click("Închide");
   await pause();
   expect(document.querySelector("[data-bulk-button]")).toBeNull();
+  await page.unmount();
+});
+
+// RG2
+it("„Reîncearcă cele eșuate” apare numai la retragerile eșuate pentru că portalul era dezactivat, repune elementele în coadă și dă din nou mesajul final", async () => {
+  const failed = portal({ portalId: "vrexa", name: "Vrexa", ok: 40, failed: 59, reasons: [{ kind: "failed", message: "Portalul nu a întors un rezultat.", count: 57 }, { kind: "failed", message: "Cont suspendat la portal.", count: 2 }] });
+  set(action(false, [failed], 57));
+  mock.retry.mockImplementation(async () => {
+    set(action(false, [portal({ portalId: "vrexa", name: "Vrexa", ok: 40, failed: 2, pending: 57, reasons: [{ kind: "failed", message: "Cont suspendat la portal.", count: 2 }] })], 0));
+    return { retried: 57 };
+  });
+  const page = await mount();
+  expect(mock.error).toHaveBeenCalledWith("Retragere terminată: 40 reușite, 59 erori");
+  await click("Retragere 99/99");
+  expect(button("Reîncearcă cele eșuate")).toBeTruthy();
+  await click("Reîncearcă cele eșuate");
+  await pause();
+  expect(mock.retry).toHaveBeenCalledTimes(1);
+  expect(mock.success).toHaveBeenCalledWith("Se reîncearcă 57 retrageri.");
+  // Fereastra rămâne deschisă și arată din nou lucrarea în curs; butonul de reîncercare dispare.
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain("Retragere în curs…");
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain("40 reușite · 2 erori · 57 în așteptare (din 99)");
+  expect(button("Reîncearcă cele eșuate")).toBeUndefined();
+  // La final, mesajul scurt apare din nou, o singură dată, deși numărul total este același.
+  set(action(false, [portal({ portalId: "vrexa", name: "Vrexa", ok: 97, failed: 2, reasons: [{ kind: "failed", message: "Cont suspendat la portal.", count: 2 }] })], 0));
+  await page.refresh();
+  await page.refresh();
+  expect(mock.error.mock.calls.map((call) => call[0])).toEqual(["Retragere terminată: 40 reușite, 59 erori", "Retragere terminată: 97 reușite, 2 erori"]);
+  expect(button("Reîncearcă cele eșuate")).toBeUndefined();
+  await page.unmount();
+});
+
+it("la publicare și la eșecuri de alt fel nu există reîncercare", async () => {
+  set(action(true, [portal({ ok: 1, failed: 3, reasons: [{ kind: "failed", message: "Portalul nu a întors un rezultat.", count: 3 }] })], 0));
+  const page = await mount();
+  await click("Publicare 4/4");
+  expect(button("Reîncearcă cele eșuate")).toBeUndefined();
   await page.unmount();
 });

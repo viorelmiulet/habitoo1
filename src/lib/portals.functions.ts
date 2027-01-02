@@ -806,11 +806,13 @@ export async function applyPortalActivationForOrg(input: {
     .eq("organization_id", organizationId)
     .eq("portal", definition.id)
     .maybeSingle();
-  const settings = {
+  const settings: Record<string, unknown> = {
     ...((existing?.settings ?? {}) as Record<string, unknown>),
     ...(!existing && definition.id === "vrexa" ? { vrexa_env: "production" } : {}),
     allow_live: activated,
   };
+  // RG2: orice activare sau dezactivare încheie așteptarea „dezactivează după retrageri”.
+  delete settings[(await import("@/lib/portals/deactivated-withdraw")).DEACTIVATE_AFTER_WITHDRAW_KEY];
   // Portalurile fără credențiale (ex. Properstar) sunt gata de folosit imediat
   // ce sunt activate; nu există un pas separat de configurare.
   const credentialless =
@@ -1707,8 +1709,19 @@ export async function executeListingAction(input: {
   const { toPortalError } = await import("@/lib/portals/errors");
   let result: Awaited<ReturnType<typeof adapter.publishListing>>;
   const portalStartedAt = Date.now();
+  // RG2: dezactivarea oprește publicările, nu și retragerea anunțurilor rămase pe portal.
+  let deactivatedWithdraw = false;
   try {
-    const { ctx } = await buildContext(organizationId, definition);
+    const { ctx, row: connectionRow } = await buildContext(organizationId, definition);
+    const { deactivatedWithdrawMode, PORTAL_DEACTIVATED_NO_CONNECTION } = await import("@/lib/portals/deactivated-withdraw");
+    const withdrawMode = deactivatedWithdrawMode({ action, connection: connectionRow });
+    if (withdrawMode !== "normal") deactivatedWithdraw = true;
+    if (withdrawMode === "no_connection") {
+      // Fără niciun rând de conexiune nu are cu ce să fie întrebat portalul; motivul se scrie mai jos.
+      const { PortalError } = await import("@/lib/portals/errors");
+      throw new PortalError("CONFIG_ERROR", PORTAL_DEACTIVATED_NO_CONNECTION);
+    }
+    if (withdrawMode === "live") ctx.allowLiveRequests = true;
     const ref = {
       propertyId,
       externalId: mvaExternalId ?? listing?.external_id ?? null,
@@ -1739,6 +1752,11 @@ export async function executeListingAction(input: {
       message: `${definition.display_name}: ${portalError.message}`,
       detail: portalError.detail,
     };
+  }
+  // RG2: pe un portal dezactivat, o retragere refuzată din cauza conexiunii spune motivul adevărat.
+  if (deactivatedWithdraw && !result.ok) {
+    const { isConnectionFailureCode, PORTAL_DEACTIVATED_NO_CONNECTION } = await import("@/lib/portals/deactivated-withdraw");
+    if (isConnectionFailureCode(result.code)) result = { ...result, message: `${definition.display_name}: ${PORTAL_DEACTIVATED_NO_CONNECTION}` };
   }
   // Copiile cu watermark nu sunt gata: nu e un refuz al portalului. Starea
   // anunțului rămâne neschimbată, fără notificare; coada reia singură trimiterea.
@@ -2176,7 +2194,8 @@ export const runPortalListingAction = createServerFn({ method: "POST" })
       agentOnly,
       userId: context.userId,
     });
-    if (!superadmin && !(await activatedPortalIds(organizationId)).has(data.portalId)) {
+    // RG2: retragerea se face și pe un portal dezactivat; publicarea și actualizarea rămân refuzate.
+    if (data.action !== "withdraw" && !superadmin && !(await activatedPortalIds(organizationId)).has(data.portalId)) {
       throw new Error("Acest portal nu este activat pentru agenția ta.");
     }
     return await executeListingAction({
@@ -3431,7 +3450,7 @@ export async function applyPortalSelectionForOrg(input: {
         .eq("property_id", data.propertyId),
       admin
         .from("portal_connections")
-        .select("portal, status, activated")
+        .select("portal, status, activated, settings")
         .eq("organization_id", organizationId),
       admin
         .from("portal_api_keys")
@@ -3440,6 +3459,7 @@ export async function applyPortalSelectionForOrg(input: {
         .eq("status", "active"),
     ]);
     const keyedPortals = new Set((activeKeys ?? []).map((k) => k.portal));
+    const { pendingDeactivation, portalDeactivatingMessage, PORTAL_WITHDRAW_UNKNOWN } = await import("@/lib/portals/deactivated-withdraw");
 
     const results: PortalSelectionOutcome[] = [];
     // Câmpurile obligatorii blochează doar publicările noi; cele active rămân.
@@ -3457,7 +3477,13 @@ export async function applyPortalSelectionForOrg(input: {
         await new Promise((resolve) => setTimeout(resolve, input.pauseBetweenPortalsMs));
       }
       const definition = getPortalDefinition(wanted.portalId);
-      if (!definition) continue;
+      if (!definition) {
+        // RG2: o retragere cerută nu se sare în tăcere, nici când portalul nu mai există în Habitoo.
+        if (!wanted.enabled && (publications ?? []).some((p) => p.portal_key === wanted.portalId && p.enabled)) {
+          results.push({ portalId: wanted.portalId, portalName: wanted.portalId, action: "blocked", ok: false, message: PORTAL_WITHDRAW_UNKNOWN });
+        }
+        continue;
+      }
       /**
        * Fiecare portal se procesează INDEPENDENT. Fără acest try/catch, o
        * excepție dintr-un adaptor (validare Storia, token expirat, portal
@@ -3487,9 +3513,15 @@ export async function applyPortalSelectionForOrg(input: {
           });
           continue;
         }
-        // Portalurile neactivate pentru agenție sunt respinse, nu ignorate silențios.
-        if (allowedPortals !== null && !allowedPortals.has(definition.id) && !(definition.id==='storia'&&property.development_id)) {
-          if (wanted.enabled) {
+        // RG2: un portal care așteaptă dezactivarea de după retrageri nu mai primește publicări.
+        if (wanted.enabled && pendingDeactivation((connections ?? []).find((c) => c.portal === definition.id)?.settings)) {
+          results.push({ portalId: definition.id, portalName: portalDisplayName(definition.id), action: "blocked", ok: false, message: portalDeactivatingMessage(definition.display_name) });
+          continue;
+        }
+        // Portalurile neactivate pentru agenție sunt respinse la publicare, nu ignorate silențios.
+        // RG2: retragerea trece mai departe și pe un portal dezactivat, ca anunțul să nu rămână bifat și vizibil pe portal.
+        if (wanted.enabled && allowedPortals !== null && !allowedPortals.has(definition.id) && !(definition.id==='storia'&&property.development_id)) {
+          {
             const message = `${definition.display_name} nu este activat pentru agenția ta.`;
             await persistListingFailure(admin, {
               organizationId,
@@ -3530,6 +3562,9 @@ export async function applyPortalSelectionForOrg(input: {
               ok: false,
               message: `Integrarea ${name} nu este încă disponibilă.`,
             });
+          } else if (previous) {
+            // RG2: nici această retragere nu se sare în tăcere.
+            results.push({ portalId: definition.id, portalName: name, action: "blocked", ok: false, message: `${name}: ${PORTAL_WITHDRAW_UNKNOWN}` });
           }
           continue;
         }

@@ -2,6 +2,8 @@
  * PB2: progresul unei publicări sau retrageri în grup, așa cum îl vede cel care a pornit-o.
  * Texte și calcule pure, folosite de butoanele și fereastra din `PortalBulkProgress` și de testele lor.
  */
+import { isDeactivatedWithdrawFailure } from "@/lib/portals/deactivated-withdraw";
+
 export type BulkProgressReason = { kind: "failed" | "skipped"; message: string; count: number };
 export type BulkProgressPortal = {
   portalId: string; name: string; ok: number; failed: number; skipped: number; pending: number;
@@ -17,6 +19,8 @@ export type BulkProgressAction = {
   started: boolean;
   active: boolean;
   portals: BulkProgressPortal[];
+  /** RG2: retrageri eșuate numai pentru că portalul era dezactivat; se pot reîncerca din fereastră. */
+  retryable?: number;
 };
 export type BulkProgressActivity = { latest: string | null; actions: BulkProgressAction[] };
 
@@ -70,7 +74,8 @@ export function buildBulkActivity(raw: RawActivity | null | undefined, nameOf: (
         .sort((a, b) => (a.kind === b.kind ? b.count - a.count : a.kind === "failed" ? -1 : 1)),
     })).sort((a, b) => (b.failed - a.failed) || (b.skipped - a.skipped) || a.name.localeCompare(b.name, "ro"));
     const pending = Number(direction.pending);
-    return { enabled: direction.enabled, total: Number(direction.total), finished: Number(direction.total) - pending, started: direction.started === true, active: pending > 0, portals };
+    const retryable = direction.enabled ? 0 : portals.reduce((sum, row) => sum + row.reasons.filter((reason) => reason.kind === "failed" && isDeactivatedWithdrawFailure(reason.message)).reduce((n, reason) => n + reason.count, 0), 0);
+    return { enabled: direction.enabled, total: Number(direction.total), finished: Number(direction.total) - pending, started: direction.started === true, active: pending > 0, portals, retryable };
   }).sort((a, b) => Number(a.enabled) - Number(b.enabled));
   return { latest: raw?.latest ?? null, actions };
 }
