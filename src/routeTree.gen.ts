@@ -320,6 +320,7 @@ import { Route as ApiPublicMobilePlatformQaRouteImport } from './routes/api/publ
 import { Route as ApiPublicMobilePlatformRegistrationsRouteImport } from './routes/api/public/mobile/platform.registrations'
 import { Route as ApiPublicMobilePlatformStatsRouteImport } from './routes/api/public/mobile/platform.stats'
 import { Route as ApiPublicMobilePlatformSubscriptionsRouteImport } from './routes/api/public/mobile/platform.subscriptions'
+import { Route as ApiPublicMobilePlatformSystemToolsRouteImport } from './routes/api/public/mobile/platform.system-tools'
 import { Route as ApiPublicMobilePlatformTicketsRouteImport } from './routes/api/public/mobile/platform.tickets'
 import { Route as ApiPublicMobilePlatformUsersRouteImport } from './routes/api/public/mobile/platform.users'
 import { Route as ApiPublicMobilePortalBulkStateRouteImport } from './routes/api/public/mobile/portal-bulk.state'
@@ -2233,6 +2234,12 @@ const ApiPublicMobilePlatformSubscriptionsRoute =
     path: '/subscriptions',
     getParentRoute: () => ApiPublicMobilePlatformRoute,
   } as any)
+const ApiPublicMobilePlatformSystemToolsRoute =
+  ApiPublicMobilePlatformSystemToolsRouteImport.update({
+    id: '/system-tools',
+    path: '/system-tools',
+    getParentRoute: () => ApiPublicMobilePlatformRoute,
+  } as any)
 const ApiPublicMobilePlatformTicketsRoute =
   ApiPublicMobilePlatformTicketsRouteImport.update({
     id: '/tickets',
@@ -3510,6 +3517,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/platform/registrations': typeof ApiPublicMobilePlatformRegistrationsRouteWithChildren
   '/api/public/mobile/platform/stats': typeof ApiPublicMobilePlatformStatsRoute
   '/api/public/mobile/platform/subscriptions': typeof ApiPublicMobilePlatformSubscriptionsRouteWithChildren
+  '/api/public/mobile/platform/system-tools': typeof ApiPublicMobilePlatformSystemToolsRoute
   '/api/public/mobile/platform/tickets': typeof ApiPublicMobilePlatformTicketsRouteWithChildren
   '/api/public/mobile/platform/users': typeof ApiPublicMobilePlatformUsersRouteWithChildren
   '/api/public/mobile/portal-bulk/state': typeof ApiPublicMobilePortalBulkStateRoute
@@ -3981,6 +3989,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/platform/registrations': typeof ApiPublicMobilePlatformRegistrationsRouteWithChildren
   '/api/public/mobile/platform/stats': typeof ApiPublicMobilePlatformStatsRoute
   '/api/public/mobile/platform/subscriptions': typeof ApiPublicMobilePlatformSubscriptionsRouteWithChildren
+  '/api/public/mobile/platform/system-tools': typeof ApiPublicMobilePlatformSystemToolsRoute
   '/api/public/mobile/platform/tickets': typeof ApiPublicMobilePlatformTicketsRouteWithChildren
   '/api/public/mobile/platform/users': typeof ApiPublicMobilePlatformUsersRouteWithChildren
   '/api/public/mobile/portal-bulk/state': typeof ApiPublicMobilePortalBulkStateRoute
@@ -4458,6 +4467,7 @@ export interface FileRoutesById {
   '/api/public/mobile/platform/registrations': typeof ApiPublicMobilePlatformRegistrationsRouteWithChildren
   '/api/public/mobile/platform/stats': typeof ApiPublicMobilePlatformStatsRoute
   '/api/public/mobile/platform/subscriptions': typeof ApiPublicMobilePlatformSubscriptionsRouteWithChildren
+  '/api/public/mobile/platform/system-tools': typeof ApiPublicMobilePlatformSystemToolsRoute
   '/api/public/mobile/platform/tickets': typeof ApiPublicMobilePlatformTicketsRouteWithChildren
   '/api/public/mobile/platform/users': typeof ApiPublicMobilePlatformUsersRouteWithChildren
   '/api/public/mobile/portal-bulk/state': typeof ApiPublicMobilePortalBulkStateRoute
@@ -4935,6 +4945,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/platform/registrations'
     | '/api/public/mobile/platform/stats'
     | '/api/public/mobile/platform/subscriptions'
+    | '/api/public/mobile/platform/system-tools'
     | '/api/public/mobile/platform/tickets'
     | '/api/public/mobile/platform/users'
     | '/api/public/mobile/portal-bulk/state'
@@ -5406,6 +5417,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/platform/registrations'
     | '/api/public/mobile/platform/stats'
     | '/api/public/mobile/platform/subscriptions'
+    | '/api/public/mobile/platform/system-tools'
     | '/api/public/mobile/platform/tickets'
     | '/api/public/mobile/platform/users'
     | '/api/public/mobile/portal-bulk/state'
@@ -5882,6 +5894,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/platform/registrations'
     | '/api/public/mobile/platform/stats'
     | '/api/public/mobile/platform/subscriptions'
+    | '/api/public/mobile/platform/system-tools'
     | '/api/public/mobile/platform/tickets'
     | '/api/public/mobile/platform/users'
     | '/api/public/mobile/portal-bulk/state'
@@ -8468,6 +8481,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobilePlatformSubscriptionsRouteImport
       parentRoute: typeof ApiPublicMobilePlatformRoute
     }
+    '/api/public/mobile/platform/system-tools': {
+      id: '/api/public/mobile/platform/system-tools'
+      path: '/system-tools'
+      fullPath: '/api/public/mobile/platform/system-tools'
+      preLoaderRoute: typeof ApiPublicMobilePlatformSystemToolsRouteImport
+      parentRoute: typeof ApiPublicMobilePlatformRoute
+    }
     '/api/public/mobile/platform/tickets': {
       id: '/api/public/mobile/platform/tickets'
       path: '/tickets'
@@ -10575,6 +10595,7 @@ interface ApiPublicMobilePlatformRouteChildren {
   ApiPublicMobilePlatformRegistrationsRoute: typeof ApiPublicMobilePlatformRegistrationsRouteWithChildren
   ApiPublicMobilePlatformStatsRoute: typeof ApiPublicMobilePlatformStatsRoute
   ApiPublicMobilePlatformSubscriptionsRoute: typeof ApiPublicMobilePlatformSubscriptionsRouteWithChildren
+  ApiPublicMobilePlatformSystemToolsRoute: typeof ApiPublicMobilePlatformSystemToolsRoute
   ApiPublicMobilePlatformTicketsRoute: typeof ApiPublicMobilePlatformTicketsRouteWithChildren
   ApiPublicMobilePlatformUsersRoute: typeof ApiPublicMobilePlatformUsersRouteWithChildren
 }
@@ -10601,6 +10622,8 @@ const ApiPublicMobilePlatformRouteChildren: ApiPublicMobilePlatformRouteChildren
     ApiPublicMobilePlatformStatsRoute: ApiPublicMobilePlatformStatsRoute,
     ApiPublicMobilePlatformSubscriptionsRoute:
       ApiPublicMobilePlatformSubscriptionsRouteWithChildren,
+    ApiPublicMobilePlatformSystemToolsRoute:
+      ApiPublicMobilePlatformSystemToolsRoute,
     ApiPublicMobilePlatformTicketsRoute:
       ApiPublicMobilePlatformTicketsRouteWithChildren,
     ApiPublicMobilePlatformUsersRoute:

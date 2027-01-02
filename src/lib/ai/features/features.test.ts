@@ -87,6 +87,8 @@ describe("gărzile din punctele de intrare", () => {
   it("doar superadminul poate schimba funcțiile, cu audit", () => {
     const source = readFileSync("src/lib/ai/features/features.functions.ts", "utf8");
     expect(source).toContain("assertSuperadmin(context)");
-    expect(source).toContain('action: "organization.ai_feature_changed"');
+    // SA4: scrierea și jurnalul stau în nucleul comun site-ului și aplicației de telefon; funcția verifică dreptul și îl cheamă.
+    expect(source.indexOf("await assertSuperadmin(context);\n    const { setOrganizationAiFeatureCore }")).toBeGreaterThan(0);
+    expect(readFileSync("src/lib/ai/features/features-admin.server.ts", "utf8")).toContain('action: "organization.ai_feature_changed"');
   });
 });

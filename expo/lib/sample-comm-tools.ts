@@ -240,7 +240,6 @@ function news(): AnyToolView {
       row(ID.news2, "Exemplu: program de sărbători", { badge: { label: "Publicată", tone: "success" }, lines: ["Un alt text scurt de exemplu.", "Data publicării: 20 dec. 2026"], open: ref("news-item", ID.news2) }),
     ],
     empty: { title: "Nicio noutate încă.", description: "Apasă „Noutate nouă” ca să scrii prima." },
-    site: [site("Noutăți pe site", "Tarifele calculatorului de pe Acasă se schimbă pe site.", "/superadmin/noutati")],
   });
 }
 const newsItem = (): AnyToolView =>

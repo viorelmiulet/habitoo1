@@ -30,27 +30,8 @@ export type ImobiliareLocationStats = {
 export const getImobiliareLocationStats = createServerFn({ method: "GET" })
   .middleware([requireActiveOrgAuth])
   .handler(async ({ context }): Promise<ImobiliareLocationStats> => {
-    const supabase = context.supabase as unknown as import("@supabase/supabase-js").SupabaseClient<
-      import("@/integrations/supabase/types").Database
-    >;
-    const [total, zones, latest] = await Promise.all([
-      supabase.from("imobiliare_locations").select("id", { count: "exact", head: true }),
-      supabase
-        .from("imobiliare_locations")
-        .select("id", { count: "exact", head: true })
-        .eq("depth", 3),
-      supabase
-        .from("imobiliare_locations")
-        .select("synced_at")
-        .order("synced_at", { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-    ]);
-    return {
-      total: total.count ?? 0,
-      zones: zones.count ?? 0,
-      syncedAt: latest.data?.synced_at ?? null,
-    };
+    const { imobiliareLocationStatsCore } = await import("@/lib/imobiliare-locations-admin.server");
+    return imobiliareLocationStatsCore(context.supabase as never);
   });
 
 const MAX_CONTENT_BYTES = 24 * 1024 * 1024;

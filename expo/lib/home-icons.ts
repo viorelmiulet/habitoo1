@@ -278,6 +278,31 @@ export const HOME_ICONS = {
       { motion: null, shapes: [{ t: "path", paint: "k", d: "M11 7h2v14.500h-2z" }] },
     ],
   },
+  rec: {
+    c1: "#e4e06a",
+    c2: "#8f8a12",
+    layers: [
+      { motion: null, shapes: [{ t: "rect", paint: "b", x: 1.5, y: 3, width: 21, height: 14, rx: 2 }] },
+      { motion: "pop", origin: [13, 10], shapes: [{ t: "path", paint: "a", d: "m10 6.500 6 3.500-6 3.500z" }] },
+      { motion: null, shapes: [{ t: "path", paint: "a", d: "M8 19h8v2.500H8z" }] },
+    ],
+  },
+  muz: {
+    c1: "#cf9bff",
+    c2: "#7a3bc4",
+    layers: [
+      { motion: "ring", origin: [14.5, 10.25], shapes: [{ t: "path", paint: "a", d: "M8 3.500 21 1.500V16h-2.500V7l-8 1.300V19H8z" }] },
+      { motion: null, shapes: [{ t: "circle", paint: "b", cx: 6.5, cy: 19, r: 4 }, { t: "circle", paint: "b", cx: 17, cy: 16, r: 4 }] },
+    ],
+  },
+  pin: {
+    c1: "#ff7f6e",
+    c2: "#bf2f22",
+    layers: [
+      { motion: "up", origin: [12, 11.5], shapes: [{ t: "path", paint: "a", d: "M12 1.500a7.500 7.500 0 0 1 7.500 7.500c0 5-7.500 12.500-7.500 12.500S4.500 14 4.500 9A7.500 7.500 0 0 1 12 1.500z" }] },
+      { motion: null, shapes: [{ t: "circle", paint: "k", cx: 12, cy: 9, r: 3 }] },
+    ],
+  },
   plg: {
     c1: "#5ec8e0",
     c2: "#1a7f99",
@@ -367,6 +392,12 @@ export const HOME_ICON_OF: Record<string, HomeIconId> = {
   "platform-newsletter": "meg",
   "platform-blog": "blo",
   "platform-news": "nou",
+  "platform-ads": "rec",
+  "platform-music": "muz",
+  "platform-ai": "habi",
+  "platform-nomenclature": "pin",
+  "platform-calculator": "com",
+  "platform-deletion-requests": "cos",
 };
 
 /** The side of the tile, its corner, the size of the drawing inside it and the grid the drawing is made on. */

@@ -37,8 +37,8 @@ export interface ToolFamily {
   homeKey: Record<string, string>;
   /** What stands beside „Înapoi” on a screen that is not a first screen. */
   parent: Record<string, string>;
-  listPath: "/platform/portal-tools/[tool]" | "/platform/comm-tools/[tool]";
-  formPath: "/platform/portal-form" | "/platform/comm-form";
+  listPath: "/platform/portal-tools/[tool]" | "/platform/comm-tools/[tool]" | "/platform/system-tools/[tool]";
+  formPath: "/platform/portal-form" | "/platform/comm-form" | "/platform/system-form";
 }
 export const PORTAL_FAMILY: ToolFamily = {
   root: "Portaluri",

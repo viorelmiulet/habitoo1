@@ -42,6 +42,7 @@ export type PlatformScreen =
   | "/platform/qa"
   | `/platform/portal-tools/${string}`
   | `/platform/comm-tools/${string}`
+  | `/platform/system-tools/${string}`
   | "/notification-settings";
 export type PlatformTarget = { screen: PlatformScreen } | { link: PlatformLink };
 
@@ -76,6 +77,8 @@ const GROUPS: { title: string; items: PlatformGridItem[] }[] = [
       screen("platform-agencies", AGENCIES_TITLE, "/platform/agencies"),
       screen("platform-states", "Stare agenții", "/platform/states"),
       screen("platform-users", USERS_TITLE, "/platform/users"),
+      // SA4: the card on the site's „Utilizatori” page, a tool of its own here.
+      screen("platform-deletion-requests", "Cereri ștergere", "/platform/system-tools/deletion-requests"),
       screen("platform-tickets", TICKETS_TITLE, "/platform/tickets"),
     ],
   },
@@ -93,20 +96,26 @@ const GROUPS: { title: string; items: PlatformGridItem[] }[] = [
     ],
   },
   {
-    // SA3: the site's „Comunicare” group, in its order. „Reclame” and „Muzică video” have no screen in the app.
+    // SA3 and SA4: the site's „Comunicare” group, in its order.
     title: "Comunicare",
     items: [
       screen("platform-mail", "Email", "/platform/comm-tools/mail"),
       screen("platform-outreach", "Campanii email", "/platform/comm-tools/outreach"),
       screen("platform-newsletter", "Newsletter", "/platform/comm-tools/newsletter"),
+      screen("platform-ads", "Reclame", "/platform/system-tools/ads"),
       screen("platform-blog", "Blog", "/platform/comm-tools/blog"),
       screen("platform-news", "Noutăți", "/platform/comm-tools/news"),
+      // The rates stand on the site's „Noutăți” page; here they have their own icon, beside it.
+      screen("platform-calculator", "Tarife calculator", "/platform/system-tools/calculator"),
+      screen("platform-music", "Muzică video", "/platform/system-tools/music"),
     ],
   },
   {
     title: "Sistem",
     items: [
       screen("platform-stats", STATS_TITLE, "/platform/stats"),
+      screen("platform-ai", "Funcții AI", "/platform/system-tools/ai"),
+      screen("platform-nomenclature", "Nomenclator localități", "/platform/system-tools/nomenclature"),
       screen("platform-qa", "Date de test", "/platform/qa"),
       screen("platform-audit", "Jurnal audit", "/platform/audit"),
       screen("platform-deleted", "Elemente șterse", "/platform/deleted"),

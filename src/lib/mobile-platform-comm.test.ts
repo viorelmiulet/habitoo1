@@ -497,9 +497,8 @@ describe("SA3 noutăți și campanii", () => {
 describe("SA3 contractul operațiilor pentru telefon: numai adăugiri", () => {
   const NEW = ["getMobilePlatformCommTool", "actMobilePlatformCommTool"];
   const read = (ref: string) => JSON.parse(execSync(`git show ${ref}:expo/lib/api-contract.json`, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })) as { apiVersion: unknown; operations: ContractOp[] };
-  const now = JSON.parse(readFileSync("expo/lib/api-contract.json", "utf8")) as { apiVersion: unknown; operations: ContractOp[] };
-  // Versiunea publicată (`6e1a6d19`) și cea salvată după SA2 (`3c84df5e`).
-  const published = read("6e1a6d19"), before = read("3c84df5e");
+  // Versiunea publicată (`6e1a6d19`), cea salvată după SA2 (`3c84df5e`) și cea salvată după SA3 (`e5bdaf4c`); SA4 își numără operațiile în testul lui.
+  const published = read("6e1a6d19"), before = read("3c84df5e"), now = read("e5bdaf4c");
 
   it("nimic din ce folosesc versiunile instalate nu lipsește și nu s-a schimbat", () => {
     expect(contractBreaks(published, now)).toEqual([]);

@@ -688,13 +688,13 @@ export type NewsRow = { id: string; title: string; body: string; link_url: strin
 export const NEWS_GONE = "Noutatea nu a fost găsită.";
 const newsBadge = (r: NewsRow) => ({ label: r.published ? "Publicată" : "Nepublicată", tone: r.published ? "success" : "muted" });
 const newsDate = (r: NewsRow) => (r.published_at ? `Data publicării: ${when(r.published_at, true)}` : "Fără dată de publicare");
-export function newsView(rows: readonly NewsRow[], base: string): ToolView {
+/** Tarifele calculatorului, care pe site stau sub noutăți, au din SA4 ecranul lor („Tarife calculator”). */
+export function newsView(rows: readonly NewsRow[], _base: string): ToolView {
   return view("news", "Noutăți", {
     note: NEWS_TEXT.description,
     add: { label: "Noutate nouă", form: "new" },
     rows: rows.map((r) => ({ id: r.id, title: r.title, logo: null, badge: newsBadge(r), lines: [cut(r.body, 200), `${newsDate(r)}${r.link_url ? ` · ${r.link_url}` : ""}`].filter(Boolean), more: [], open: ref("news-item", r.id) })),
     empty: { title: NEWS_TEXT.empty, description: "Apasă „Noutate nouă” ca să scrii prima." },
-    site: [site(base, "/superadmin/noutati", "Noutăți pe site", "Tarifele calculatorului de pe Acasă se schimbă pe site.")],
   });
 }
 export function newsItemView(r: NewsRow): ToolView {

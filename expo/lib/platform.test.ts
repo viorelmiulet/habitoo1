@@ -10,17 +10,17 @@ describe("Acasă de administrator, ca în model", () => {
   test("salutul, grupurile, ordinea și denumirile sunt cele din model", () => {
     expect([PLATFORM_HELLO, PLATFORM_NAME]).toEqual(["Administrare", "Platforma Habitoo"]);
     expect(PLATFORM_GROUPS.map((group) => [group.title, group.items.map((item) => item.label)])).toEqual([
-      ["Agenții", ["Cereri de înscriere", "Cereri abonament", "Agenții", "Stare agenții", "Utilizatori", "Tichete"]],
+      ["Agenții", ["Cereri de înscriere", "Cereri abonament", "Agenții", "Stare agenții", "Utilizatori", "Cereri ștergere", "Tichete"]],
       ["Portaluri", ["Activări portaluri", "Portaluri", "Portaluri cu feed", "Portaluri API", "Setări portaluri", "Jurnal portaluri", "Importuri IMMOFLUX"]],
-      ["Comunicare", ["Email", "Campanii email", "Newsletter", "Blog", "Noutăți"]],
-      ["Sistem", ["Statistici", "Date de test", "Jurnal audit", "Elemente șterse"]],
+      ["Comunicare", ["Email", "Campanii email", "Newsletter", "Reclame", "Blog", "Noutăți", "Tarife calculator", "Muzică video"]],
+      ["Sistem", ["Statistici", "Funcții AI", "Nomenclator localități", "Date de test", "Jurnal audit", "Elemente șterse"]],
       ["Cont", ["Setări notificări", "Mai mult în browser"]],
     ]);
   });
 
   test("fiecare funcție are desenul ei: cele din model și, din SA1, cele din meniul site-ului", () => {
     const keys = PLATFORM_GROUPS.flatMap((group) => group.items.map((item) => item.key));
-    expect(keys.map((key) => HOME_ICON_OF[key])).toEqual(["inb", "abo", "age", "rap", "usr", "tic", "por", "plg", "fee", "api", "sli", "jur", "col", "env", "cam", "meg", "blo", "nou", "rap", "eps", "sca", "cos", "bel", "web"]);
+    expect(keys.map((key) => HOME_ICON_OF[key])).toEqual(["inb", "abo", "age", "rap", "usr", "cos", "tic", "por", "plg", "fee", "api", "sli", "jur", "col", "env", "cam", "meg", "rec", "blo", "nou", "com", "muz", "rap", "habi", "pin", "eps", "sca", "cos", "bel", "web"]);
     for (const key of keys) expect(homeIcon(key)?.layers.length).toBeGreaterThan(0);
     expect([HOME_ICONS.inb.c1, HOME_ICONS.inb.c2]).toEqual(["#ff9f5a", "#dd5a12"]);
     expect([HOME_ICONS.abo.c1, HOME_ICONS.abo.c2]).toEqual(["#f2c464", "#a86f14"]);
@@ -46,6 +46,7 @@ describe("Acasă de administrator, ca în model", () => {
       ["Agenții", "/platform/agencies"],
       ["Stare agenții", "/platform/states"],
       ["Utilizatori", "/platform/users"],
+      ["Cereri ștergere", "/platform/system-tools/deletion-requests"],
       ["Tichete", "/platform/tickets"],
       ["Activări portaluri", "/platform/portals"],
       ["Portaluri", "/platform/portal-tools/agencies"],
@@ -57,9 +58,14 @@ describe("Acasă de administrator, ca în model", () => {
       ["Email", "/platform/comm-tools/mail"],
       ["Campanii email", "/platform/comm-tools/outreach"],
       ["Newsletter", "/platform/comm-tools/newsletter"],
+      ["Reclame", "/platform/system-tools/ads"],
       ["Blog", "/platform/comm-tools/blog"],
       ["Noutăți", "/platform/comm-tools/news"],
+      ["Tarife calculator", "/platform/system-tools/calculator"],
+      ["Muzică video", "/platform/system-tools/music"],
       ["Statistici", "/platform/stats"],
+      ["Funcții AI", "/platform/system-tools/ai"],
+      ["Nomenclator localități", "/platform/system-tools/nomenclature"],
       ["Date de test", "/platform/qa"],
       ["Jurnal audit", "/platform/audit"],
       ["Elemente șterse", "/platform/deleted"],

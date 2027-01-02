@@ -698,6 +698,221 @@ export function actMobilePlatformQa(input: ActMobilePlatformQaInput): Promise<Ac
   return api.post<ActMobilePlatformQaOutput>(`/api/public/mobile/platform/qa`, input);
 }
 
+export interface ActMobilePlatformSystemToolInput {
+  tool:
+    | "ai"
+    | "ai-agencies"
+    | "ai-agency"
+    | "ads"
+    | "music"
+    | "music-item"
+    | "nomenclature"
+    | "calculator"
+    | "deletion-requests";
+  id?: string;
+  filters?: {
+    [k: string]: string | undefined;
+  };
+  action: string;
+  target?: string;
+  confirmed?: boolean;
+  typed?: string;
+  values?: {
+    [k: string]: string | undefined;
+  };
+}
+export interface ActMobilePlatformSystemToolOutput {
+  done: boolean;
+  message: string;
+  gone: boolean;
+  view: {
+    tool:
+      | "ai"
+      | "ai-agencies"
+      | "ai-agency"
+      | "ads"
+      | "music"
+      | "music-item"
+      | "nomenclature"
+      | "calculator"
+      | "deletion-requests"
+      | "__unknown__";
+    id: string | null;
+    agencyId: string | null;
+    title: string;
+    subtitle: string | null;
+    logo: {
+      uri: string | null;
+      initials: string;
+    } | null;
+    badge: {
+      label: string;
+      tone: string;
+    } | null;
+    note: string | null;
+    search: {
+      label: string;
+      placeholder: string;
+    } | null;
+    filters: {
+      key: string;
+      label: string;
+      kind: string;
+      value: string;
+      choices: {
+        value: string;
+        label: string;
+      }[];
+    }[];
+    add: {
+      label: string;
+      form: string;
+    } | null;
+    sections: {
+      title: string;
+      note: string | null;
+      items: {
+        kind: string;
+        id: string;
+        label: string;
+        detail: string | null;
+        value: string | null;
+        on: boolean;
+        danger: boolean;
+        mono: boolean;
+        ask: {
+          question: string;
+          warning: string | null;
+          confirm: string;
+          busy: string;
+          typed: string | null;
+        } | null;
+        refusal: string | null;
+        target: string | null;
+        open: {
+          tool:
+            | "ai"
+            | "ai-agencies"
+            | "ai-agency"
+            | "ads"
+            | "music"
+            | "music-item"
+            | "nomenclature"
+            | "calculator"
+            | "deletion-requests"
+            | "__unknown__";
+          id: string | null;
+          agencyId: string | null;
+        } | null;
+        form: string | null;
+      }[];
+    }[];
+    rows: {
+      id: string;
+      title: string;
+      logo: {
+        uri: string | null;
+        initials: string;
+      } | null;
+      badge: {
+        label: string;
+        tone: string;
+      } | null;
+      lines: string[];
+      more: {
+        label: string;
+        value: string;
+      }[];
+      open: {
+        tool:
+          | "ai"
+          | "ai-agencies"
+          | "ai-agency"
+          | "ads"
+          | "music"
+          | "music-item"
+          | "nomenclature"
+          | "calculator"
+          | "deletion-requests"
+          | "__unknown__";
+        id: string | null;
+        agencyId: string | null;
+      } | null;
+    }[];
+    next: number | null;
+    empty: {
+      title: string;
+      description: string;
+    } | null;
+    site: {
+      label: string;
+      note: string;
+      url: string;
+    }[];
+    form: {
+      id: string;
+      title: string;
+      note: string | null;
+      sections: {
+        title: string;
+        fields: {
+          key: string;
+          label: string;
+          value: string;
+          hint: string | null;
+          kind: string;
+          max: number;
+          choices: {
+            value: string;
+            label: string;
+          }[];
+          set: boolean | null;
+          when: {
+            key: string;
+            value: string;
+          } | null;
+        }[];
+      }[];
+      image: {
+        label: string;
+        hint: string;
+        current: string | null;
+      } | null;
+      save: string;
+      busy: string;
+      ask: {
+        question: string;
+        warning: string | null;
+        confirm: string;
+        busy: string;
+        typed: string | null;
+      } | null;
+      ready: boolean;
+    } | null;
+    html: string | null;
+  } | null;
+  open: string | null;
+  go: {
+    tool:
+      | "ai"
+      | "ai-agencies"
+      | "ai-agency"
+      | "ads"
+      | "music"
+      | "music-item"
+      | "nomenclature"
+      | "calculator"
+      | "deletion-requests"
+      | "__unknown__";
+    id: string | null;
+    agencyId: string | null;
+  } | null;
+}
+/** O acțiune dintr-un ecran al uneltelor de sistem, cu regulile paginii de pe site: modelele și furnizorul AI pentru text (actele de identitate și contractele rămân pe Gemini), creditele, funcțiile AI ale unei agenții, o piesă de muzică, nomenclatorul și sursele lui, tarifele calculatorului, anularea unei cereri de ștergere. Acțiunile cu întrebare cer `confirmed`. Doar superadmin. */
+export function actMobilePlatformSystemTool(input: ActMobilePlatformSystemToolInput): Promise<ActMobilePlatformSystemToolOutput> {
+  return api.post<ActMobilePlatformSystemToolOutput>(`/api/public/mobile/platform/system-tools`, input).then((data) => _knownEnums(data, {"props":{"view":{"anyOf":{"object":{"props":{"tool":{"enum":["ai","ai-agencies","ai-agency","ads","music","music-item","nomenclature","calculator","deletion-requests"]},"sections":{"items":{"props":{"items":{"items":{"props":{"open":{"anyOf":{"object":{"props":{"tool":{"enum":["ai","ai-agencies","ai-agency","ads","music","music-item","nomenclature","calculator","deletion-requests"]}}}}}}}}}}},"rows":{"items":{"props":{"open":{"anyOf":{"object":{"props":{"tool":{"enum":["ai","ai-agencies","ai-agency","ads","music","music-item","nomenclature","calculator","deletion-requests"]}}}}}}}}}}}},"go":{"anyOf":{"object":{"props":{"tool":{"enum":["ai","ai-agencies","ai-agency","ads","music","music-item","nomenclature","calculator","deletion-requests"]}}}}}}}) as ActMobilePlatformSystemToolOutput);
+}
+
 export interface ActMobilePlatformUserInput {
   id: string;
   action: "hide_profile" | "show_profile" | "access" | "reassign" | "edit";
@@ -5277,6 +5492,196 @@ export interface GetMobilePlatformStatsOutput {
 /** Cifrele principale din „Stare agenții” și „Dashboard global”. O parte care nu se poate citi arată „–”. Doar superadmin. */
 export function getMobilePlatformStats(): Promise<GetMobilePlatformStatsOutput> {
   return api.get<GetMobilePlatformStatsOutput>(`/api/public/mobile/platform/stats`);
+}
+
+export interface GetMobilePlatformSystemToolInput {
+  tool:
+    | "ai"
+    | "ai-agencies"
+    | "ai-agency"
+    | "ads"
+    | "music"
+    | "music-item"
+    | "nomenclature"
+    | "calculator"
+    | "deletion-requests";
+  id?: string;
+  search?: string;
+  offset?: number;
+  filters?: {
+    [k: string]: string | undefined;
+  };
+  form?: string;
+}
+export interface GetMobilePlatformSystemToolOutput {
+  tool:
+    | "ai"
+    | "ai-agencies"
+    | "ai-agency"
+    | "ads"
+    | "music"
+    | "music-item"
+    | "nomenclature"
+    | "calculator"
+    | "deletion-requests"
+    | "__unknown__";
+  id: string | null;
+  agencyId: string | null;
+  title: string;
+  subtitle: string | null;
+  logo: {
+    uri: string | null;
+    initials: string;
+  } | null;
+  badge: {
+    label: string;
+    tone: string;
+  } | null;
+  note: string | null;
+  search: {
+    label: string;
+    placeholder: string;
+  } | null;
+  filters: {
+    key: string;
+    label: string;
+    kind: string;
+    value: string;
+    choices: {
+      value: string;
+      label: string;
+    }[];
+  }[];
+  add: {
+    label: string;
+    form: string;
+  } | null;
+  sections: {
+    title: string;
+    note: string | null;
+    items: {
+      kind: string;
+      id: string;
+      label: string;
+      detail: string | null;
+      value: string | null;
+      on: boolean;
+      danger: boolean;
+      mono: boolean;
+      ask: {
+        question: string;
+        warning: string | null;
+        confirm: string;
+        busy: string;
+        typed: string | null;
+      } | null;
+      refusal: string | null;
+      target: string | null;
+      open: {
+        tool:
+          | "ai"
+          | "ai-agencies"
+          | "ai-agency"
+          | "ads"
+          | "music"
+          | "music-item"
+          | "nomenclature"
+          | "calculator"
+          | "deletion-requests"
+          | "__unknown__";
+        id: string | null;
+        agencyId: string | null;
+      } | null;
+      form: string | null;
+    }[];
+  }[];
+  rows: {
+    id: string;
+    title: string;
+    logo: {
+      uri: string | null;
+      initials: string;
+    } | null;
+    badge: {
+      label: string;
+      tone: string;
+    } | null;
+    lines: string[];
+    more: {
+      label: string;
+      value: string;
+    }[];
+    open: {
+      tool:
+        | "ai"
+        | "ai-agencies"
+        | "ai-agency"
+        | "ads"
+        | "music"
+        | "music-item"
+        | "nomenclature"
+        | "calculator"
+        | "deletion-requests"
+        | "__unknown__";
+      id: string | null;
+      agencyId: string | null;
+    } | null;
+  }[];
+  next: number | null;
+  empty: {
+    title: string;
+    description: string;
+  } | null;
+  site: {
+    label: string;
+    note: string;
+    url: string;
+  }[];
+  form: {
+    id: string;
+    title: string;
+    note: string | null;
+    sections: {
+      title: string;
+      fields: {
+        key: string;
+        label: string;
+        value: string;
+        hint: string | null;
+        kind: string;
+        max: number;
+        choices: {
+          value: string;
+          label: string;
+        }[];
+        set: boolean | null;
+        when: {
+          key: string;
+          value: string;
+        } | null;
+      }[];
+    }[];
+    image: {
+      label: string;
+      hint: string;
+      current: string | null;
+    } | null;
+    save: string;
+    busy: string;
+    ask: {
+      question: string;
+      warning: string | null;
+      confirm: string;
+      busy: string;
+      typed: string | null;
+    } | null;
+    ready: boolean;
+  } | null;
+  html: string | null;
+}
+/** Un ecran al uneltelor de sistem din SuperAdmin: „Funcții AI” (modele, furnizor pentru text, credite, funcții pe agenție), „Reclame”, „Muzică video”, „Nomenclator localități”, tarifele din „Calculator rapid” sau cererile de ștergere a contului, cu rândurile, întrebările sau formularul cerut. Doar superadmin. */
+export function getMobilePlatformSystemTool(input: GetMobilePlatformSystemToolInput): Promise<GetMobilePlatformSystemToolOutput> {
+  return api.get<GetMobilePlatformSystemToolOutput>(`/api/public/mobile/platform/system-tools` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"tool":{"enum":["ai","ai-agencies","ai-agency","ads","music","music-item","nomenclature","calculator","deletion-requests"]},"sections":{"items":{"props":{"items":{"items":{"props":{"open":{"anyOf":{"object":{"props":{"tool":{"enum":["ai","ai-agencies","ai-agency","ads","music","music-item","nomenclature","calculator","deletion-requests"]}}}}}}}}}}},"rows":{"items":{"props":{"open":{"anyOf":{"object":{"props":{"tool":{"enum":["ai","ai-agencies","ai-agency","ads","music","music-item","nomenclature","calculator","deletion-requests"]}}}}}}}}}}) as GetMobilePlatformSystemToolOutput);
 }
 
 export interface GetMobilePlatformTicketInput {

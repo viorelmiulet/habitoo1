@@ -19,7 +19,7 @@ export type PostalCodeReport = PostalResolution & {
   reasonLabel: string;
 };
 
-function report(result: PostalResolution, property: PropertyRow): PostalCodeReport {
+export function postalReport(result: PostalResolution, property: PropertyRow): PostalCodeReport {
   return {
     ...result,
     reference: property.reference,
@@ -53,7 +53,7 @@ export const resolvePropertyPostalCode = createServerFn({ method: "POST" })
     const { resolvePostalCodeFor } = await import("./postal-code.server");
     try {
       const result = await resolvePostalCodeFor(row.id, row, await realPorts(organizationId, row));
-      return report(result, row);
+      return postalReport(result, row);
     } catch (error) {
       // Salvarea ofertei a reușit deja: eșecul se consemnează și se întoarce ca
       // notificare, niciodată înghițit în silence.
@@ -67,7 +67,7 @@ export const resolvePropertyPostalCode = createServerFn({ method: "POST" })
         used_provider: false,
         detail: message.slice(0, 500),
       });
-      return report(
+      return postalReport(
         {
           propertyId: row.id,
           status: "failed",
@@ -93,40 +93,14 @@ export const backfillPostalCodes = createServerFn({ method: "POST" })
       .parse(data ?? {}),
   )
   .handler(async ({ data, context }): Promise<{ processed: number; items: PostalCodeReport[] }> => {
-    // Acțiune rezervată administratorilor platformei, verificată pe server.
     const { data: isSuperadmin } = await (
       context as unknown as { supabase: { rpc: (fn: string) => Promise<{ data: unknown }> } }
     ).supabase.rpc("is_superadmin");
     if (isSuperadmin !== true) {
       throw new Error("Această operațiune este rezervată administratorilor platformei.");
     }
-
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { resolvePostalCodeFor } = await import("./postal-code.server");
-
-    let query = supabaseAdmin
-      .from("properties")
-      .select(PROPERTY_COLUMNS)
-      .is("deleted_at", null)
-      .or("postal_code.is.null,postal_code.eq.")
-      .order("updated_at", { ascending: false })
-      .limit(data.limit ?? 10);
-    if (data.organizationId) query = query.eq("organization_id", data.organizationId);
-
-    const { data: rows } = await query;
-    const items: PostalCodeReport[] = [];
-    for (const raw of (rows ?? []) as unknown as PropertyRow[]) {
-      const result = await resolvePostalCodeFor(
-        raw.id,
-        raw,
-        await realPorts(raw.organization_id, raw),
-      );
-      items.push(report(result, raw));
-      // Politica furnizorului: maximum o cerere pe secundă. Pauza ține și când
-      // rezolvarea a venit din cache (cost zero), ca ritmul să rămână sigur.
-      if (result.usedProvider) await new Promise((r) => setTimeout(r, 1100));
-    }
-    return { processed: items.length, items };
+    const { backfillPostalCodesCore } = await import("./postal-code-backfill.server");
+    return backfillPostalCodesCore(data);
   });
 
 export type { PostalCodeSource };

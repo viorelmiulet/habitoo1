@@ -25,12 +25,6 @@ export async function requireMarketIndexSuperadmin(context: AuthContext): Promis
   }
 }
 
-async function loadRepository() {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { createIndicesRepository } = await import("./eurostat.server");
-  return createIndicesRepository(supabaseAdmin as never);
-}
-
 export type MarketPriceIndexOverview = {
   dataset: string;
   unit: string;
@@ -42,9 +36,8 @@ export const getMarketPriceIndexOverview = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<MarketPriceIndexOverview> => {
     await requireMarketIndexSuperadmin(context as unknown as AuthContext);
-    const repository = await loadRepository();
-    const [series, runs] = await Promise.all([repository.coverage(), repository.lastRuns(5)]);
-    return { dataset: EUROSTAT_HPI_DATASET, unit: EUROSTAT_HPI_UNIT, series, runs };
+    const { marketIndexOverviewCore } = await import("./indices-admin.server");
+    return marketIndexOverviewCore();
   });
 
 export const syncMarketPriceIndicesNow = createServerFn({ method: "POST" })
@@ -52,21 +45,6 @@ export const syncMarketPriceIndicesNow = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => z.object({ force: z.boolean().optional() }).parse(data ?? {}))
   .handler(async ({ context, data }) => {
     await requireMarketIndexSuperadmin(context as unknown as AuthContext);
-    const repository = await loadRepository();
-    const { syncMarketPriceIndices } = await import("./eurostat.server");
-    const outcome = await syncMarketPriceIndices(repository, {
-      actorId: (context as unknown as AuthContext).userId,
-      force: data.force ?? true,
-    });
-    return {
-      status: outcome.status,
-      counts: outcome.counts,
-      errors: outcome.errors,
-      series: outcome.series.map((entry) => ({
-        series: entry.series as MarketIndexSeries,
-        counts: entry.counts,
-        newest: entry.newest,
-      })),
-      seriesList: MARKET_INDEX_SERIES_LIST,
-    };
+    const { syncMarketIndicesCore } = await import("./indices-admin.server");
+    return syncMarketIndicesCore((context as unknown as AuthContext).userId, data.force ?? true);
   });

@@ -4,18 +4,9 @@
  * agențiilor: doar superadmin, cu audit.
  */
 import { createServerFn } from "@tanstack/react-start";
-import { savedOrReported } from "../reliability/saved";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import {
-  AI_CREDIT_ACTIONS,
-  AI_CREDIT_PLANS,
-  DEFAULT_AI_CREDIT_COSTS,
-  DEFAULT_AI_PLAN_CREDITS,
-  type AiCreditAction,
-  type AiCreditPlan,
-  type AiCreditUsage,
-} from "./credits";
+import type { AiCreditUsage } from "./credits";
 
 async function assertSuperadmin(context: { supabase: unknown; userId: string }) {
   const supabase = context.supabase as {
@@ -34,80 +25,33 @@ export const getMyAiCredits = createServerFn({ method: "GET" })
     return data as unknown as AiCreditUsage;
   });
 
-export type AiCreditSettings = {
-  plans: Record<AiCreditPlan, number>;
-  costs: Record<AiCreditAction, number>;
-};
+import { aiCredit as credit, aiCreditSettingsSchema, type AiCreditSettings, type AiCreditUsageRow } from "./settings";
+
+export type { AiCreditSettings, AiCreditUsageRow };
 
 export const getAiCreditSettings = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<AiCreditSettings> => {
     await assertSuperadmin(context);
-    const [{ data: plans }, { data: costs }] = await Promise.all([
-      context.supabase.from("ai_credit_plans").select("plan,monthly_credits"),
-      context.supabase.from("ai_credit_costs").select("action,credits"),
-    ]);
-    const out: AiCreditSettings = { plans: { ...DEFAULT_AI_PLAN_CREDITS }, costs: { ...DEFAULT_AI_CREDIT_COSTS } };
-    for (const row of plans ?? []) if ((AI_CREDIT_PLANS as readonly string[]).includes(row.plan)) out.plans[row.plan as AiCreditPlan] = row.monthly_credits;
-    for (const row of costs ?? []) if ((AI_CREDIT_ACTIONS as readonly string[]).includes(row.action)) out.costs[row.action as AiCreditAction] = row.credits;
-    return out;
+    const { getAiCreditSettingsCore } = await import("./credits-admin.server");
+    return getAiCreditSettingsCore(context.supabase);
   });
-
-const credit = z.number().int().min(0).max(1_000_000);
-const settingsSchema = z.object({
-  plans: z.object(Object.fromEntries(AI_CREDIT_PLANS.map((p) => [p, credit])) as Record<AiCreditPlan, typeof credit>),
-  costs: z.object(Object.fromEntries(AI_CREDIT_ACTIONS.map((a) => [a, credit])) as Record<AiCreditAction, typeof credit>),
-});
 
 export const saveAiCreditSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => settingsSchema.parse(input))
+  .inputValidator((input: unknown) => aiCreditSettingsSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertSuperadmin(context);
-    const now = new Date().toISOString();
-    const { error: planError } = await context.supabase.from("ai_credit_plans").upsert(
-      AI_CREDIT_PLANS.map((plan) => ({ plan, monthly_credits: data.plans[plan], updated_at: now, updated_by: context.userId })),
-      { onConflict: "plan" },
-    );
-    if (planError) throw new Error("Creditele pe plan nu au putut fi salvate.");
-    const { error: costError } = await context.supabase.from("ai_credit_costs").upsert(
-      AI_CREDIT_ACTIONS.map((action) => ({ action, credits: data.costs[action], updated_at: now, updated_by: context.userId })),
-      { onConflict: "action" },
-    );
-    if (costError) throw new Error("Costurile în credite nu au putut fi salvate.");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await savedOrReported("audit.credits", () => supabaseAdmin.from("audit_logs").insert({
-      actor_id: context.userId,
-      action: "platform.ai_credit_settings_changed",
-      entity: "ai_credit_plans",
-      new_values: data,
-    } as never), {});
-    return { ok: true as const };
+    const { saveAiCreditSettingsCore } = await import("./credits-admin.server");
+    return saveAiCreditSettingsCore(context.supabase, context.userId, data);
   });
-
-export type AiCreditUsageRow = {
-  organizationId: string;
-  organizationName: string;
-  plan: string;
-  bonus: number;
-  used: number;
-  limit: number;
-};
 
 export const listAiCreditUsage = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<AiCreditUsageRow[]> => {
     await assertSuperadmin(context);
-    const { data, error } = await context.supabase.rpc("ai_credit_usage_all");
-    if (error) throw new Error("Consumul de credite AI nu a putut fi citit.");
-    return (data ?? []).map((row) => ({
-      organizationId: row.organization_id,
-      organizationName: row.organization_name,
-      plan: row.plan,
-      bonus: row.bonus,
-      used: row.used,
-      limit: row.credit_limit,
-    }));
+    const { listAiCreditUsageCore } = await import("./credits-admin.server");
+    return listAiCreditUsageCore(context.supabase);
   });
 
 export const getOrganizationAiCredits = createServerFn({ method: "GET" })
