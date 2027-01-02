@@ -86,13 +86,13 @@ describe("LK1 — cele patru operații, cu LOVABLE_SITE_URL = domeniul Lovable p
   it("getMobileLinks: aceeași formă, autentificarea și parola pe CRM, confidențialitatea pe www", async () => {
     vi.stubEnv("LOVABLE_SITE_URL", PUBLISHED);
     const out = await links(PUBLISHED_API);
-    expect(out).toEqual({ forgotPasswordUrl: `${CRM}/forgot-password`, webAppUrl: `${CRM}/login`, privacyUrl: `${WWW}/politica-de-confidentialitate`, googleSignInUrl: `${CRM}/intrare-aplicatie` });
+    expect(out).toEqual({ forgotPasswordUrl: `${CRM}/forgot-password`, webAppUrl: `${CRM}/login`, privacyUrl: `${WWW}/politica-de-confidentialitate`, googleSignInUrl: `${CRM}/intrare-aplicatie`, studioUrl: `${CRM}/telefon/atelier` });
     for (const url of Object.values(out)) expectLive(url);
   });
 
   it("getMobileLinks în previzualizare: rămâne originea cererii", async () => {
     vi.stubEnv("LOVABLE_SITE_URL", "");
-    expect(await links(PREVIEW)).toEqual({ forgotPasswordUrl: `${PREVIEW}/forgot-password`, webAppUrl: `${PREVIEW}/login`, privacyUrl: `${PREVIEW}/politica-de-confidentialitate`, googleSignInUrl: `${PREVIEW}/intrare-aplicatie` });
+    expect(await links(PREVIEW)).toEqual({ forgotPasswordUrl: `${PREVIEW}/forgot-password`, webAppUrl: `${PREVIEW}/login`, privacyUrl: `${PREVIEW}/politica-de-confidentialitate`, googleSignInUrl: `${PREVIEW}/intrare-aplicatie`, studioUrl: `${PREVIEW}/telefon/atelier` });
   });
 
   it("notificări, portalurile proprietății și ale ansamblului: adresele pornesc de la aceeași bază", () => {

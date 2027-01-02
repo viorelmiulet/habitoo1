@@ -17,7 +17,8 @@
       "requireFullScreen": true,
       "bundleIdentifier": "ro.habitoo.crm",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSPhotoLibraryAddUsageDescription": "Habitoo adaugă în fotografiile tale doar imaginile pe care alegi să le salvezi din meniul de distribuire: posterul și pozele unui anunț."
       }
     },
     "web": {

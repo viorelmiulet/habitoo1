@@ -8860,6 +8860,224 @@
       }
     },
     {
+      "name": "deleteMobilePropertyGooglePost",
+      "method": "DELETE",
+      "path": "/api/public/mobile/properties/$id/promotion/google",
+      "file": "src/routes/api/public/mobile/properties.$id.promotion.google.ts",
+      "summary": "Șterge postarea de pe Google, numai cu confirmarea agentului (`confirmed`).",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "confirmed"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "google": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "profile": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "stateNote": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "postedLine": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "url": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "posted": {
+                    "type": "boolean"
+                  },
+                  "draft": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "cta": {
+                        "type": "string"
+                      },
+                      "imageId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "text",
+                      "cta",
+                      "imageId"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "max": {
+                    "type": "number"
+                  },
+                  "ctas": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "hint": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "hint"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "actions": {
+                    "type": "object",
+                    "properties": {
+                      "publish": {
+                        "type": "string"
+                      },
+                      "confirm": {
+                        "type": "string"
+                      },
+                      "warning": {
+                        "type": "string"
+                      },
+                      "remove": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "removeQuestion": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "publish",
+                      "confirm",
+                      "warning",
+                      "remove",
+                      "removeQuestion"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "title",
+                  "text",
+                  "profile",
+                  "reason",
+                  "state",
+                  "stateNote",
+                  "postedLine",
+                  "url",
+                  "posted",
+                  "draft",
+                  "max",
+                  "ctas",
+                  "actions"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gone": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "google",
+          "gone"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "deleteMobileStudioItem",
       "method": "DELETE",
       "path": "/api/public/mobile/studio/$id",
@@ -16858,13 +17076,17 @@
           },
           "googleSignInUrl": {
             "type": "string"
+          },
+          "studioUrl": {
+            "type": "string"
           }
         },
         "required": [
           "forgotPasswordUrl",
           "webAppUrl",
           "privacyUrl",
-          "googleSignInUrl"
+          "googleSignInUrl",
+          "studioUrl"
         ],
         "additionalProperties": false
       }
@@ -18826,6 +19048,9 @@
           },
           "ownerReport": {
             "type": "boolean"
+          },
+          "promotion": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -18836,7 +19061,8 @@
           "remove",
           "agent",
           "documents",
-          "ownerReport"
+          "ownerReport",
+          "promotion"
         ],
         "additionalProperties": false
       }
@@ -19391,6 +19617,216 @@
           "reference",
           "ownerName",
           "missing"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobilePropertyGooglePost",
+      "method": "GET",
+      "path": "/api/public/mobile/properties/$id/promotion/google",
+      "file": "src/routes/api/public/mobile/properties.$id.promotion.google.ts",
+      "summary": "Cardul „Google” al proprietății; `google: null` când funcția este oprită pentru agenție.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "google": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "profile": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "stateNote": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "postedLine": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "url": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "posted": {
+                    "type": "boolean"
+                  },
+                  "draft": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "cta": {
+                        "type": "string"
+                      },
+                      "imageId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "text",
+                      "cta",
+                      "imageId"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "max": {
+                    "type": "number"
+                  },
+                  "ctas": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "hint": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "hint"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "actions": {
+                    "type": "object",
+                    "properties": {
+                      "publish": {
+                        "type": "string"
+                      },
+                      "confirm": {
+                        "type": "string"
+                      },
+                      "warning": {
+                        "type": "string"
+                      },
+                      "remove": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "removeQuestion": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "publish",
+                      "confirm",
+                      "warning",
+                      "remove",
+                      "removeQuestion"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "title",
+                  "text",
+                  "profile",
+                  "reason",
+                  "state",
+                  "stateNote",
+                  "postedLine",
+                  "url",
+                  "posted",
+                  "draft",
+                  "max",
+                  "ctas",
+                  "actions"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "google"
         ],
         "additionalProperties": false
       }
@@ -20021,6 +20457,928 @@
           "period",
           "empty",
           "portals"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getMobilePropertyPromotion",
+      "method": "GET",
+      "path": "/api/public/mobile/properties/$id/promotion",
+      "file": "src/routes/api/public/mobile/properties.$id.promotion.ts",
+      "summary": "Fila „Promovare”: textele pe rețele, fotografiile publicabile, paginile conectate, ultima postare și datele posterului.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "agencyName": {
+            "type": "string"
+          },
+          "offerLink": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notPublic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "intro": {
+            "type": "string"
+          },
+          "networks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "limit": {
+                  "type": "number"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "hashtags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "overLimit": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "limit",
+                "text",
+                "hashtags",
+                "overLimit"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "defaultPhotoIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxPhotos": {
+            "type": "number"
+          },
+          "noPhotos": {
+            "type": "string"
+          },
+          "copied": {
+            "type": "string"
+          },
+          "rewrite": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "facebook": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string"
+              },
+              "pages": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "defaultPageId": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "note": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "lastPost": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "line": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "line",
+                      "url"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "kinds": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "maxPhotos": {
+                "type": "number"
+              },
+              "linkNote": {
+                "type": "string"
+              },
+              "sheet": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "warning": {
+                    "type": "string"
+                  },
+                  "confirm": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title",
+                  "warning",
+                  "confirm"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "title",
+              "text",
+              "action",
+              "pages",
+              "defaultPageId",
+              "reason",
+              "note",
+              "lastPost",
+              "kinds",
+              "maxPhotos",
+              "linkNote",
+              "sheet"
+            ],
+            "additionalProperties": false
+          },
+          "instagram": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string"
+              },
+              "accounts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "note": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "lastPost": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "line": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "line",
+                      "url"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "kinds": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "needs": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "needs"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "ratios": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "albumMin": {
+                "type": "number"
+              },
+              "albumMax": {
+                "type": "number"
+              },
+              "albumHint": {
+                "type": "string"
+              },
+              "photoHint": {
+                "type": "string"
+              },
+              "caption": {
+                "type": "string"
+              },
+              "captionMax": {
+                "type": "number"
+              },
+              "hashtagsMax": {
+                "type": "number"
+              },
+              "captionNote": {
+                "type": "string"
+              },
+              "sheet": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "warning": {
+                    "type": "string"
+                  },
+                  "confirm": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title",
+                  "warning",
+                  "confirm"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "title",
+              "text",
+              "action",
+              "accounts",
+              "reason",
+              "note",
+              "lastPost",
+              "kinds",
+              "ratios",
+              "albumMin",
+              "albumMax",
+              "albumHint",
+              "photoHint",
+              "caption",
+              "captionMax",
+              "hashtagsMax",
+              "captionNote",
+              "sheet"
+            ],
+            "additionalProperties": false
+          },
+          "catalog": {
+            "type": "string"
+          },
+          "poster": {
+            "type": "object",
+            "properties": {
+              "pageUrl": {
+                "type": "string"
+              },
+              "listing": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "location": {
+                    "type": "string"
+                  },
+                  "rooms": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "surface": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "floor": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "forSale": {
+                    "type": "boolean"
+                  },
+                  "forRent": {
+                    "type": "boolean"
+                  },
+                  "salePrice": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "rentPrice": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "saleCurrency": {
+                    "type": "string"
+                  },
+                  "rentCurrency": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "agentName": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "title",
+                  "location",
+                  "rooms",
+                  "surface",
+                  "floor",
+                  "forSale",
+                  "forRent",
+                  "salePrice",
+                  "rentPrice",
+                  "saleCurrency",
+                  "rentCurrency",
+                  "phone",
+                  "agentName"
+                ],
+                "additionalProperties": false
+              },
+              "photos": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "logoUrl": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "avatarUrl": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "settings": {
+                "type": "object",
+                "properties": {
+                  "template": {
+                    "type": "string"
+                  },
+                  "format": {
+                    "type": "string"
+                  },
+                  "labelOn": {
+                    "type": "boolean"
+                  },
+                  "overtitleOn": {
+                    "type": "boolean"
+                  },
+                  "locationOn": {
+                    "type": "boolean"
+                  },
+                  "priceOn": {
+                    "type": "boolean"
+                  },
+                  "titleScale": {
+                    "type": "number"
+                  },
+                  "detailsOn": {
+                    "type": "boolean"
+                  },
+                  "agentOn": {
+                    "type": "boolean"
+                  },
+                  "bigPhotoOn": {
+                    "type": "boolean"
+                  },
+                  "stampOn": {
+                    "type": "boolean"
+                  },
+                  "stamp": {
+                    "type": "string"
+                  },
+                  "logoOn": {
+                    "type": "boolean"
+                  },
+                  "accent": {
+                    "type": "string"
+                  },
+                  "background": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "logoBackground": {
+                    "type": "string"
+                  },
+                  "transaction": {
+                    "type": "string"
+                  },
+                  "photoIndex": {
+                    "type": "number"
+                  },
+                  "labelText": {
+                    "type": "string"
+                  },
+                  "overtitleText": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "locationText": {
+                    "type": "string"
+                  },
+                  "priceText": {
+                    "type": "string"
+                  },
+                  "oldPriceOn": {
+                    "type": "boolean"
+                  },
+                  "oldPriceText": {
+                    "type": "string"
+                  },
+                  "viewingDateOn": {
+                    "type": "boolean"
+                  },
+                  "viewingDate": {
+                    "type": "string"
+                  },
+                  "viewingTimeOn": {
+                    "type": "boolean"
+                  },
+                  "viewingTime": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "template",
+                  "format",
+                  "labelOn",
+                  "overtitleOn",
+                  "locationOn",
+                  "priceOn",
+                  "titleScale",
+                  "detailsOn",
+                  "agentOn",
+                  "bigPhotoOn",
+                  "stampOn",
+                  "stamp",
+                  "logoOn",
+                  "accent",
+                  "background",
+                  "text",
+                  "logoBackground",
+                  "transaction",
+                  "photoIndex",
+                  "labelText",
+                  "overtitleText",
+                  "title",
+                  "locationText",
+                  "priceText",
+                  "oldPriceOn",
+                  "oldPriceText",
+                  "viewingDateOn",
+                  "viewingDate",
+                  "viewingTimeOn",
+                  "viewingTime"
+                ],
+                "additionalProperties": false
+              },
+              "templates": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "formats": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "width": {
+                      "type": "number"
+                    },
+                    "height": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "width",
+                    "height"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "stamps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "help": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "disabled": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "label",
+                    "help",
+                    "disabled"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "transactions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "labelText": {
+                      "type": "string"
+                    },
+                    "priceText": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "labelText",
+                    "priceText"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "empty": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "pageUrl",
+              "listing",
+              "photos",
+              "logoUrl",
+              "avatarUrl",
+              "settings",
+              "templates",
+              "formats",
+              "stamps",
+              "options",
+              "transactions",
+              "empty"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "agencyName",
+          "offerLink",
+          "notPublic",
+          "intro",
+          "networks",
+          "photos",
+          "defaultPhotoIds",
+          "maxPhotos",
+          "noPhotos",
+          "copied",
+          "rewrite",
+          "facebook",
+          "instagram",
+          "catalog",
+          "poster"
         ],
         "additionalProperties": false
       }
@@ -28776,6 +30134,50 @@
       }
     },
     {
+      "name": "logMobilePromotionShare",
+      "method": "PUT",
+      "path": "/api/public/mobile/properties/$id/promotion",
+      "file": "src/routes/api/public/mobile/properties.$id.promotion.ts",
+      "summary": "Notează în jurnalul proprietății o distribuire făcută din telefon.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "what": {
+            "type": "string",
+            "enum": [
+              "phone",
+              "poster",
+              "poster_shared"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "what"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "done"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "markMobileHabiTour",
       "method": "POST",
       "path": "/api/public/mobile/habi-tour",
@@ -29324,6 +30726,414 @@
           "messages",
           "canChangeStatus",
           "statuses"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "postMobilePropertyToFacebook",
+      "method": "POST",
+      "path": "/api/public/mobile/properties/$id/promotion/facebook",
+      "file": "src/routes/api/public/mobile/properties.$id.promotion.facebook.ts",
+      "summary": "Postează pe pagina de Facebook a agenției, numai cu confirmarea agentului (`confirmed`).",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "pageId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "photos",
+              "poster",
+              "link"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 60000
+          },
+          "photoIds": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+            }
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "pageId",
+          "kind",
+          "message",
+          "photoIds",
+          "confirmed"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "message",
+          "url"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "postMobilePropertyToGoogle",
+      "method": "POST",
+      "path": "/api/public/mobile/properties/$id/promotion/google",
+      "file": "src/routes/api/public/mobile/properties.$id.promotion.google.ts",
+      "summary": "Publică sau modifică postarea de pe profilul Google al agenției, numai cu confirmarea agentului (`confirmed`).",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 6000
+          },
+          "cta": {
+            "type": "string",
+            "enum": [
+              "learn_more",
+              "call"
+            ]
+          },
+          "imageId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "edit": {
+            "type": "boolean"
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "cta",
+          "imageId",
+          "edit",
+          "confirmed"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "google": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "profile": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "stateNote": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "postedLine": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "url": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "posted": {
+                    "type": "boolean"
+                  },
+                  "draft": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "cta": {
+                        "type": "string"
+                      },
+                      "imageId": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "text",
+                      "cta",
+                      "imageId"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "max": {
+                    "type": "number"
+                  },
+                  "ctas": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "hint": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "hint"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "actions": {
+                    "type": "object",
+                    "properties": {
+                      "publish": {
+                        "type": "string"
+                      },
+                      "confirm": {
+                        "type": "string"
+                      },
+                      "warning": {
+                        "type": "string"
+                      },
+                      "remove": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "removeQuestion": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "publish",
+                      "confirm",
+                      "warning",
+                      "remove",
+                      "removeQuestion"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "title",
+                  "text",
+                  "profile",
+                  "reason",
+                  "state",
+                  "stateNote",
+                  "postedLine",
+                  "url",
+                  "posted",
+                  "draft",
+                  "max",
+                  "ctas",
+                  "actions"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gone": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "google",
+          "gone"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "postMobilePropertyToInstagram",
+      "method": "POST",
+      "path": "/api/public/mobile/properties/$id/promotion/instagram",
+      "file": "src/routes/api/public/mobile/properties.$id.promotion.instagram.ts",
+      "summary": "Postează pe contul de Instagram al agenției, numai cu confirmarea agentului (`confirmed`).",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "accountId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ig_poster",
+              "ig_album",
+              "ig_photo",
+              "ig_story"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2200
+          },
+          "files": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          },
+          "confirmed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "accountId",
+          "kind",
+          "text",
+          "files",
+          "confirmed"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "message",
+          "url"
         ],
         "additionalProperties": false
       }
@@ -31444,6 +33254,50 @@
         "required": [
           "done",
           "message"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "rewriteMobilePromotionText",
+      "method": "POST",
+      "path": "/api/public/mobile/properties/$id/promotion",
+      "file": "src/routes/api/public/mobile/properties.$id.promotion.ts",
+      "summary": "„Generează alt text” pentru o rețea; întoarce doar propunerea.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "network": {
+            "type": "string",
+            "enum": [
+              "facebook",
+              "instagram",
+              "whatsapp"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "network"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
         ],
         "additionalProperties": false
       }
@@ -35729,6 +37583,53 @@
       }
     },
     {
+      "name": "startMobilePromotionFile",
+      "method": "POST",
+      "path": "/api/public/mobile/properties/$id/promotion/file",
+      "file": "src/routes/api/public/mobile/properties.$id.promotion.file.ts",
+      "summary": "Pregătește încărcarea posterului sau a unei fotografii pentru o postare: întoarce adresa la care telefonul trimite fișierul.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "png",
+              "jpeg"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "uploadUrl": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "uploadUrl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "startMobilePropertyDocument",
       "method": "POST",
       "path": "/api/public/mobile/properties/$id/documents",
@@ -38341,7 +40242,8 @@
     "src/lib/api-schemas/mobile-habi-tour.ts": "sha256:269409d0efb6663e6316842212eefd566811de0f90699ae78c79fa6c54f01dff",
     "src/lib/api-schemas/mobile-platform-admin.ts": "sha256:4deff4cfce2c55e1fbb6955fdf4eaa93ce9340a70f35fede36a4346337683000",
     "src/lib/api-schemas/mobile-platform.ts": "sha256:0e78f995e4375c99ea878066e2e4dc5e2e796f5edea95fb6b51bc6e13c4c7caf",
-    "src/lib/api-schemas/mobile-property-actions.ts": "sha256:9c8fe49afaf9c2262d17c93072fee9fb3ed6ce732a2b334e6c5050be744289df",
+    "src/lib/api-schemas/mobile-promotion.ts": "sha256:c6464dcbb30a0b00252166e6f6ebff891e7fb6287aa25b413644fe5847a4026b",
+    "src/lib/api-schemas/mobile-property-actions.ts": "sha256:bc8a918c6f0dd793284c3c291a2ee5cecddb8815ed2e33bafb5f0f07efbd1a0e",
     "src/lib/api-schemas/mobile.ts": "sha256:7f3ee3607a6428dcd3fd8c4d76aef1ef7846f82af2e8b26abd0456b1164a4133",
     "src/lib/blog-share-image.ts": "sha256:ba228ccb5fe9f758e7f44485b107fbf08d0ccfe5d3774abec54b9134a6d1185b",
     "src/lib/bucharest-sector.ts": "sha256:7bf1cfe7c8b2422d9374a936d8654ffa4b9cbbdb579f745ae45be0a39e0320a7",
@@ -38446,7 +40348,8 @@
     "src/lib/mobile-platform.ts": "sha256:64efddbfb85ed31558b9087cbf9f3e1e6c6e568d5cfaf3f5fa1bdda4cdefa533",
     "src/lib/mobile-portals.server.ts": "sha256:77acc94fd6857ab64a90904f7496cf7b4fa1a4bd12dc1d5594f6baad2313cdb7",
     "src/lib/mobile-portals.ts": "sha256:4a5670c46477c22ffccbc32e267c561b3cca540f1618db848f6120347e7192d7",
-    "src/lib/mobile-property-actions.server.ts": "sha256:9bd390a737245bdbda9f791dea63312123334bdbed9bb632811a78c8064d731e",
+    "src/lib/mobile-promotion.server.ts": "sha256:3e15d138a7c6f50851931eb07f870609873396c0395885438b8fdce723b1381b",
+    "src/lib/mobile-property-actions.server.ts": "sha256:6a5af820a5040c4aa66726265a1b71edaad71f3f2f30e86243658895c97de922",
     "src/lib/mobile-property.ts": "sha256:3c2efbeb0f7d4ff791ed910cf11adcd2e4d37cfd24091cc018b420e71a9b0c36",
     "src/lib/mobile-published-portals.server.ts": "sha256:3549d2393bc35466dba550dbfc93f0c7f80ca793252b0e26f73dc29de541abeb",
     "src/lib/mobile-published-portals.ts": "sha256:1da86b6465b2a660785f4588b433a1692e1c779034080858a498fe43140fdbf9",
@@ -38812,7 +40715,7 @@
     "src/routes/api/public/mobile/leads.$id.stage.ts": "sha256:b36dffaaf673e3bd7dcba672077ab02d8cd19b5a68827d616459d9886bb340ac",
     "src/routes/api/public/mobile/leads.$id.ts": "sha256:aa21348bfedbc83460389ad1b077dded18c952ba220d2400f7b68228a4418ce5",
     "src/routes/api/public/mobile/leads.ts": "sha256:48e154aba12f59f7f82a94a2680e1fb35de57ba572741442352746879ec10ced",
-    "src/routes/api/public/mobile/links.ts": "sha256:c7e07efded42cfe96042b1fb784c6fdc66f9286a3217cbed5e6595c8ac291335",
+    "src/routes/api/public/mobile/links.ts": "sha256:b428dad9a8b174c58d663c766bd90783b1fd1cf1a67cd1042a0dce19423f1d4a",
     "src/routes/api/public/mobile/localities.ts": "sha256:7cea34d84bf7a1531993b0b4890783e00917c54b9142031c6df0849b06431c47",
     "src/routes/api/public/mobile/match-alerts.$id.draft.ts": "sha256:955e74d19bba7a0100cc5379819aa068cd7f50f01e18c0c823c926eaca321f23",
     "src/routes/api/public/mobile/match-alerts.$id.ts": "sha256:400b4a0da77ba42542b54750b1ed4055bacc03497e7b47eca57e7e95694e4382",
@@ -38859,6 +40762,11 @@
     "src/routes/api/public/mobile/properties.$id.photos.ts": "sha256:1d88dca6773ac03f0abcdc6d29d51c5bac12da278bb554e3749d61f8e2ee7c76",
     "src/routes/api/public/mobile/properties.$id.portal-stats.ts": "sha256:f5fef7868078a108fc281482d7259cba298c63e88dee3ef69afadb933b096962",
     "src/routes/api/public/mobile/properties.$id.portals.ts": "sha256:ac864210693f281311926e7277c0c0081e8ad090f7c18543bbf874060c0508c4",
+    "src/routes/api/public/mobile/properties.$id.promotion.facebook.ts": "sha256:ef41dc3047cf1a107ffb00b1a4d19bca20eee5ba6548d1736779bf1ca6c8cf73",
+    "src/routes/api/public/mobile/properties.$id.promotion.file.ts": "sha256:7928e10c6e8db2922a3d9a1160dbd4a0d933f254161bd9227123f6265ecdc688",
+    "src/routes/api/public/mobile/properties.$id.promotion.google.ts": "sha256:8acc3be007a5349f4cd167da09d4ce27ca232ca2d2402a151d5197321eac4ddc",
+    "src/routes/api/public/mobile/properties.$id.promotion.instagram.ts": "sha256:c3538013fe594186023e257d3c6e4421dcc57e44115187a8b0dfaba99f87eab9",
+    "src/routes/api/public/mobile/properties.$id.promotion.ts": "sha256:bf45d622be2f019741e1a3b54e00834dd7d08558bbfb4c4ce773778e86940b49",
     "src/routes/api/public/mobile/properties.$id.status.ts": "sha256:540f248b5016ae07ab2e35aa2900aa6a4e6d5883f571dfd36242ca8af48c2303",
     "src/routes/api/public/mobile/properties.$id.texts.ts": "sha256:f82fbf21edf8153058a21946e5ea78454a03ce0c4a9b0e826e6686e05a17ad31",
     "src/routes/api/public/mobile/properties.$id.ts": "sha256:a01f885caeb80ba2e37d9f1ad47115ae0d5e29e93cecaf1e364b37c8589bd8de",

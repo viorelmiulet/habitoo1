@@ -8,7 +8,7 @@ import { requireActiveOrgAuth } from "@/lib/org-access";
 import { loadProperty, offerLinkFor, roleOf, type Ctx } from "@/lib/meta/post.functions";
 import { GOOGLE_POST_MAX, type GooglePostResult, type GooglePostingContext } from "./google-post";
 
-async function deps() {
+export async function googlePostDeps() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { assertReviewDemoAllows } = await import("@/lib/review-demo.server");
   return {
@@ -21,7 +21,7 @@ async function deps() {
 }
 
 /** Proprietatea se citește cu drepturile utilizatorului (RLS), ca la Facebook. */
-async function caller(context: unknown, propertyId: string) {
+export async function googlePostCaller(context: unknown, propertyId: string) {
   const ctx = context as Ctx;
   const property = await loadProperty(ctx, propertyId);
   const [role, offerLink] = await Promise.all([roleOf(ctx), offerLinkFor(ctx, property)]);
@@ -51,7 +51,7 @@ export const getGooglePostingContext = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<GooglePostingContext> => {
     setResponseHeader("Cache-Control", "no-store");
     const { googlePostingContext } = await import("./google-post.server");
-    const [d, who] = await Promise.all([deps(), caller(context, data.propertyId)]);
+    const [d, who] = await Promise.all([googlePostDeps(), googlePostCaller(context, data.propertyId)]);
     return run(() => googlePostingContext(d, who));
   });
 
@@ -60,7 +60,7 @@ export const publishGooglePostFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Post.parse(d))
   .handler(async ({ data, context }): Promise<GooglePostResult> => {
     const { publishGooglePost } = await import("./google-post.server");
-    const [d, who] = await Promise.all([deps(), caller(context, data.propertyId)]);
+    const [d, who] = await Promise.all([googlePostDeps(), googlePostCaller(context, data.propertyId)]);
     return run(() => publishGooglePost(d, who, data));
   });
 
@@ -69,7 +69,7 @@ export const editGooglePostFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Post.parse(d))
   .handler(async ({ data, context }): Promise<GooglePostResult> => {
     const { editGooglePost } = await import("./google-post.server");
-    const [d, who] = await Promise.all([deps(), caller(context, data.propertyId)]);
+    const [d, who] = await Promise.all([googlePostDeps(), googlePostCaller(context, data.propertyId)]);
     return run(() => editGooglePost(d, who, data));
   });
 
@@ -78,6 +78,6 @@ export const deleteGooglePostFn = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Property.parse(d))
   .handler(async ({ data, context }): Promise<GooglePostResult> => {
     const { deleteGooglePost } = await import("./google-post.server");
-    const [d, who] = await Promise.all([deps(), caller(context, data.propertyId)]);
+    const [d, who] = await Promise.all([googlePostDeps(), googlePostCaller(context, data.propertyId)]);
     return run(() => deleteGooglePost(d, who));
   });

@@ -73,7 +73,7 @@ describe("selecția pozelor", () => {
   it("confidențialele și nepublicabilele sunt excluse (aceeași regulă ca feed-ul)", () => {
     expect(isImageFeedEligible({ include_in_publish: true, is_confidential: true } as never)).toBe(false);
     expect(isImageFeedEligible({ include_in_publish: false, is_confidential: false } as never)).toBe(false);
-    const fn = readFileSync("src/lib/property-promotion.functions.ts", "utf8");
+    const fn = readFileSync("src/lib/property-promotion.server.ts", "utf8");
     expect(fn).toContain('.eq("include_in_publish", true)');
     expect(fn).toContain('.eq("is_confidential", false)');
   });
@@ -96,7 +96,7 @@ describe("rândul de catalog", () => {
     ]);
   });
   it("serverul refolosește regulile feed-ului, doar pentru acest anunț, fără token", () => {
-    const fn = readFileSync("src/lib/property-promotion.functions.ts", "utf8");
+    const fn = readFileSync("src/lib/property-promotion.server.ts", "utf8");
     expect(fn).toContain("loadFacebookCatalogInput(supabaseAdmin, p.organization_id, true, [p.id], false)");
     expect(fn).toContain("buildFacebookCatalogCsv");
     expect(fn).not.toMatch(/site_feed_tokens|token/i);

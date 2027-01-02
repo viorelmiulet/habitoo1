@@ -40,6 +40,7 @@ import {
   type SocialPosterTransaction,
 } from "@/lib/social-poster";
 import { cn } from "@/lib/utils";
+import { POSTER_STYLE_KEYS, posterDefaults, posterDetails, posterLabelFor, posterPriceFor, posterRenderOptions, posterWithTransaction, type PosterSettings, type PosterStyleSettings } from "@/lib/social-poster-settings";
 
 type SocialPosterDialogProps = {
   open: boolean;
@@ -63,66 +64,8 @@ type SocialPosterDialogProps = {
   agentAvatarPath: string | null;
 };
 
-type StyleSettings = {
-  template: SocialPosterTemplate;
-  format: SocialPosterFormat;
-  labelOn: boolean;
-  overtitleOn: boolean;
-  locationOn: boolean;
-  priceOn: boolean;
-  titleScale: number;
-  detailsOn: boolean;
-  agentOn: boolean;
-  bigPhotoOn: boolean;
-  stampOn: boolean;
-  stamp: PosterStamp;
-  logoOn: boolean;
-  accent: string;
-  background: string;
-  text: string;
-  logoBackground: PosterLogoBackground;
-};
-
-type PosterSettings = StyleSettings & {
-  transaction: SocialPosterTransaction;
-  photoIndex: number;
-  labelText: string;
-  overtitleText: string;
-  title: string;
-  locationText: string;
-  priceText: string;
-  oldPriceOn: boolean;
-  oldPriceText: string;
-  viewingDateOn: boolean;
-  viewingDate: string;
-  viewingTimeOn: boolean;
-  viewingTime: string;
-};
-
-const STYLE_KEYS: (keyof StyleSettings)[] = [
-  "template", "format", "labelOn", "overtitleOn", "locationOn", "priceOn", "titleScale", "detailsOn", "agentOn",
-  "bigPhotoOn", "stampOn", "stamp", "logoOn", "accent", "background", "text", "logoBackground",
-];
-
-const DEFAULT_STYLE: StyleSettings = {
-  template: "classic",
-  format: "square",
-  labelOn: true,
-  overtitleOn: true,
-  locationOn: true,
-  priceOn: true,
-  titleScale: 100,
-  detailsOn: true,
-  agentOn: false,
-  bigPhotoOn: false,
-  stampOn: false,
-  stamp: "new",
-  logoOn: true,
-  accent: DEFAULT_POSTER_COLORS.accent,
-  background: DEFAULT_POSTER_COLORS.background,
-  text: DEFAULT_POSTER_COLORS.text,
-  logoBackground: "white",
-};
+type StyleSettings = PosterStyleSettings;
+const STYLE_KEYS = POSTER_STYLE_KEYS;
 
 const ACCENT_PRESETS = ["#C8A24B", "#E0B860", "#B7791F", "#D97757", "#2F855A", "#3182CE", "#C53030", "#FFFFFF"];
 const BACKGROUND_PRESETS = ["#0E1118", "#1A202C", "#22303C", "#1F2A24", "#2D1B12", "#3B0D11", "#F7F3EA", "#FFFFFF"];
@@ -152,27 +95,9 @@ export function SocialPosterDialog(props: SocialPosterDialogProps) {
   const styleKey = `habitoo:social-poster:${props.userId}`;
   const propertyKey = `habitoo:social-poster:${props.userId}:${props.propertyId}`;
 
-  const defaultTransaction: SocialPosterTransaction = props.forRent && !props.forSale ? "rent" : "sale";
-  const priceFor = (t: SocialPosterTransaction) =>
-    t === "sale" ? formatPosterPrice(props.salePrice, props.saleCurrency) : formatPosterPrice(props.rentPrice, props.rentCurrency);
-  const labelFor = (t: SocialPosterTransaction) => (t === "rent" ? "De închiriat" : "De vânzare");
-
-  const buildDefaults = (): PosterSettings => ({
-    ...DEFAULT_STYLE,
-    transaction: defaultTransaction,
-    photoIndex: 0,
-    labelText: labelFor(defaultTransaction),
-    overtitleText: "Ofertă exclusivă",
-    title: cleanPosterTitle(props.title),
-    locationText: props.location,
-    priceText: priceFor(defaultTransaction),
-    oldPriceOn: false,
-    oldPriceText: "",
-    viewingDateOn: false,
-    viewingDate: "",
-    viewingTimeOn: false,
-    viewingTime: "14:00",
-  });
+  const priceFor = (t: SocialPosterTransaction) => posterPriceFor(props, t);
+  const labelFor = posterLabelFor;
+  const buildDefaults = (): PosterSettings => posterDefaults(props);
   const [s, setS] = useState<PosterSettings>(buildDefaults);
   const update = (patch: Partial<PosterSettings>) => setS((prev) => ({ ...prev, ...patch }));
 
@@ -221,11 +146,7 @@ export function SocialPosterDialog(props: SocialPosterDialogProps) {
     return () => { active = false; };
   }, [props.open, props.propertyId]);
 
-  const details = useMemo(() => [
-    props.rooms ? `${props.rooms} ${props.rooms === 1 ? "cameră" : "camere"}` : null,
-    props.surface ? `${new Intl.NumberFormat("ro-RO", { maximumFractionDigits: 0 }).format(props.surface)} mp` : null,
-    formatFloorLabel(props.floor),
-  ].filter((v): v is string => Boolean(v)), [props.rooms, props.surface, props.floor]);
+  const details = useMemo(() => posterDetails(props), [props.rooms, props.surface, props.floor]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hasLogo = Boolean(props.logoUrl);
   const hasAvatar = Boolean(avatarUrl);
@@ -238,27 +159,11 @@ export function SocialPosterDialog(props: SocialPosterDialogProps) {
 
   const assetPool = useMemo(() => createPosterAssetPool(), [props.open, photos, avatarUrl, props.logoUrl]);
   useEffect(() => () => assetPool.dispose(), [assetPool]);
-  const renderOptions = useMemo<SocialPosterOptions>(() => ({
-        template: s.template,
-        photoUrls: posterPhotoSequence(photos, photoIndex),
-        format: s.format,
-        photoUrl: photos[photoIndex],
-        logoUrl: s.logoOn && hasLogo ? props.logoUrl : null,
-        logoBackground: s.logoBackground,
-        label: s.labelOn && s.labelText.trim() ? s.labelText.trim() : null,
-        overtitle: s.overtitleOn && s.overtitleText.trim() ? s.overtitleText.trim() : null,
-        title: s.title || props.title,
-        titleScale: s.titleScale / 100,
-        location: s.locationOn && s.locationText.trim() ? s.locationText.trim() : null,
-        price: s.priceOn && s.priceText.trim() ? s.priceText.trim() : null,
-        oldPrice: s.priceOn && s.oldPriceOn && s.oldPriceText.trim() ? s.oldPriceText.trim() : null,
-        viewing: formatViewing(s.viewingDateOn ? s.viewingDate : null, s.viewingTimeOn ? s.viewingTime : null),
-        details: s.detailsOn ? details : [],
-        agent: s.agentOn && props.agentName ? { name: props.agentName, phone: props.phone, photoUrl: avatarUrl } : null,
-        bigAgentPhotoUrl: s.bigPhotoOn && avatarUrl ? avatarUrl : null,
-        stamp: s.stampOn ? POSTER_STAMPS[s.stamp] : null,
-        colors: { accent, background, text: textColor },
-  }), [photos, photoIndex, s, details, hasLogo, props.logoUrl, props.title, props.agentName, props.phone, avatarUrl, accent, background, textColor]);
+  const renderOptions = useMemo<SocialPosterOptions>(
+    () => posterRenderOptions({ ...s, photoIndex }, props, { photos, logoUrl: props.logoUrl, avatarUrl }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [photos, photoIndex, s, details, hasLogo, props.logoUrl, props.title, props.agentName, props.phone, avatarUrl, accent, background, textColor],
+  );
 
   useEffect(() => {
     if (!props.open || !photos[photoIndex] || !canvasRef.current) return;
@@ -298,12 +203,7 @@ export function SocialPosterDialog(props: SocialPosterDialogProps) {
     toast.success("Posterul PNG a fost descărcat.");
   };
 
-  const setTransaction = (t: SocialPosterTransaction) =>
-    update({
-      transaction: t,
-      labelText: s.labelText === labelFor(s.transaction) ? labelFor(t) : s.labelText,
-      priceText: s.priceText === priceFor(s.transaction) ? priceFor(t) : s.priceText,
-    });
+  const setTransaction = (t: SocialPosterTransaction) => setS((prev) => posterWithTransaction(prev, props, t));
 
   const size = SOCIAL_POSTER_SIZES[s.format];
 

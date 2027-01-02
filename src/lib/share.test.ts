@@ -41,7 +41,7 @@ describe("linkuri de distribuire", () => {
     const tab = readFileSync("src/components/app/PropertyPromotionTab.tsx", "utf8");
     expect(tab.match(/disabled: !offerLink, disabledHint: offerLink \? undefined : SHARE_NOT_PUBLIC/g)).toHaveLength(2);
     expect(tab).toContain("disabled={!offerLink} title={offerLink ? undefined : SHARE_NOT_PUBLIC}");
-    expect(readFileSync("src/lib/meta/post.functions.ts", "utf8")).toContain('if (!offerLink) throw new Error("Oferta nu este publică.");');
+    expect(readFileSync("src/lib/meta/post-handlers.server.ts", "utf8")).toContain('if (!offerLink) throw new Error("Oferta nu este publică.");');
   });
 });
 

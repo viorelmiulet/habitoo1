@@ -74,6 +74,7 @@ export async function mobilePropertyActions(ctx: ActionCtx, id: string) {
     agent: { name: agent.data?.full_name?.trim() || null, canChange: rights.changeAgent },
     documents: documents.error ? null : (documents.count ?? 0),
     ownerReport: Boolean(panel?.allowed),
+    promotion: true,
   };
 }
 

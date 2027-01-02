@@ -15,6 +15,8 @@ export const PropertyActions = z.object({
   agent: z.object({ name: z.string().nullable(), canChange: z.boolean() }),
   documents: z.number().nullable(),
   ownerReport: z.boolean(),
+  /** MB2: serverul știe fila „Promovare”; lipsește la un server mai vechi, iar telefonul nu arată rândul. */
+  promotion: z.boolean(),
 });
 
 export const OfferRecipient = z.object({

@@ -17,6 +17,7 @@ export const samplePropertyActions: PropertyActions = {
   agent: { name: "Agent Exemplu", canChange: true },
   documents: 2,
   ownerReport: true,
+  promotion: true,
 };
 
 const CHANNELS = { whatsapp: "WhatsApp", email: "Email", sms: "SMS", copy: "Distribuie linkul" } as const;

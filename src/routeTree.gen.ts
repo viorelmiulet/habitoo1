@@ -68,6 +68,7 @@ import { Route as FunctionalitatiSlugRouteImport } from './routes/functionalitat
 import { Route as IntegrariSlugRouteImport } from './routes/integrari_.$slug'
 import { Route as OCodeRouteImport } from './routes/o.$code'
 import { Route as OfertaIdRouteImport } from './routes/oferta.$id'
+import { Route as TelefonAtelierRouteImport } from './routes/telefon.atelier'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppActivitiesRouteImport } from './routes/_authenticated/app.activities'
 import { Route as AuthenticatedAppAiRouteImport } from './routes/_authenticated/app.ai'
@@ -407,6 +408,7 @@ import { Route as ApiPublicMobilePropertiesIdOwnerReportRouteImport } from './ro
 import { Route as ApiPublicMobilePropertiesIdPhotosRouteImport } from './routes/api/public/mobile/properties.$id.photos'
 import { Route as ApiPublicMobilePropertiesIdPortalStatsRouteImport } from './routes/api/public/mobile/properties.$id.portal-stats'
 import { Route as ApiPublicMobilePropertiesIdPortalsRouteImport } from './routes/api/public/mobile/properties.$id.portals'
+import { Route as ApiPublicMobilePropertiesIdPromotionRouteImport } from './routes/api/public/mobile/properties.$id.promotion'
 import { Route as ApiPublicMobilePropertiesIdStatusRouteImport } from './routes/api/public/mobile/properties.$id.status'
 import { Route as ApiPublicMobilePropertiesIdTextsRouteImport } from './routes/api/public/mobile/properties.$id.texts'
 import { Route as ApiPublicPartnerV1AgenciesIdRouteImport } from './routes/api/public/partner/v1/agencies.$id'
@@ -449,6 +451,10 @@ import { Route as ApiPublicMobileLeadsIdAiRequestRouteImport } from './routes/ap
 import { Route as ApiPublicMobilePlatformTicketsIdStatusRouteImport } from './routes/api/public/mobile/platform.tickets.$id.status'
 import { Route as ApiPublicMobilePropertiesIdDocumentsDocIdRouteImport } from './routes/api/public/mobile/properties.$id.documents.$docId'
 import { Route as ApiPublicMobilePropertiesIdPhotosPhotoIdRouteImport } from './routes/api/public/mobile/properties.$id.photos.$photoId'
+import { Route as ApiPublicMobilePropertiesIdPromotionFacebookRouteImport } from './routes/api/public/mobile/properties.$id.promotion.facebook'
+import { Route as ApiPublicMobilePropertiesIdPromotionFileRouteImport } from './routes/api/public/mobile/properties.$id.promotion.file'
+import { Route as ApiPublicMobilePropertiesIdPromotionGoogleRouteImport } from './routes/api/public/mobile/properties.$id.promotion.google'
+import { Route as ApiPublicMobilePropertiesIdPromotionInstagramRouteImport } from './routes/api/public/mobile/properties.$id.promotion.instagram'
 import { Route as ApiPublicPartnerV1LeadsIdMessagesRouteImport } from './routes/api/public/partner/v1/leads.$id.messages'
 import { Route as ApiPublicPartnerV1ListingsIdPublicationRouteImport } from './routes/api/public/partner/v1/listings.$id.publication'
 import { Route as ApiPublicPortalV1HouseraOauthCallbackRouteImport } from './routes/api/public/portal/v1/housera.oauth.callback'
@@ -757,6 +763,11 @@ const OCodeRoute = OCodeRouteImport.update({
 const OfertaIdRoute = OfertaIdRouteImport.update({
   id: '/oferta/$id',
   path: '/oferta/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TelefonAtelierRoute = TelefonAtelierRouteImport.update({
+  id: '/telefon/atelier',
+  path: '/telefon/atelier',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
@@ -2722,6 +2733,12 @@ const ApiPublicMobilePropertiesIdPortalsRoute =
     path: '/portals',
     getParentRoute: () => ApiPublicMobilePropertiesIdRoute,
   } as any)
+const ApiPublicMobilePropertiesIdPromotionRoute =
+  ApiPublicMobilePropertiesIdPromotionRouteImport.update({
+    id: '/promotion',
+    path: '/promotion',
+    getParentRoute: () => ApiPublicMobilePropertiesIdRoute,
+  } as any)
 const ApiPublicMobilePropertiesIdStatusRoute =
   ApiPublicMobilePropertiesIdStatusRouteImport.update({
     id: '/status',
@@ -2973,6 +2990,30 @@ const ApiPublicMobilePropertiesIdPhotosPhotoIdRoute =
     path: '/$photoId',
     getParentRoute: () => ApiPublicMobilePropertiesIdPhotosRoute,
   } as any)
+const ApiPublicMobilePropertiesIdPromotionFacebookRoute =
+  ApiPublicMobilePropertiesIdPromotionFacebookRouteImport.update({
+    id: '/facebook',
+    path: '/facebook',
+    getParentRoute: () => ApiPublicMobilePropertiesIdPromotionRoute,
+  } as any)
+const ApiPublicMobilePropertiesIdPromotionFileRoute =
+  ApiPublicMobilePropertiesIdPromotionFileRouteImport.update({
+    id: '/file',
+    path: '/file',
+    getParentRoute: () => ApiPublicMobilePropertiesIdPromotionRoute,
+  } as any)
+const ApiPublicMobilePropertiesIdPromotionGoogleRoute =
+  ApiPublicMobilePropertiesIdPromotionGoogleRouteImport.update({
+    id: '/google',
+    path: '/google',
+    getParentRoute: () => ApiPublicMobilePropertiesIdPromotionRoute,
+  } as any)
+const ApiPublicMobilePropertiesIdPromotionInstagramRoute =
+  ApiPublicMobilePropertiesIdPromotionInstagramRouteImport.update({
+    id: '/instagram',
+    path: '/instagram',
+    getParentRoute: () => ApiPublicMobilePropertiesIdPromotionRoute,
+  } as any)
 const ApiPublicPartnerV1LeadsIdMessagesRoute =
   ApiPublicPartnerV1LeadsIdMessagesRouteImport.update({
     id: '/$id/messages',
@@ -3090,6 +3131,7 @@ export interface FileRoutesByFullPath {
   '/integrari/$slug': typeof IntegrariSlugRoute
   '/o/$code': typeof OCodeRoute
   '/oferta/$id': typeof OfertaIdRoute
+  '/telefon/atelier': typeof TelefonAtelierRoute
   '/agentii/': typeof AgentiiIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/comparatie/': typeof ComparatieIndexRoute
@@ -3432,6 +3474,7 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/properties/$id/photos': typeof ApiPublicMobilePropertiesIdPhotosRouteWithChildren
   '/api/public/mobile/properties/$id/portal-stats': typeof ApiPublicMobilePropertiesIdPortalStatsRoute
   '/api/public/mobile/properties/$id/portals': typeof ApiPublicMobilePropertiesIdPortalsRoute
+  '/api/public/mobile/properties/$id/promotion': typeof ApiPublicMobilePropertiesIdPromotionRouteWithChildren
   '/api/public/mobile/properties/$id/status': typeof ApiPublicMobilePropertiesIdStatusRoute
   '/api/public/mobile/properties/$id/texts': typeof ApiPublicMobilePropertiesIdTextsRoute
   '/api/public/partner/v1/agencies/$id': typeof ApiPublicPartnerV1AgenciesIdRoute
@@ -3474,6 +3517,10 @@ export interface FileRoutesByFullPath {
   '/api/public/mobile/platform/tickets/$id/status': typeof ApiPublicMobilePlatformTicketsIdStatusRoute
   '/api/public/mobile/properties/$id/documents/$docId': typeof ApiPublicMobilePropertiesIdDocumentsDocIdRoute
   '/api/public/mobile/properties/$id/photos/$photoId': typeof ApiPublicMobilePropertiesIdPhotosPhotoIdRoute
+  '/api/public/mobile/properties/$id/promotion/facebook': typeof ApiPublicMobilePropertiesIdPromotionFacebookRoute
+  '/api/public/mobile/properties/$id/promotion/file': typeof ApiPublicMobilePropertiesIdPromotionFileRoute
+  '/api/public/mobile/properties/$id/promotion/google': typeof ApiPublicMobilePropertiesIdPromotionGoogleRoute
+  '/api/public/mobile/properties/$id/promotion/instagram': typeof ApiPublicMobilePropertiesIdPromotionInstagramRoute
   '/api/public/partner/v1/leads/$id/messages': typeof ApiPublicPartnerV1LeadsIdMessagesRoute
   '/api/public/partner/v1/listings/$id/publication': typeof ApiPublicPartnerV1ListingsIdPublicationRoute
   '/api/public/portal/v1/housera/oauth/callback': typeof ApiPublicPortalV1HouseraOauthCallbackRoute
@@ -3538,6 +3585,7 @@ export interface FileRoutesByTo {
   '/integrari/$slug': typeof IntegrariSlugRoute
   '/o/$code': typeof OCodeRoute
   '/oferta/$id': typeof OfertaIdRoute
+  '/telefon/atelier': typeof TelefonAtelierRoute
   '/agentii': typeof AgentiiIndexRoute
   '/blog': typeof BlogIndexRoute
   '/comparatie': typeof ComparatieIndexRoute
@@ -3879,6 +3927,7 @@ export interface FileRoutesByTo {
   '/api/public/mobile/properties/$id/photos': typeof ApiPublicMobilePropertiesIdPhotosRouteWithChildren
   '/api/public/mobile/properties/$id/portal-stats': typeof ApiPublicMobilePropertiesIdPortalStatsRoute
   '/api/public/mobile/properties/$id/portals': typeof ApiPublicMobilePropertiesIdPortalsRoute
+  '/api/public/mobile/properties/$id/promotion': typeof ApiPublicMobilePropertiesIdPromotionRouteWithChildren
   '/api/public/mobile/properties/$id/status': typeof ApiPublicMobilePropertiesIdStatusRoute
   '/api/public/mobile/properties/$id/texts': typeof ApiPublicMobilePropertiesIdTextsRoute
   '/api/public/partner/v1/agencies/$id': typeof ApiPublicPartnerV1AgenciesIdRoute
@@ -3921,6 +3970,10 @@ export interface FileRoutesByTo {
   '/api/public/mobile/platform/tickets/$id/status': typeof ApiPublicMobilePlatformTicketsIdStatusRoute
   '/api/public/mobile/properties/$id/documents/$docId': typeof ApiPublicMobilePropertiesIdDocumentsDocIdRoute
   '/api/public/mobile/properties/$id/photos/$photoId': typeof ApiPublicMobilePropertiesIdPhotosPhotoIdRoute
+  '/api/public/mobile/properties/$id/promotion/facebook': typeof ApiPublicMobilePropertiesIdPromotionFacebookRoute
+  '/api/public/mobile/properties/$id/promotion/file': typeof ApiPublicMobilePropertiesIdPromotionFileRoute
+  '/api/public/mobile/properties/$id/promotion/google': typeof ApiPublicMobilePropertiesIdPromotionGoogleRoute
+  '/api/public/mobile/properties/$id/promotion/instagram': typeof ApiPublicMobilePropertiesIdPromotionInstagramRoute
   '/api/public/partner/v1/leads/$id/messages': typeof ApiPublicPartnerV1LeadsIdMessagesRoute
   '/api/public/partner/v1/listings/$id/publication': typeof ApiPublicPartnerV1ListingsIdPublicationRoute
   '/api/public/portal/v1/housera/oauth/callback': typeof ApiPublicPortalV1HouseraOauthCallbackRoute
@@ -3990,6 +4043,7 @@ export interface FileRoutesById {
   '/integrari_/$slug': typeof IntegrariSlugRoute
   '/o/$code': typeof OCodeRoute
   '/oferta/$id': typeof OfertaIdRoute
+  '/telefon/atelier': typeof TelefonAtelierRoute
   '/agentii/': typeof AgentiiIndexRoute
   '/blog/': typeof BlogIndexRoute
   '/comparatie/': typeof ComparatieIndexRoute
@@ -4332,6 +4386,7 @@ export interface FileRoutesById {
   '/api/public/mobile/properties/$id/photos': typeof ApiPublicMobilePropertiesIdPhotosRouteWithChildren
   '/api/public/mobile/properties/$id/portal-stats': typeof ApiPublicMobilePropertiesIdPortalStatsRoute
   '/api/public/mobile/properties/$id/portals': typeof ApiPublicMobilePropertiesIdPortalsRoute
+  '/api/public/mobile/properties/$id/promotion': typeof ApiPublicMobilePropertiesIdPromotionRouteWithChildren
   '/api/public/mobile/properties/$id/status': typeof ApiPublicMobilePropertiesIdStatusRoute
   '/api/public/mobile/properties/$id/texts': typeof ApiPublicMobilePropertiesIdTextsRoute
   '/api/public/partner/v1/agencies/$id': typeof ApiPublicPartnerV1AgenciesIdRoute
@@ -4374,6 +4429,10 @@ export interface FileRoutesById {
   '/api/public/mobile/platform/tickets/$id/status': typeof ApiPublicMobilePlatformTicketsIdStatusRoute
   '/api/public/mobile/properties/$id/documents/$docId': typeof ApiPublicMobilePropertiesIdDocumentsDocIdRoute
   '/api/public/mobile/properties/$id/photos/$photoId': typeof ApiPublicMobilePropertiesIdPhotosPhotoIdRoute
+  '/api/public/mobile/properties/$id/promotion/facebook': typeof ApiPublicMobilePropertiesIdPromotionFacebookRoute
+  '/api/public/mobile/properties/$id/promotion/file': typeof ApiPublicMobilePropertiesIdPromotionFileRoute
+  '/api/public/mobile/properties/$id/promotion/google': typeof ApiPublicMobilePropertiesIdPromotionGoogleRoute
+  '/api/public/mobile/properties/$id/promotion/instagram': typeof ApiPublicMobilePropertiesIdPromotionInstagramRoute
   '/api/public/partner/v1/leads/$id/messages': typeof ApiPublicPartnerV1LeadsIdMessagesRoute
   '/api/public/partner/v1/listings/$id/publication': typeof ApiPublicPartnerV1ListingsIdPublicationRoute
   '/api/public/portal/v1/housera/oauth/callback': typeof ApiPublicPortalV1HouseraOauthCallbackRoute
@@ -4443,6 +4502,7 @@ export interface FileRouteTypes {
     | '/integrari/$slug'
     | '/o/$code'
     | '/oferta/$id'
+    | '/telefon/atelier'
     | '/agentii/'
     | '/blog/'
     | '/comparatie/'
@@ -4785,6 +4845,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/properties/$id/photos'
     | '/api/public/mobile/properties/$id/portal-stats'
     | '/api/public/mobile/properties/$id/portals'
+    | '/api/public/mobile/properties/$id/promotion'
     | '/api/public/mobile/properties/$id/status'
     | '/api/public/mobile/properties/$id/texts'
     | '/api/public/partner/v1/agencies/$id'
@@ -4827,6 +4888,10 @@ export interface FileRouteTypes {
     | '/api/public/mobile/platform/tickets/$id/status'
     | '/api/public/mobile/properties/$id/documents/$docId'
     | '/api/public/mobile/properties/$id/photos/$photoId'
+    | '/api/public/mobile/properties/$id/promotion/facebook'
+    | '/api/public/mobile/properties/$id/promotion/file'
+    | '/api/public/mobile/properties/$id/promotion/google'
+    | '/api/public/mobile/properties/$id/promotion/instagram'
     | '/api/public/partner/v1/leads/$id/messages'
     | '/api/public/partner/v1/listings/$id/publication'
     | '/api/public/portal/v1/housera/oauth/callback'
@@ -4891,6 +4956,7 @@ export interface FileRouteTypes {
     | '/integrari/$slug'
     | '/o/$code'
     | '/oferta/$id'
+    | '/telefon/atelier'
     | '/agentii'
     | '/blog'
     | '/comparatie'
@@ -5232,6 +5298,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/properties/$id/photos'
     | '/api/public/mobile/properties/$id/portal-stats'
     | '/api/public/mobile/properties/$id/portals'
+    | '/api/public/mobile/properties/$id/promotion'
     | '/api/public/mobile/properties/$id/status'
     | '/api/public/mobile/properties/$id/texts'
     | '/api/public/partner/v1/agencies/$id'
@@ -5274,6 +5341,10 @@ export interface FileRouteTypes {
     | '/api/public/mobile/platform/tickets/$id/status'
     | '/api/public/mobile/properties/$id/documents/$docId'
     | '/api/public/mobile/properties/$id/photos/$photoId'
+    | '/api/public/mobile/properties/$id/promotion/facebook'
+    | '/api/public/mobile/properties/$id/promotion/file'
+    | '/api/public/mobile/properties/$id/promotion/google'
+    | '/api/public/mobile/properties/$id/promotion/instagram'
     | '/api/public/partner/v1/leads/$id/messages'
     | '/api/public/partner/v1/listings/$id/publication'
     | '/api/public/portal/v1/housera/oauth/callback'
@@ -5342,6 +5413,7 @@ export interface FileRouteTypes {
     | '/integrari_/$slug'
     | '/o/$code'
     | '/oferta/$id'
+    | '/telefon/atelier'
     | '/agentii/'
     | '/blog/'
     | '/comparatie/'
@@ -5684,6 +5756,7 @@ export interface FileRouteTypes {
     | '/api/public/mobile/properties/$id/photos'
     | '/api/public/mobile/properties/$id/portal-stats'
     | '/api/public/mobile/properties/$id/portals'
+    | '/api/public/mobile/properties/$id/promotion'
     | '/api/public/mobile/properties/$id/status'
     | '/api/public/mobile/properties/$id/texts'
     | '/api/public/partner/v1/agencies/$id'
@@ -5726,6 +5799,10 @@ export interface FileRouteTypes {
     | '/api/public/mobile/platform/tickets/$id/status'
     | '/api/public/mobile/properties/$id/documents/$docId'
     | '/api/public/mobile/properties/$id/photos/$photoId'
+    | '/api/public/mobile/properties/$id/promotion/facebook'
+    | '/api/public/mobile/properties/$id/promotion/file'
+    | '/api/public/mobile/properties/$id/promotion/google'
+    | '/api/public/mobile/properties/$id/promotion/instagram'
     | '/api/public/partner/v1/leads/$id/messages'
     | '/api/public/partner/v1/listings/$id/publication'
     | '/api/public/portal/v1/housera/oauth/callback'
@@ -5790,6 +5867,7 @@ export interface RootRouteChildren {
   IntegrariSlugRoute: typeof IntegrariSlugRoute
   OCodeRoute: typeof OCodeRoute
   OfertaIdRoute: typeof OfertaIdRoute
+  TelefonAtelierRoute: typeof TelefonAtelierRoute
   BlogIndexRoute: typeof BlogIndexRoute
   ComparatieIndexRoute: typeof ComparatieIndexRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
@@ -6388,6 +6466,13 @@ declare module '@tanstack/react-router' {
       path: '/oferta/$id'
       fullPath: '/oferta/$id'
       preLoaderRoute: typeof OfertaIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/telefon/atelier': {
+      id: '/telefon/atelier'
+      path: '/telefon/atelier'
+      fullPath: '/telefon/atelier'
+      preLoaderRoute: typeof TelefonAtelierRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/app/': {
@@ -8763,6 +8848,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMobilePropertiesIdPortalsRouteImport
       parentRoute: typeof ApiPublicMobilePropertiesIdRoute
     }
+    '/api/public/mobile/properties/$id/promotion': {
+      id: '/api/public/mobile/properties/$id/promotion'
+      path: '/promotion'
+      fullPath: '/api/public/mobile/properties/$id/promotion'
+      preLoaderRoute: typeof ApiPublicMobilePropertiesIdPromotionRouteImport
+      parentRoute: typeof ApiPublicMobilePropertiesIdRoute
+    }
     '/api/public/mobile/properties/$id/status': {
       id: '/api/public/mobile/properties/$id/status'
       path: '/status'
@@ -9056,6 +9148,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/public/mobile/properties/$id/photos/$photoId'
       preLoaderRoute: typeof ApiPublicMobilePropertiesIdPhotosPhotoIdRouteImport
       parentRoute: typeof ApiPublicMobilePropertiesIdPhotosRoute
+    }
+    '/api/public/mobile/properties/$id/promotion/facebook': {
+      id: '/api/public/mobile/properties/$id/promotion/facebook'
+      path: '/facebook'
+      fullPath: '/api/public/mobile/properties/$id/promotion/facebook'
+      preLoaderRoute: typeof ApiPublicMobilePropertiesIdPromotionFacebookRouteImport
+      parentRoute: typeof ApiPublicMobilePropertiesIdPromotionRoute
+    }
+    '/api/public/mobile/properties/$id/promotion/file': {
+      id: '/api/public/mobile/properties/$id/promotion/file'
+      path: '/file'
+      fullPath: '/api/public/mobile/properties/$id/promotion/file'
+      preLoaderRoute: typeof ApiPublicMobilePropertiesIdPromotionFileRouteImport
+      parentRoute: typeof ApiPublicMobilePropertiesIdPromotionRoute
+    }
+    '/api/public/mobile/properties/$id/promotion/google': {
+      id: '/api/public/mobile/properties/$id/promotion/google'
+      path: '/google'
+      fullPath: '/api/public/mobile/properties/$id/promotion/google'
+      preLoaderRoute: typeof ApiPublicMobilePropertiesIdPromotionGoogleRouteImport
+      parentRoute: typeof ApiPublicMobilePropertiesIdPromotionRoute
+    }
+    '/api/public/mobile/properties/$id/promotion/instagram': {
+      id: '/api/public/mobile/properties/$id/promotion/instagram'
+      path: '/instagram'
+      fullPath: '/api/public/mobile/properties/$id/promotion/instagram'
+      preLoaderRoute: typeof ApiPublicMobilePropertiesIdPromotionInstagramRouteImport
+      parentRoute: typeof ApiPublicMobilePropertiesIdPromotionRoute
     }
     '/api/public/partner/v1/leads/$id/messages': {
       id: '/api/public/partner/v1/leads/$id/messages'
@@ -10081,6 +10201,30 @@ const ApiPublicMobilePropertiesIdPhotosRouteWithChildren =
     ApiPublicMobilePropertiesIdPhotosRouteChildren,
   )
 
+interface ApiPublicMobilePropertiesIdPromotionRouteChildren {
+  ApiPublicMobilePropertiesIdPromotionFacebookRoute: typeof ApiPublicMobilePropertiesIdPromotionFacebookRoute
+  ApiPublicMobilePropertiesIdPromotionFileRoute: typeof ApiPublicMobilePropertiesIdPromotionFileRoute
+  ApiPublicMobilePropertiesIdPromotionGoogleRoute: typeof ApiPublicMobilePropertiesIdPromotionGoogleRoute
+  ApiPublicMobilePropertiesIdPromotionInstagramRoute: typeof ApiPublicMobilePropertiesIdPromotionInstagramRoute
+}
+
+const ApiPublicMobilePropertiesIdPromotionRouteChildren: ApiPublicMobilePropertiesIdPromotionRouteChildren =
+  {
+    ApiPublicMobilePropertiesIdPromotionFacebookRoute:
+      ApiPublicMobilePropertiesIdPromotionFacebookRoute,
+    ApiPublicMobilePropertiesIdPromotionFileRoute:
+      ApiPublicMobilePropertiesIdPromotionFileRoute,
+    ApiPublicMobilePropertiesIdPromotionGoogleRoute:
+      ApiPublicMobilePropertiesIdPromotionGoogleRoute,
+    ApiPublicMobilePropertiesIdPromotionInstagramRoute:
+      ApiPublicMobilePropertiesIdPromotionInstagramRoute,
+  }
+
+const ApiPublicMobilePropertiesIdPromotionRouteWithChildren =
+  ApiPublicMobilePropertiesIdPromotionRoute._addFileChildren(
+    ApiPublicMobilePropertiesIdPromotionRouteChildren,
+  )
+
 interface ApiPublicMobilePropertiesIdRouteChildren {
   ApiPublicMobilePropertiesIdActionsRoute: typeof ApiPublicMobilePropertiesIdActionsRoute
   ApiPublicMobilePropertiesIdAgentRoute: typeof ApiPublicMobilePropertiesIdAgentRoute
@@ -10097,6 +10241,7 @@ interface ApiPublicMobilePropertiesIdRouteChildren {
   ApiPublicMobilePropertiesIdPhotosRoute: typeof ApiPublicMobilePropertiesIdPhotosRouteWithChildren
   ApiPublicMobilePropertiesIdPortalStatsRoute: typeof ApiPublicMobilePropertiesIdPortalStatsRoute
   ApiPublicMobilePropertiesIdPortalsRoute: typeof ApiPublicMobilePropertiesIdPortalsRoute
+  ApiPublicMobilePropertiesIdPromotionRoute: typeof ApiPublicMobilePropertiesIdPromotionRouteWithChildren
   ApiPublicMobilePropertiesIdStatusRoute: typeof ApiPublicMobilePropertiesIdStatusRoute
   ApiPublicMobilePropertiesIdTextsRoute: typeof ApiPublicMobilePropertiesIdTextsRoute
 }
@@ -10132,6 +10277,8 @@ const ApiPublicMobilePropertiesIdRouteChildren: ApiPublicMobilePropertiesIdRoute
       ApiPublicMobilePropertiesIdPortalStatsRoute,
     ApiPublicMobilePropertiesIdPortalsRoute:
       ApiPublicMobilePropertiesIdPortalsRoute,
+    ApiPublicMobilePropertiesIdPromotionRoute:
+      ApiPublicMobilePropertiesIdPromotionRouteWithChildren,
     ApiPublicMobilePropertiesIdStatusRoute:
       ApiPublicMobilePropertiesIdStatusRoute,
     ApiPublicMobilePropertiesIdTextsRoute:
@@ -10513,6 +10660,7 @@ const rootRouteChildren: RootRouteChildren = {
   IntegrariSlugRoute: IntegrariSlugRoute,
   OCodeRoute: OCodeRoute,
   OfertaIdRoute: OfertaIdRoute,
+  TelefonAtelierRoute: TelefonAtelierRoute,
   BlogIndexRoute: BlogIndexRoute,
   ComparatieIndexRoute: ComparatieIndexRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,

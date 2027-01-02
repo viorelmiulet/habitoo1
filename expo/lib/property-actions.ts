@@ -17,7 +17,7 @@ export type OfferRecipient = OfferDraft["recipients"][number];
 export type OwnerReports = GetMobileOwnerReportsOutput;
 export type OwnerReport = OwnerReports["reports"][number];
 
-export type ActionKey = "offer" | "collaborator" | "activity" | "commission" | "documents" | "stats" | "report" | "more";
+export type ActionKey = "offer" | "collaborator" | "promotion" | "activity" | "commission" | "documents" | "stats" | "report" | "more";
 export type ActionRow = { key: ActionKey; label: string; detail: string | null };
 export type ActionGroup = { title: string; rows: ActionRow[] };
 
@@ -54,6 +54,8 @@ export function actionGroups(actions: PropertyActions | null): ActionGroup[] {
     clients.push({ key: "offer", label: "Trimite oferta", detail: actions.offer.reason ? "Indisponibil" : "Unui client" });
     clients.push({ key: "collaborator", label: "Trimite unui colaborator", detail: actions.collaborator.reason ? "Indisponibil" : "Link neutru" });
   }
+  // MB2: only a CRM that knows „Promovare” says so; an older one leaves the row out.
+  if (actions?.promotion === true) clients.push({ key: "promotion", label: "Promovare", detail: "Rețele sociale" });
   clients.push({ key: "activity", label: "Activitate nouă", detail: null }, { key: "commission", label: "Comision nou", detail: null });
   const groups: ActionGroup[] = [{ title: "Clienți și activitate", rows: clients }];
   if (!actions) return groups;

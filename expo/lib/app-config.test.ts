@@ -62,7 +62,10 @@ test("camera and photos say what they are for, and nothing else is asked for", (
   expect(picker.cameraPermission.length).toBeGreaterThan(40);
   expect(picker.microphonePermission).toBe(false);
   const asked = Object.keys(config.ios.infoPlist).filter((key) => key.endsWith("UsageDescription"));
-  expect(asked).toEqual([]);
+  // MB2: only adding to the photo library (never reading it), for „Salvează imaginea” in the phone's share sheet.
+  expect(asked).toEqual(["NSPhotoLibraryAddUsageDescription"]);
+  expect(config.ios.infoPlist.NSPhotoLibraryAddUsageDescription).toContain("doar imaginile pe care alegi să le salvezi");
+  expect(config.android.permissions ?? []).toEqual([]);
 });
 
 // GP3, GP4: textul „Noutăți” pentru Google Play — cel mult 500 de caractere, fără prețuri, cifre sau nume de portaluri.

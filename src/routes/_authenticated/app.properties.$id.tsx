@@ -175,16 +175,9 @@ import { PropertyCommissionField, PropertyCommissionHint } from "@/components/ap
 import { commissionChangeAudit, commissionFieldValue } from "@/lib/property-commission";
 import { PropertyCollaborationImportNote } from "@/components/app/collaboration/CollaborationImport";
 import { developmentsOptions, developmentOptions } from "@/lib/developments";
+import { cleanLocation } from "@/lib/property-location-label";
 import { unitInheritsLocation, withoutInheritedLocation, inheritedLocationReadNote } from "@/lib/developments/unit-location";
 import { DevelopmentLocationNote } from "@/components/app/developments/DevelopmentLocationNote";
-
-function cleanLocation(district: string | null, city: string | null): string {
-  const normalizedCity = (city ?? "")
-    .replace(/Bucure(?:ș|ş)ti\s+Sectorul\s+(\d)/i, "Sector $1, București")
-    .replace(/Bucuresti\s+Sectorul\s+(\d)/i, "Sector $1, București");
-  if (/^Sector \d, București$/i.test(normalizedCity)) return normalizedCity;
-  return [district, normalizedCity].filter(Boolean).join(", ");
-}
 
 function portalState(cell: PropertyPortalCell) {
   if (cell.state === "published" || cell.state === "in_feed") return { label: "Publicat", tone: "success" as const };

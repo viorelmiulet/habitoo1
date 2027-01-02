@@ -41,6 +41,7 @@ import {
 } from "@/lib/mobile-property-actions";
 import * as actions from "@/lib/mobile-property-actions.server";
 import { DELETE_PROPERTY_TEXT } from "@/lib/property-delete-rules";
+import { contractBreaks } from "@/lib/mobile-contract-compare";
 import { DOCS_BUCKET, docPath } from "@/lib/storage";
 
 const ORG = "11111111-1111-4111-8111-111111111111", OTHER_ORG = "99999999-9999-4999-8999-999999999999";
@@ -426,17 +427,13 @@ describe("MB1 contractul operațiilor pentru telefon: numai adăugiri", () => {
   const now = JSON.parse(readFileSync("expo/lib/api-contract.json", "utf8")) as { apiVersion: unknown; operations: Op[] };
   // Versiunea publicată: `6dda6f2f`. Dacă istoricul nu o mai are, se compară cu ultima versiune salvată.
   const before = JSON.parse(execSync("git show 6dda6f2f:expo/lib/api-contract.json 2>/dev/null || git show HEAD:expo/lib/api-contract.json", { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })) as { apiVersion: unknown; operations: Op[] };
-  const shape = (op: Op) => ({ method: op.method, path: op.path, input: op.input, output: op.output, public: op.public });
-
-  it("nicio operație a versiunii publicate nu lipsește și nu s-a schimbat", () => {
-    const current = new Map(now.operations.map((op) => [op.name, op]));
-    const changed = before.operations.filter((op) => !current.has(op.name) || JSON.stringify(shape(current.get(op.name)!)) !== JSON.stringify(shape(op))).map((op) => op.name);
-    expect(changed).toEqual([]);
+  it("nicio operație a versiunii publicate nu lipsește și nu s-a schimbat (lucrările de după au voie doar să adauge)", () => {
+    expect(contractBreaks(before, now)).toEqual([]);
     expect(now.apiVersion).toEqual(before.apiVersion);
   });
-  it("operațiile noi sunt exact cele ale acestei lucrări, toate cu autentificare", () => {
-    const old = new Set(before.operations.map((op) => op.name));
-    expect(now.operations.filter((op) => !old.has(op.name)).map((op) => op.name).sort()).toEqual([...NEW].sort());
+  it("operațiile acestei lucrări există, toate cu autentificare", () => {
+    const names = new Set(now.operations.map((op) => op.name));
+    expect(NEW.filter((name) => !names.has(name))).toEqual([]);
     for (const op of now.operations.filter((o) => NEW.includes(o.name))) expect([op.name, op.public]).toEqual([op.name, false]);
   });
   it("versiunea aplicației nu s-a schimbat", () => {

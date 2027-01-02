@@ -167,6 +167,9 @@ export default function RootLayout() {
                         <Stack.Screen name="property-more" options={{ headerShown: true, title: "Mai multe acțiuni" }} />
                         <Stack.Screen name="property-documents" options={{ headerShown: true, title: "Documente" }} />
                         <Stack.Screen name="property-stats" options={{ headerShown: true, title: "Statistici portaluri" }} />
+                        <Stack.Screen name="property-promotion" options={{ headerShown: true, title: "Promovare" }} />
+                        <Stack.Screen name="property-poster" options={{ headerShown: true, title: "Poster" }} />
+                        <Stack.Screen name="property-post" options={{ headerShown: true, title: "Postează" }} />
                         <Stack.Screen name="property-owner-report" options={{ headerShown: true, title: "Raport pentru proprietar" }} />
                         <Stack.Screen name="habi" options={{ title: HABI_TEXT.full }} />
                         <Stack.Screen name="call-note" options={{ headerShown: true, title: "Notiță de apel" }} />

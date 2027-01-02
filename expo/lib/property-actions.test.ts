@@ -16,7 +16,9 @@ test("cu un server mai vechi fișa arată doar ce putea mereu: activitate și co
 });
 
 test("cu răspunsul CRM-ului, acțiunile stau grupate, iar cele rare într-un singur rând", () => {
-  expect(keys(agent)).toEqual(["offer", "collaborator", "activity", "commission", "documents", "stats", "report", "more"]);
+  // MB2: „Promovare” stă după trimiteri, numai când CRM-ul o știe.
+  expect(keys(agent)).toEqual(["offer", "collaborator", "promotion", "activity", "commission", "documents", "stats", "report", "more"]);
+  expect(keys({ ...agent, promotion: undefined as unknown as boolean })).toEqual(["offer", "collaborator", "activity", "commission", "documents", "stats", "report", "more"]);
   expect(actionGroups(agent).map((g) => g.title)).toEqual(["Clienți și activitate", "Dosar și rezultate", ""]);
   expect(actionGroups(agent).at(-1)?.rows).toEqual([{ key: "more", label: "Mai multe acțiuni", detail: null }]);
 });

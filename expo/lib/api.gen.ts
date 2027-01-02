@@ -1907,6 +1907,48 @@ export function deleteMobileProperty(input: DeleteMobilePropertyInput): Promise<
   return api.post<DeleteMobilePropertyOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/delete`, rest);
 }
 
+export interface DeleteMobilePropertyGooglePostInput {
+  id: string;
+  confirmed: boolean;
+}
+export interface DeleteMobilePropertyGooglePostOutput {
+  google: {
+    title: string;
+    text: string;
+    profile: string | null;
+    reason: string | null;
+    state: string;
+    stateNote: string | null;
+    postedLine: string | null;
+    url: string | null;
+    posted: boolean;
+    draft: {
+      text: string;
+      cta: string;
+      imageId: string | null;
+    };
+    max: number;
+    ctas: {
+      id: string;
+      label: string;
+      hint: string;
+    }[];
+    actions: {
+      publish: string;
+      confirm: string;
+      warning: string;
+      remove: string | null;
+      removeQuestion: string;
+    };
+  } | null;
+  gone: boolean;
+}
+/** Șterge postarea de pe Google, numai cu confirmarea agentului (`confirmed`). */
+export function deleteMobilePropertyGooglePost(input: DeleteMobilePropertyGooglePostInput): Promise<DeleteMobilePropertyGooglePostOutput> {
+  const { id, ...rest } = input;
+  return api.delete<DeleteMobilePropertyGooglePostOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/promotion/google` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
 export interface DeleteMobileStudioItemInput {
   id: string;
 }
@@ -3496,6 +3538,7 @@ export interface GetMobileLinksOutput {
   webAppUrl: string;
   privacyUrl: string;
   googleSignInUrl: string;
+  studioUrl: string;
 }
 /** Adresele paginilor web deschise din aplicație. Fără date private. */
 export function getMobileLinks(): Promise<GetMobileLinksOutput> {
@@ -3881,6 +3924,7 @@ export interface GetMobilePropertyActionsOutput {
   };
   documents: number | null;
   ownerReport: boolean;
+  promotion: boolean;
 }
 /** Ce acțiuni are cel conectat în fișa proprietății, cu regulile site-ului. */
 export function getMobilePropertyActions(input: GetMobilePropertyActionsInput): Promise<GetMobilePropertyActionsOutput> {
@@ -3979,6 +4023,46 @@ export interface GetMobilePropertyFormOutput {
 export function getMobilePropertyForm(input: GetMobilePropertyFormInput): Promise<GetMobilePropertyFormOutput> {
   const { id, ...rest } = input;
   return api.get<GetMobilePropertyFormOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/form` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"status":{"enum":["draft","active","reserved","negotiation","sold","rented","expired","archived"]}}}) as GetMobilePropertyFormOutput);
+}
+
+export interface GetMobilePropertyGooglePostInput {
+  id: string;
+}
+export interface GetMobilePropertyGooglePostOutput {
+  google: {
+    title: string;
+    text: string;
+    profile: string | null;
+    reason: string | null;
+    state: string;
+    stateNote: string | null;
+    postedLine: string | null;
+    url: string | null;
+    posted: boolean;
+    draft: {
+      text: string;
+      cta: string;
+      imageId: string | null;
+    };
+    max: number;
+    ctas: {
+      id: string;
+      label: string;
+      hint: string;
+    }[];
+    actions: {
+      publish: string;
+      confirm: string;
+      warning: string;
+      remove: string | null;
+      removeQuestion: string;
+    };
+  } | null;
+}
+/** Cardul „Google” al proprietății; `google: null` când funcția este oprită pentru agenție. */
+export function getMobilePropertyGooglePost(input: GetMobilePropertyGooglePostInput): Promise<GetMobilePropertyGooglePostOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobilePropertyGooglePostOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/promotion/google` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
 export interface GetMobilePropertyOfferInput {
@@ -4109,6 +4193,183 @@ export interface GetMobilePropertyPortalStatsOutput {
 export function getMobilePropertyPortalStats(input: GetMobilePropertyPortalStatsInput): Promise<GetMobilePropertyPortalStatsOutput> {
   const { id, ...rest } = input;
   return api.get<GetMobilePropertyPortalStatsOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/portal-stats` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface GetMobilePropertyPromotionInput {
+  id: string;
+}
+export interface GetMobilePropertyPromotionOutput {
+  agencyName: string;
+  offerLink: string | null;
+  notPublic: string | null;
+  intro: string;
+  networks: {
+    id: string;
+    label: string;
+    limit: number;
+    text: string;
+    hashtags: string[];
+    overLimit: string;
+  }[];
+  photos: {
+    id: string;
+    url: string;
+  }[];
+  defaultPhotoIds: string[];
+  maxPhotos: number;
+  noPhotos: string;
+  copied: string;
+  rewrite: string | null;
+  facebook: {
+    title: string;
+    text: string;
+    action: string;
+    pages: {
+      id: string;
+      name: string;
+    }[];
+    defaultPageId: string | null;
+    reason: string | null;
+    note: string | null;
+    lastPost: {
+      line: string;
+      url: string | null;
+    } | null;
+    kinds: {
+      id: string;
+      label: string;
+    }[];
+    maxPhotos: number;
+    linkNote: string;
+    sheet: {
+      title: string;
+      warning: string;
+      confirm: string;
+    };
+  };
+  instagram: {
+    title: string;
+    text: string;
+    action: string;
+    accounts: {
+      id: string;
+      name: string;
+    }[];
+    reason: string | null;
+    note: string | null;
+    lastPost: {
+      line: string;
+      url: string | null;
+    } | null;
+    kinds: {
+      id: string;
+      label: string;
+      needs: string;
+    }[];
+    ratios: {
+      id: string;
+      label: string;
+    }[];
+    albumMin: number;
+    albumMax: number;
+    albumHint: string;
+    photoHint: string;
+    caption: string;
+    captionMax: number;
+    hashtagsMax: number;
+    captionNote: string;
+    sheet: {
+      title: string;
+      warning: string;
+      confirm: string;
+    };
+  };
+  catalog: string;
+  poster: {
+    pageUrl: string;
+    listing: {
+      title: string;
+      location: string;
+      rooms: number | null;
+      surface: number | null;
+      floor: string | null;
+      forSale: boolean;
+      forRent: boolean;
+      salePrice: number | null;
+      rentPrice: number | null;
+      saleCurrency: string;
+      rentCurrency: string;
+      phone: string | null;
+      agentName: string | null;
+    };
+    photos: string[];
+    logoUrl: string | null;
+    avatarUrl: string | null;
+    settings: {
+      template: string;
+      format: string;
+      labelOn: boolean;
+      overtitleOn: boolean;
+      locationOn: boolean;
+      priceOn: boolean;
+      titleScale: number;
+      detailsOn: boolean;
+      agentOn: boolean;
+      bigPhotoOn: boolean;
+      stampOn: boolean;
+      stamp: string;
+      logoOn: boolean;
+      accent: string;
+      background: string;
+      text: string;
+      logoBackground: string;
+      transaction: string;
+      photoIndex: number;
+      labelText: string;
+      overtitleText: string;
+      title: string;
+      locationText: string;
+      priceText: string;
+      oldPriceOn: boolean;
+      oldPriceText: string;
+      viewingDateOn: boolean;
+      viewingDate: string;
+      viewingTimeOn: boolean;
+      viewingTime: string;
+    };
+    templates: {
+      id: string;
+      label: string;
+    }[];
+    formats: {
+      id: string;
+      label: string;
+      width: number;
+      height: number;
+    }[];
+    stamps: {
+      id: string;
+      label: string;
+    }[];
+    options: {
+      key: string;
+      label: string;
+      help: string | null;
+      disabled: boolean;
+    }[];
+    transactions: {
+      id: string;
+      label: string;
+      labelText: string;
+      priceText: string;
+    }[];
+    empty: string | null;
+  };
+}
+/** Fila „Promovare”: textele pe rețele, fotografiile publicabile, paginile conectate, ultima postare și datele posterului. */
+export function getMobilePropertyPromotion(input: GetMobilePropertyPromotionInput): Promise<GetMobilePropertyPromotionOutput> {
+  const { id, ...rest } = input;
+  return api.get<GetMobilePropertyPromotionOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/promotion` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
 }
 
 export interface GetMobilePropertyTextsInput {
@@ -5880,6 +6141,19 @@ export function listMobileViewings(input: ListMobileViewingsInput): Promise<List
   return api.get<ListMobileViewingsOutput>(`/api/public/mobile/viewings` + "?input=" + encodeURIComponent(JSON.stringify(input))).then((data) => _knownEnums(data, {"props":{"viewings":{"items":{"props":{"property":{"anyOf":{"object":{"props":{"deal":{"enum":["sale","rent"]},"status":{"enum":["draft","active","reserved","negotiation","sold","rented","expired","archived"]}}}}}}}}}}) as ListMobileViewingsOutput);
 }
 
+export interface LogMobilePromotionShareInput {
+  id: string;
+  what: "phone" | "poster" | "poster_shared";
+}
+export interface LogMobilePromotionShareOutput {
+  done: boolean;
+}
+/** Notează în jurnalul proprietății o distribuire făcută din telefon. */
+export function logMobilePromotionShare(input: LogMobilePromotionShareInput): Promise<LogMobilePromotionShareOutput> {
+  const { id, ...rest } = input;
+  return api.put<LogMobilePromotionShareOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/promotion`, rest);
+}
+
 export interface MarkMobileHabiTourInput {
   mark: "started" | "later" | "part";
   part?: "pornire" | "proprietati" | "organizare" | "piata" | "cont";
@@ -6005,6 +6279,96 @@ export interface PostMobileCollaborationMessageOutput {
 export function postMobileCollaborationMessage(input: PostMobileCollaborationMessageInput): Promise<PostMobileCollaborationMessageOutput> {
   const { id, ...rest } = input;
   return api.post<PostMobileCollaborationMessageOutput>(`/api/public/mobile/collaboration/proposals/${encodeURIComponent(String(id))}/messages`, rest).then((data) => _knownEnums(data, {"props":{"status":{"enum":["pending","accepted","viewing","declined","closed"]},"statusTone":{"enum":["info","success","primary","danger","neutral"]},"direction":{"enum":["outgoing","incoming"]},"statuses":{"items":{"props":{"value":{"enum":["pending","accepted","viewing","declined","closed"]}}}}}}) as PostMobileCollaborationMessageOutput);
+}
+
+export interface PostMobilePropertyToFacebookInput {
+  id: string;
+  pageId: string;
+  kind: "photos" | "poster" | "link";
+  message: string;
+  /**
+   * @maxItems 10
+   */
+  photoIds: string[];
+  file?: string;
+  confirmed: boolean;
+}
+export interface PostMobilePropertyToFacebookOutput {
+  message: string;
+  url: string | null;
+}
+/** Postează pe pagina de Facebook a agenției, numai cu confirmarea agentului (`confirmed`). */
+export function postMobilePropertyToFacebook(input: PostMobilePropertyToFacebookInput): Promise<PostMobilePropertyToFacebookOutput> {
+  const { id, ...rest } = input;
+  return api.post<PostMobilePropertyToFacebookOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/promotion/facebook`, rest);
+}
+
+export interface PostMobilePropertyToGoogleInput {
+  id: string;
+  text: string;
+  cta: "learn_more" | "call";
+  imageId: string;
+  edit: boolean;
+  confirmed: boolean;
+}
+export interface PostMobilePropertyToGoogleOutput {
+  google: {
+    title: string;
+    text: string;
+    profile: string | null;
+    reason: string | null;
+    state: string;
+    stateNote: string | null;
+    postedLine: string | null;
+    url: string | null;
+    posted: boolean;
+    draft: {
+      text: string;
+      cta: string;
+      imageId: string | null;
+    };
+    max: number;
+    ctas: {
+      id: string;
+      label: string;
+      hint: string;
+    }[];
+    actions: {
+      publish: string;
+      confirm: string;
+      warning: string;
+      remove: string | null;
+      removeQuestion: string;
+    };
+  } | null;
+  gone: boolean;
+}
+/** Publică sau modifică postarea de pe profilul Google al agenției, numai cu confirmarea agentului (`confirmed`). */
+export function postMobilePropertyToGoogle(input: PostMobilePropertyToGoogleInput): Promise<PostMobilePropertyToGoogleOutput> {
+  const { id, ...rest } = input;
+  return api.post<PostMobilePropertyToGoogleOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/promotion/google`, rest);
+}
+
+export interface PostMobilePropertyToInstagramInput {
+  id: string;
+  accountId: string;
+  kind: "ig_poster" | "ig_album" | "ig_photo" | "ig_story";
+  text: string;
+  /**
+   * @minItems 1
+   * @maxItems 10
+   */
+  files: string[];
+  confirmed: boolean;
+}
+export interface PostMobilePropertyToInstagramOutput {
+  message: string;
+  url: string | null;
+}
+/** Postează pe contul de Instagram al agenției, numai cu confirmarea agentului (`confirmed`). */
+export function postMobilePropertyToInstagram(input: PostMobilePropertyToInstagramInput): Promise<PostMobilePropertyToInstagramOutput> {
+  const { id, ...rest } = input;
+  return api.post<PostMobilePropertyToInstagramOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/promotion/instagram`, rest);
 }
 
 export interface PrepareMobileMatchAlertDraftInput {
@@ -6516,6 +6880,19 @@ export interface RevokeMobileCollaboratorLinkOutput {
 export function revokeMobileCollaboratorLink(input: RevokeMobileCollaboratorLinkInput): Promise<RevokeMobileCollaboratorLinkOutput> {
   const { id, ...rest } = input;
   return api.delete<RevokeMobileCollaboratorLinkOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/collaborator-link` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface RewriteMobilePromotionTextInput {
+  id: string;
+  network: "facebook" | "instagram" | "whatsapp";
+}
+export interface RewriteMobilePromotionTextOutput {
+  text: string;
+}
+/** „Generează alt text” pentru o rețea; întoarce doar propunerea. */
+export function rewriteMobilePromotionText(input: RewriteMobilePromotionTextInput): Promise<RewriteMobilePromotionTextOutput> {
+  const { id, ...rest } = input;
+  return api.post<RewriteMobilePromotionTextOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/promotion`, rest);
 }
 
 export interface SaveMobileAgencySettingsInput {
@@ -7423,6 +7800,20 @@ export interface StartMobileFloorPlanUploadOutput {
 /** Pregătește încărcarea schiței pentru Floor Planner: întoarce adresa la care telefonul trimite fișierul. */
 export function startMobileFloorPlanUpload(): Promise<StartMobileFloorPlanUploadOutput> {
   return api.post<StartMobileFloorPlanUploadOutput>(`/api/public/mobile/floor-plans/upload`);
+}
+
+export interface StartMobilePromotionFileInput {
+  id: string;
+  kind: "png" | "jpeg";
+}
+export interface StartMobilePromotionFileOutput {
+  path: string;
+  uploadUrl: string;
+}
+/** Pregătește încărcarea posterului sau a unei fotografii pentru o postare: întoarce adresa la care telefonul trimite fișierul. */
+export function startMobilePromotionFile(input: StartMobilePromotionFileInput): Promise<StartMobilePromotionFileOutput> {
+  const { id, ...rest } = input;
+  return api.post<StartMobilePromotionFileOutput>(`/api/public/mobile/properties/${encodeURIComponent(String(id))}/promotion/file`, rest);
 }
 
 export interface StartMobilePropertyDocumentInput {

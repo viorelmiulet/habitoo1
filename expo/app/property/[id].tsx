@@ -123,6 +123,7 @@ export default function PropertyScreen() {
   const openAction = (key: ActionKey) => {
     if (key === "offer") router.push({ pathname: "/property-offer", params: { id: property.id, kind: "client" } });
     else if (key === "collaborator") router.push({ pathname: "/property-offer", params: { id: property.id, kind: "collaborator" } });
+    else if (key === "promotion") router.push({ pathname: "/property-promotion", params: { id: property.id } });
     else if (key === "activity") router.push({ pathname: "/activity-form", params: { propertyId: property.id } });
     else if (key === "commission") router.push({ pathname: "/commissions/edit", params: { propertyId: property.id } });
     else if (key === "documents") router.push({ pathname: "/property-documents", params: { id: property.id } });
