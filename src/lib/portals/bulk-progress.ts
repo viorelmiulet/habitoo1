@@ -1,6 +1,6 @@
 /**
  * PB2: progresul unei publicări sau retrageri în grup, așa cum îl vede cel care a pornit-o.
- * Texte și calcule pure, folosite de panoul din `PortalBulkProgress` și de testele lui.
+ * Texte și calcule pure, folosite de butoanele și fereastra din `PortalBulkProgress` și de testele lor.
  */
 export type BulkProgressReason = { kind: "failed" | "skipped"; message: string; count: number };
 export type BulkProgressPortal = {
@@ -73,4 +73,63 @@ export function buildBulkActivity(raw: RawActivity | null | undefined, nameOf: (
     return { enabled: direction.enabled, total: Number(direction.total), finished: Number(direction.total) - pending, started: direction.started === true, active: pending > 0, portals };
   }).sort((a, b) => Number(a.enabled) - Number(b.enabled));
   return { latest: raw?.latest ?? null, actions };
+}
+
+/* RG1: progresul arătat ca la republicare, pe un buton lângă „Republică anunțurile” și într-o fereastră. */
+export type BulkKind = "publish" | "withdraw";
+/** Ce a ascuns utilizatorul: `since` se trimite serverului, `hidden` ține rezultatul închis cât celălalt încă rulează. */
+export type BulkDismissal = { since: string | null; hidden: Partial<Record<BulkKind, string>> };
+
+export const bulkKind = (action: Pick<BulkProgressAction, "enabled">): BulkKind => (action.enabled ? "publish" : "withdraw");
+const noun = (action: Pick<BulkProgressAction, "enabled">) => (action.enabled ? "Publicare" : "Retragere");
+
+/** Numărătoarea pe perechi anunț–portal, ca la republicare. */
+export function bulkCounts(action: Pick<BulkProgressAction, "portals">) {
+  const sum = (pick: (portal: BulkProgressPortal) => number) => action.portals.reduce((total, portal) => total + pick(portal), 0);
+  const ok = sum((p) => p.ok), failed = sum((p) => p.failed), skipped = sum((p) => p.skipped), pending = sum((p) => p.pending);
+  return { ok, failed, skipped, pending, done: ok + failed + skipped, total: ok + failed + skipped + pending };
+}
+
+export const bulkWindowTitle = (action: Pick<BulkProgressAction, "enabled">) => `${noun(action)} în grup`;
+/** „Retragere 9/99” */
+export function bulkButtonLabel(action: Pick<BulkProgressAction, "enabled" | "portals">): string {
+  const counts = bulkCounts(action);
+  return `${noun(action)} ${counts.done}/${counts.total}`;
+}
+/** „Retragere în curs…” sau „Retragere terminată” */
+export const bulkStatusTitle = (action: Pick<BulkProgressAction, "enabled" | "active">) =>
+  `${noun(action)} ${action.active ? "în curs…" : "terminată"}`;
+/** „X reușite · Y erori · Z în așteptare (din N)” */
+export function bulkSummaryLine(action: Pick<BulkProgressAction, "portals">): string {
+  const counts = bulkCounts(action);
+  return `${counts.ok} reușite · ${counts.failed} erori${counts.skipped ? ` · ${counts.skipped} sărite` : ""}${counts.pending ? ` · ${counts.pending} în așteptare` : ""} (din ${counts.total})`;
+}
+/** Mesajul scurt de la final: „Retragere terminată: X reușite, Y erori” */
+export function bulkDoneText(action: Pick<BulkProgressAction, "enabled" | "portals">): string {
+  const counts = bulkCounts(action);
+  return `${noun(action)} terminată: ${counts.ok} reușite, ${counts.failed} erori`;
+}
+/** Se schimbă la orice lucrare nouă pe aceeași direcție. */
+export const bulkSignature = (action: Pick<BulkProgressAction, "portals">) => String(bulkCounts(action).total);
+
+/** Acțiunile care au buton: cele neînchise. O lucrare nouă pe aceeași direcție aduce butonul înapoi. */
+export function visibleBulkActions(activity: BulkProgressActivity | null | undefined, dismissal: BulkDismissal | null | undefined): BulkProgressAction[] {
+  return (activity?.actions ?? []).filter((action) => bulkCounts(action).total > 0 && dismissal?.hidden[bulkKind(action)] !== bulkSignature(action));
+}
+
+/** Închiderea unui rezultat: dacă nu mai rămâne altul pe ecran, serverul primește momentul; altfel se ascunde numai acesta. */
+export function dismissBulkAction(dismissal: BulkDismissal, activity: BulkProgressActivity, kind: BulkKind, now: string): BulkDismissal {
+  const target = activity.actions.find((action) => bulkKind(action) === kind);
+  if (!target) return dismissal;
+  const others = visibleBulkActions(activity, dismissal).filter((action) => bulkKind(action) !== kind);
+  if (others.length === 0) return { since: activity.latest ?? now, hidden: {} };
+  return { since: dismissal.since, hidden: { ...dismissal.hidden, [kind]: bulkSignature(target) } };
+}
+
+/** Acțiunile terminate al căror mesaj final nu a fost încă arătat în acest browser. */
+export function bulkDoneToReport(activity: BulkProgressActivity, dismissal: BulkDismissal, reported: Partial<Record<BulkKind, string>>) {
+  return activity.actions
+    .filter((action) => !action.active && bulkCounts(action).total > 0)
+    .map((action) => ({ action, kind: bulkKind(action), mark: `${dismissal.since ?? ""}|${bulkSignature(action)}` }))
+    .filter((entry) => reported[entry.kind] !== entry.mark);
 }

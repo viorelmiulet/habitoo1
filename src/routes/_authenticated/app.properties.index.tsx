@@ -51,7 +51,7 @@ import { archiveProperty, unarchiveProperty } from "@/lib/property-archive.funct
 import { ReassignPropertiesDialog } from "@/components/app/ReassignPropertiesDialog";
 import { PropertyThumb, usePropertyCovers } from "@/components/app/PropertyThumb";
 import { PropertyPublishView } from "@/components/app/PropertyPublishView";
-import { trackPortalBulkJobs } from "@/components/app/PortalBulkProgress";
+import { PortalBulkButtons, trackPortalBulkJobs } from "@/components/app/PortalBulkProgress";
 import { PortalBulkSelectionDialog } from "@/components/app/PortalBulkSelectionDialog";
 import { useFacebookCatalogBulk } from "@/components/app/useFacebookCatalogBulk";
 import { StoriaAutoRenewBulkDialog } from "@/components/app/StoriaAutoRenewBulkDialog";
@@ -791,6 +791,7 @@ function PropertiesPage() {
         actions={
           <>
             <PortalRepublishButton organizationId={orgId} reportBatchId={search.republicare} />
+            <PortalBulkButtons />
             <Button variant="outline" size="sm" onClick={() => void exportCsv()} disabled={exporting} data-tour="properties-export">
               <Download className="size-4" /> {exporting ? "Se exportă…" : "Exportă CSV"}
             </Button>

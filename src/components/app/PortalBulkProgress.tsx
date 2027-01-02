@@ -1,10 +1,17 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2, Loader2, TriangleAlert, X } from "lucide-react";
+import { RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 import { toast } from "@/components/ui/sonner";
 import { getPortalBulkActivity } from "@/lib/portals/bulk.functions";
-import { bulkPortalLine, bulkProgressLine, bulkProgressTitle, bulkReasonLine, type BulkProgressAction, type BulkProgressActivity } from "@/lib/portals/bulk-progress";
+import {
+  bulkButtonLabel, bulkCounts, bulkDoneText, bulkDoneToReport, bulkKind, bulkPortalLine, bulkReasonLine, bulkStatusTitle, bulkSummaryLine, bulkWindowTitle,
+  dismissBulkAction, visibleBulkActions,
+  type BulkDismissal, type BulkKind, type BulkProgressAction, type BulkProgressActivity,
+} from "@/lib/portals/bulk-progress";
 
 /** Joburile de publicare în masă urmărite în fundal (doar în memorie). */
 let activeJobs: string[] = [];
@@ -66,6 +73,7 @@ export function finishPortalBulkJob(
 export function resetPortalBulkJobs() {
   activeJobs = [];
   finished.clear();
+  dismissal = undefined;
   emit();
 }
 
@@ -76,9 +84,31 @@ const subscribe = (l: () => void) => {
 
 /** PB2: până când au fost închise rezultatele, în acest browser. */
 export const BULK_CLOSED_KEY = "habitoo.portal-bulk.closed";
-const readClosed = (): string | null => {
-  try { return window.localStorage.getItem(BULK_CLOSED_KEY); } catch { return null; }
+/** RG1: rezultatul unei direcții închis cât cealaltă încă rulează, și mesajele finale deja arătate. */
+export const BULK_HIDDEN_KEY = "habitoo.portal-bulk.hidden";
+export const BULK_REPORTED_KEY = "habitoo.portal-bulk.reported";
+
+const readJson = (key: string): Partial<Record<BulkKind, string>> => {
+  try {
+    const value: unknown = JSON.parse(window.localStorage.getItem(key) ?? "{}");
+    return value && typeof value === "object" ? (value as Partial<Record<BulkKind, string>>) : {};
+  } catch { return {}; }
 };
+const writeItem = (key: string, value: string | null) => {
+  try { if (value === null) window.localStorage.removeItem(key); else window.localStorage.setItem(key, value); } catch { /* fără stocare: ține până la reîncărcare */ }
+};
+
+/** Ce a închis utilizatorul; citit din browser la prima folosire, niciodată pe server. */
+let dismissal: BulkDismissal | undefined;
+function currentDismissal(): BulkDismissal {
+  if (!dismissal) {
+    let since: string | null = null;
+    try { since = window.localStorage.getItem(BULK_CLOSED_KEY); } catch { since = null; }
+    dismissal = { since, hidden: readJson(BULK_HIDDEN_KEY) };
+  }
+  return dismissal;
+}
+const noDismissal = (): BulkDismissal | undefined => undefined;
 
 function refreshPortalLists(queryClient: Pick<QueryClient, "invalidateQueries">) {
   void Promise.all([
@@ -88,81 +118,83 @@ function refreshPortalLists(queryClient: Pick<QueryClient, "invalidateQueries">)
   ]);
 }
 
-/** Rezultatul unei acțiuni: linia de progres, apoi portalurile, cu cele eșuate și motivul lor. */
-export function PortalBulkActionCard({ action }: { action: BulkProgressAction }) {
-  const [open, setOpen] = useState(false);
-  const problems = action.portals.filter((portal) => portal.failed > 0 || portal.skipped > 0);
-  const failed = action.portals.reduce((sum, portal) => sum + portal.failed, 0);
-  const shown = action.active && !open ? problems : action.portals;
+/** Progresul acțiunilor în grup ale utilizatorului: aceeași citire pentru watcher și pentru butoane. */
+function usePortalBulkActivity() {
+  const loadActivity = useServerFn(getPortalBulkActivity);
+  const state = useSyncExternalStore(subscribe, currentDismissal, noDismissal);
+  const query = useQuery({
+    queryKey: ["portal-bulk-activity", state?.since ?? null],
+    queryFn: () => loadActivity({ data: state?.since ? { since: state.since } : {} }),
+    enabled: state !== undefined,
+    staleTime: 0,
+    refetchInterval: (q) => (q.state.data?.actions.some((action) => action.active) || activePortalBulkJobs().length > 0 ? 2_000 : false),
+  });
+  return { state, query };
+}
+
+/** Fereastra de progres, cu aspectul celei de la republicare. „Închide” o ascunde; la final închide și rezultatul. */
+export function PortalBulkDialog({ action, open, onClose, onDismiss }: { action: BulkProgressAction; open: boolean; onClose: () => void; onDismiss: () => void }) {
+  const reasons = (kind: "failed" | "skipped") => action.portals.flatMap((portal) =>
+    portal.reasons.filter((reason) => reason.kind === kind).map((reason) => ({ key: `${portal.portalId}|${reason.message}`, text: `${portal.name} · ${bulkReasonLine(reason)}` })));
+  const errors = reasons("failed");
+  const skipped = reasons("skipped");
   return (
-    <div className="grid gap-2" data-bulk-action={action.enabled ? "publish" : "withdraw"}>
-      <div className="flex items-center gap-2">
-        {action.active
-          ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none" aria-hidden />
-          : failed > 0 ? <TriangleAlert className="h-4 w-4 shrink-0 text-destructive" aria-hidden /> : <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden />}
-        <p className="min-w-0 flex-1 text-sm font-semibold">{bulkProgressTitle(action)}</p>
-      </div>
-      <p className="text-sm text-muted-foreground" data-bulk-line>{bulkProgressLine(action)}</p>
-      {action.active ? (
-        <div className="h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={action.total} aria-valuenow={action.finished} aria-label={bulkProgressTitle(action)}>
-          <div className="h-full rounded-full bg-primary transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${action.total > 0 ? Math.round((action.finished / action.total) * 100) : 0}%` }} />
+    <Dialog open={open} onOpenChange={(value) => !value && onClose()}>
+      <DialogContent data-bulk-window={bulkKind(action)} className="flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-xl flex-col gap-4 overflow-hidden rounded-[18px] bg-card p-4 sm:w-full sm:p-6">
+        <DialogHeader className="shrink-0 pr-6">
+          <DialogTitle className="font-display">{bulkWindowTitle(action)}</DialogTitle>
+          <DialogDescription>{action.enabled ? "Anunțurile alese se publică pe portalurile bifate." : "Anunțurile alese se retrag de pe portalurile bifate."}</DialogDescription>
+          {action.active ? <p className="text-xs text-muted-foreground">Rulează în fundal. Poți continua să lucrezi.</p> : null}
+        </DialogHeader>
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-1 text-sm" aria-live="polite">
+          <p className="font-semibold">{bulkStatusTitle(action)}</p>
+          <p data-bulk-line>{bulkSummaryLine(action)}</p>
+          {errors.length ? <section><p className="font-semibold text-destructive">Erori</p><ul className="max-h-40 space-y-1 overflow-auto">{errors.map((entry) => <li key={entry.key} className="break-words">{entry.text}</li>)}</ul></section> : null}
+          {skipped.length ? <section><p className="font-semibold">Sărite</p><ul className="max-h-40 space-y-1 overflow-auto text-muted-foreground">{skipped.map((entry) => <li key={entry.key} className="break-words">{entry.text}</li>)}</ul></section> : null}
+          {action.portals.length ? <section><p className="font-semibold">Portaluri</p><ul className="max-h-40 space-y-1 overflow-auto text-muted-foreground">{action.portals.map((portal) => <li key={portal.portalId} className="break-words">{bulkPortalLine(portal, action.enabled)}</li>)}</ul></section> : null}
         </div>
-      ) : null}
-      {shown.length > 0 ? (
-        <ul className="grid max-h-56 gap-1.5 overflow-y-auto text-xs">
-          {shown.map((portal) => (
-            <li key={portal.portalId} className="min-w-0">
-              <span className={portal.failed > 0 ? "font-medium text-destructive" : "text-foreground"}>{bulkPortalLine(portal, action.enabled)}</span>
-              {portal.reasons.map((reason) => (
-                <span key={`${reason.kind}|${reason.message}`} className="block break-words pl-3 text-muted-foreground">{bulkReasonLine(reason)}</span>
-              ))}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {action.active && action.portals.length > problems.length ? (
-        <button type="button" className="justify-self-start text-xs font-medium text-primary underline-offset-2 hover:underline" onClick={() => setOpen((value) => !value)}>
-          {open ? "Ascunde portalurile" : "Arată toate portalurile"}
-        </button>
-      ) : null}
-    </div>
+        <DialogFooter className="shrink-0 gap-2 sm:gap-0">
+          <Button variant="outline" className="w-full sm:w-auto" onClick={action.active ? onClose : onDismiss}>Închide</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
-/** Panoul cu progresul și rezultatul; rămâne și după reîncărcarea paginii, până la „Închide”. */
-export function PortalBulkPanel({ activity, onClose }: { activity: BulkProgressActivity; onClose: () => void }) {
-  if (activity.actions.length === 0) return null;
-  const active = activity.actions.some((action) => action.active);
+/** Butoanele de lângă „Republică anunțurile”: câte unul pe acțiune, cât rulează sau până i se închide rezultatul. */
+export function PortalBulkButtons() {
+  const { state, query } = usePortalBulkActivity();
+  const [open, setOpen] = useState<BulkKind | null>(null);
+  const activity = query.data;
+  const dismiss = useCallback((kind: BulkKind) => {
+    if (!activity) return;
+    const next = dismissBulkAction(currentDismissal(), activity, kind, new Date().toISOString());
+    writeItem(BULK_CLOSED_KEY, next.since);
+    writeItem(BULK_HIDDEN_KEY, JSON.stringify(next.hidden));
+    dismissal = next;
+    setOpen(null);
+    emit();
+  }, [activity]);
+  const actions = visibleBulkActions(activity, state);
+  const shown = actions.find((action) => bulkKind(action) === open);
   return (
-    <section aria-label="Publicare și retragere în grup" aria-live="polite" data-portal-bulk-panel
-      className="fixed bottom-4 left-4 z-40 grid max-h-[70vh] w-[360px] max-w-[calc(100vw-2rem)] gap-4 overflow-y-auto rounded-xl border bg-card p-4 text-card-foreground shadow-lg md:left-[284px]">
-      {activity.actions.map((action) => <PortalBulkActionCard key={String(action.enabled)} action={action} />)}
-      {active ? (
-        <p className="text-xs text-muted-foreground">Rulează în fundal. Poți continua să lucrezi.</p>
-      ) : (
-        <button type="button" onClick={onClose} className="inline-flex items-center gap-1.5 justify-self-end rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-muted">
-          <X className="h-4 w-4" aria-hidden />Închide
-        </button>
-      )}
-    </section>
+    <>
+      {actions.map((action) => (
+        <Button key={bulkKind(action)} variant="outline" size="sm" data-bulk-button={bulkKind(action)} onClick={() => setOpen(bulkKind(action))}>
+          <RefreshCw className={cn("size-4", action.active && "animate-spin motion-reduce:animate-none")} aria-hidden />
+          {bulkButtonLabel(action)}
+        </Button>
+      ))}
+      {shown ? <PortalBulkDialog action={shown} open onClose={() => setOpen(null)} onDismiss={() => dismiss(bulkKind(shown))} /> : null}
+    </>
   );
 }
 
-/** Watcher global, montat o singură dată în layout-ul autentificat: citește progresul și arată panoul. */
+/** Watcher global, montat o singură dată în layout: nu desenează nimic, dă mesajul final și reîmprospătează listele. */
 export function PortalBulkWatcher() {
   const queryClient = useQueryClient();
-  const loadActivity = useServerFn(getPortalBulkActivity);
+  const { state, query } = usePortalBulkActivity();
   const jobs = useSyncExternalStore(subscribe, activePortalBulkJobs, activePortalBulkJobs);
-  // Pe server și la prima randare nu se citește nimic; momentul închiderii vine din browser.
-  const [closed, setClosed] = useState<string | null | undefined>(undefined);
-  useEffect(() => { setClosed(readClosed()); }, []);
-  const query = useQuery({
-    queryKey: ["portal-bulk-activity", closed ?? null],
-    queryFn: () => loadActivity({ data: closed ? { since: closed } : {} }),
-    enabled: closed !== undefined,
-    staleTime: 0,
-    refetchInterval: (state) => (state.state.data?.actions.some((action) => action.active) || activePortalBulkJobs().length > 0 ? 2_000 : false),
-  });
   const active = query.data?.actions.some((action) => action.active) ?? false;
   const wasActive = useRef(false);
   // O acțiune nou pornită se vede imediat, fără să aștepte următoarea citire.
@@ -176,15 +208,18 @@ export function PortalBulkWatcher() {
       refreshPortalLists(queryClient);
     }
   }, [active, jobs, query.data, query.isFetching, queryClient]);
-  if (!query.data) return null;
-  return (
-    <PortalBulkPanel
-      activity={query.data}
-      onClose={() => {
-        const until = query.data.latest ?? new Date().toISOString();
-        try { window.localStorage.setItem(BULK_CLOSED_KEY, until); } catch { /* fără stocare: se închide până la reîncărcare */ }
-        setClosed(until);
-      }}
-    />
-  );
+  // Mesajul final: o dată pe acțiune, și după reîncărcarea paginii.
+  useEffect(() => {
+    if (!state || !query.data || query.isFetching) return;
+    const reported = readJson(BULK_REPORTED_KEY);
+    const pending = bulkDoneToReport(query.data, state, reported);
+    if (pending.length === 0) return;
+    for (const entry of pending) {
+      reported[entry.kind] = entry.mark;
+      if (bulkCounts(entry.action).failed > 0) toast.error(bulkDoneText(entry.action));
+      else toast.success(bulkDoneText(entry.action));
+    }
+    writeItem(BULK_REPORTED_KEY, JSON.stringify(reported));
+  }, [state, query.data, query.isFetching]);
+  return null;
 }
