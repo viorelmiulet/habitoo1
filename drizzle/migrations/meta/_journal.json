@@ -3564,6 +3564,13 @@
       "when": 1798916990778,
       "tag": "0508_in1_vind_ro_public",
       "breakpoints": true
+    },
+    {
+      "idx": 509,
+      "version": "7",
+      "when": 1798917352376,
+      "tag": "0509_du2_platform_role_owner",
+      "breakpoints": true
     }
   ]
 }
